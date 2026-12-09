@@ -630,7 +630,6 @@ func _default_sfx_for_cue(cue: StringName) -> String:
 		&"hit": return AudioManager.DEFAULT_HIT_SFX
 		&"defend": return AudioManager.DEFAULT_DEFEND_SFX
 		&"victory": return AudioManager.DEFAULT_VICTORY_SFX
-		&"defeat": return AudioManager.DEFAULT_DEFEAT_SFX
 		&"ready": return ""
 		_: return ""
 

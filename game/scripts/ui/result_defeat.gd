@@ -3,6 +3,7 @@ extends Control
 const UI_THEME := preload("res://scripts/ui/wuxia_theme.gd")
 const FORMAL_BACKGROUND_PATH := "res://art/ui/system/ui_result_panel_formal_v1.png"
 const TITLE_ART_PATH := "res://art/ui/title/title_defeat_v1.png"
+const DEFEAT_MUSIC := "res://art/audio/bgm/result_defeat_zither_20261209.wav"
 const BTN_NORMAL := preload("res://art/ui/button/btn_menu_frame_normal.png")
 const BTN_HOVER := preload("res://art/ui/button/btn_menu_frame_hover.png")
 const BTN_PRESSED := preload("res://art/ui/button/btn_menu_frame_pressed.png")
@@ -19,7 +20,10 @@ func _ready() -> void:
 	_install_formal_background()
 	_install_title_art()
 	var payload := SceneRouter.get_result_payload()
-	if StringName(payload.get("battle_mode", &"")) == &"sparring":
+	var mode := StringName(payload.get("battle_mode", &""))
+	if mode != &"sparring":
+		AudioManager.play_music_sting(DEFEAT_MUSIC)
+	if mode == &"sparring":
 		var training := int(payload.get("training", 0))
 		var opponent := String(payload.get("opponent_name", "江湖同道"))
 		if training > 0:

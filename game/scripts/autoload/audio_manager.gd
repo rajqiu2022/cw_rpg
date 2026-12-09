@@ -32,7 +32,6 @@ const METAL_HIT_SFX := "res://art/audio/free/sfx_hit_metal_wuxia_v2.wav"
 const DEFAULT_DEFEND_SFX := "res://art/audio/free/sfx_defend_free_v1.wav"
 const DEFAULT_CONFIRM_SFX := "res://art/audio/free/sfx_ui_confirm_free_v1.wav"
 const DEFAULT_VICTORY_SFX := "res://art/audio/free/sfx_victory_free_v1.wav"
-const DEFAULT_DEFEAT_SFX := "res://art/audio/free/sfx_defeat_free_v1.wav"
 const DEFAULT_VICTORY_MUSIC := "res://art/audio/bgm/bgm_victory_v4_approved.wav"
 
 var bgm_player: AudioStreamPlayer
@@ -579,7 +578,6 @@ func _preload_core_battle_sfx() -> void:
 		METAL_HIT_SFX,
 		DEFAULT_DEFEND_SFX,
 		DEFAULT_VICTORY_SFX,
-		DEFAULT_DEFEAT_SFX,
 		"res://art/audio/free/sfx_legendary_title_reveal_v2.wav",
 	]:
 		_load_cached_audio(path)
