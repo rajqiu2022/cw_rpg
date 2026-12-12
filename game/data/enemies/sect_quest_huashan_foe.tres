@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"sect_quest_huashan_foe"
+display_name = "盗谱剑客·曲影"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_seal_thief_ready.png"
+battle_actor_scale = 0.822
+battle_actor_use_exact_scale = true
+level = 12
+max_hp = 680
+max_mp = 110
+attack = 48
+defense = 28
+speed = 24
+skill_ids = Array[StringName]([&"huashan_poyun", &"masked_crosscut"])
+ai_type = 2
+reward_gold = 100
+reward_exp = 170
+is_boss = true
+description = "盗走华山紫霞残谱的神秘剑手，暗中与茗雾暗桩勾连。"
+defense_stance = "heavy_armor"
+external_damage_resist_percent = 35
+internal_damage_resist_percent = 10

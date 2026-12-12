@@ -7,12 +7,12 @@ node_id=&"start"
 speaker="戚云笙"
 portrait_path="res://art/characters/portraits/portrait_qi_yunsheng_ch7_v1.png"
 text="我还要留在烈云一段时间，把外部复核真正变成规矩。可我不想余生都只做一块写着“圣姑”的牌位。"
-on_end="next:choice"
+on_end="next:answer"
 [sub_resource type="Resource" id="choice"]
 script=ExtResource("2")
-node_id=&"choice"
-speaker=""
-text="长期同行最深的是戚云笙。如何回应？"
+node_id=&"answer"
+speaker="冷孤云"
+text="有些话，我想当面说。"
 choices=Array[Dictionary]([{"text":"先与你完成烈云改革，再携酒走更远的路","next":"together","set_flag":{"ch8_relationship_choice_qi_yunsheng":true}},{"text":"尊重彼此选择，各自完成尚未走完的路","next":"independent","set_flag":{"ch8_relationship_choice_independent":true}}])
 [sub_resource type="Resource" id="together"]
 script=ExtResource("2")

@@ -6,25 +6,55 @@
 script = ExtResource("1_layout")
 schema_version = 2
 design_size = Vector2i(1536, 1024)
-walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.185, 0.390, 0.810, 0.390, 0.855, 0.750, 0.585, 0.750, 0.585, 0.855, 0.415, 0.855, 0.415, 0.750, 0.145, 0.750)])
+display_at_native_size = true
+fill_viewport = false
+walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.210, 0.515, 0.790, 0.515, 0.875, 0.755, 0.573, 0.755, 0.573, 0.905, 0.428, 0.905, 0.428, 0.755, 0.125, 0.755)])
+visual_objects = [
+	{"id": "stage_matte", "texture": "res://build/qingfeng_inn_20261108_runtime01/stage_matte.tres", "pos": Vector2(0.5, 0.5), "render_size_px": Vector2(4096, 2304), "z_index": -900},
+	{"id": "shell_main", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_militia_hall_main.tres", "pos": Vector2(0.0, 0.0), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": -40},
+	{"id": "shell_front_left", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_militia_hall_front_left.tres", "pos": Vector2(0.0, 0.724609375), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 0, "render_layer": "foreground"},
+	{"id": "shell_door_floor", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_militia_hall_door_floor.tres", "pos": Vector2(0.4283854167, 0.724609375), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": -40},
+	{"id": "shell_front_right", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_militia_hall_front_right.tres", "pos": Vector2(0.5729166667, 0.724609375), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 0, "render_layer": "foreground"},
+	{"id": "shell_post_left", "texture": "res://art/modules/interiors_modular_20261203/posts/shell_linxi_militia_hall_post_left.png", "pos": Vector2(0.4069010417, 0.56640625), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 1, "render_layer": "foreground"},
+	{"id": "shell_post_right", "texture": "res://art/modules/interiors_modular_20261203/posts/shell_linxi_militia_hall_post_right.png", "pos": Vector2(0.5716145833, 0.56640625), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 1, "render_layer": "foreground"},
+	{"id": "left_straw_mat", "texture": "res://art/modules/interiors_modular_20261203/props/prop_dojo_straw_mat_v1.png", "pos": Vector2(0.305, 0.650), "render_size_px": Vector2(215.0, 74.0), "z_index": -20},
+	{"id": "right_straw_mat", "texture": "res://art/modules/interiors_modular_20261203/props/prop_dojo_straw_mat_v1.png", "pos": Vector2(0.640, 0.655), "render_size_px": Vector2(182.0, 62.0), "z_index": -20},
+	{"id": "militia_spear_rack", "texture": "res://art/modules/luoyang_assembled_20261016b/weapon_rack_v1.png", "pos": Vector2(0.285, 0.505), "render_size_px": Vector2(216.0, 144.0), "sort_by_feet": true, "depth_sort_foot_y": 0.562, "ground_shadow_size_px": Vector2(179,63),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.0416),"modulate":Color(0.9,0.85,0.77,1)},
+	{"id": "instructor_desk", "texture": "res://art/modules/luoyang_assembled_interiors_20261016g/writing_desk_v1.png", "pos": Vector2(0.500, 0.505), "render_size_px": Vector2(210.0, 140.0), "sort_by_feet": true, "depth_sort_foot_y": 0.560, "ground_shadow_size_px": Vector2(175,67),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.0382),"modulate":Color(0.9,0.85,0.77,1)},
+	{"id": "militia_sandbag_locks", "texture": "res://art/modules/interiors_modular_20261203/props/prop_dojo_training_gear_v1.png", "pos": Vector2(0.735, 0.510), "render_size_px": Vector2(150.0, 130.0), "sort_by_feet": true, "depth_sort_foot_y": 0.568, "ground_shadow_size_px": Vector2(132,67),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.0412),"modulate":Color(0.9,0.85,0.77,1)},
+	{"id": "militia_bench", "texture": "res://art/modules/luoyang_assembled_interiors_20261016g/long_bench_v1.png", "pos": Vector2(0.215, 0.720), "render_size_px": Vector2(134.0, 89.0), "sort_by_feet": true, "depth_sort_foot_y": 0.750, "ground_shadow_size_px": Vector2(103,47),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.0204),"modulate":Color(0.9,0.85,0.77,1)},
+	{
+		"id": "militia_practice_dummy",
+		"texture": "res://art/modules/linxi_training/practice_dummy.webp",
+		"pos": Vector2(0.768, 0.632),
+		"scale": Vector2(0.24, 0.24),
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.698,
+		"ground_shadow_size_px": Vector2(85,55),
+		"collision_size": Vector2(0.056, 0.036),
+		"collision_offset": Vector2(0,0.042),
+		"interaction_action": "dialog:interior_martial_hall_dummy",
+		"interaction_label": "查看木人桩",
+		"interaction_size": Vector2(0.145, 0.140),
+		"interaction_offset": Vector2(-0.020, 0.015)
+	,"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","modulate":Color(0.9,0.85,0.77,1)}
+]
 blockers = [
-	{"id": "rear_weapon_rack", "pos": Vector2(0.490, 0.370), "size": Vector2(0.150, 0.120)},
-	{"id": "master_desk", "pos": Vector2(0.650, 0.385), "size": Vector2(0.160, 0.100)},
-	{"id": "left_mats", "pos": Vector2(0.290, 0.585), "size": Vector2(0.150, 0.245)},
-	{"id": "right_mats", "pos": Vector2(0.720, 0.585), "size": Vector2(0.145, 0.245)},
-	{"id": "practice_dummy", "pos": Vector2(0.820, 0.625), "size": Vector2(0.080, 0.170)}
+	{"id": "spear_rack_blk", "pos": Vector2(0.285, 0.542), "size": Vector2(0.105, 0.044)},
+	{"id": "instructor_desk_blk", "pos": Vector2(0.500, 0.538), "size": Vector2(0.105, 0.048)},
+	{"id": "sandbag_blk", "pos": Vector2(0.735, 0.544), "size": Vector2(0.084, 0.048)},
+	{"id": "bench_blk", "pos": Vector2(0.215, 0.734), "size": Vector2(0.074, 0.028)}
 ]
-interactions = [
-	{"id": "martial_hall_dummy", "pos": Vector2(0.745, 0.635), "size": Vector2(0.100, 0.130), "activation": "interact", "label": "查看木人桩", "action": "dialog:interior_martial_hall_dummy"}
-]
+interactions = []
 portals = [
-	{"id": "leave_martial_hall", "pos": Vector2(0.500, 0.795), "size": Vector2(0.125, 0.075), "label": "离开武馆", "target_scene": "ch1_s0_linxi_main_walkable", "target_pos": Vector2(0.440, 0.610)}
+	{"id": "leave_martial_hall", "pos": Vector2(0.500, 0.855), "size": Vector2(0.130, 0.080), "label": "离开武馆", "target_scene": "ch1_s0_linxi_main_walkable", "target_pos": Vector2(0.440, 0.610)}
 ]
 walkable_probes = [
-	{"id": "hall_spawn", "pos": Vector2(0.500, 0.620)},
-	{"id": "hall_dummy", "pos": Vector2(0.745, 0.635)},
-	{"id": "hall_exit", "pos": Vector2(0.500, 0.795)}
+	{"id": "hall_spawn", "pos": Vector2(0.500, 0.690)},
+	{"id": "hall_dummy", "pos": Vector2(0.715, 0.655)},
+	{"id": "hall_exit", "pos": Vector2(0.500, 0.850)}
 ]
 blocked_probes = [
-	{"id": "hall_dummy_body", "pos": Vector2(0.820, 0.625)}
+	{"id": "hall_dummy_body", "pos": Vector2(0.790, 0.685)},
+	{"id": "instructor_desk", "pos": Vector2(0.500, 0.538)}
 ]

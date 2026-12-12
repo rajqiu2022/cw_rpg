@@ -25,6 +25,7 @@ extends Node
 ##   "stop_bgm"             停止当前 BGM（0.5s 淡出）
 ##   "end" 或 ""            空操作
 
+const STORY_CINEMATIC_OVERLAY := preload("res://scripts/ui/story_cinematic_overlay.gd")
 const SCENE_MAIN_MENU := "res://scenes/main_menu.tscn"
 const SCENE_BATTLE := "res://scenes/battle.tscn"
 const SCENE_VICTORY := "res://scenes/result_victory.tscn"
@@ -49,7 +50,7 @@ const WORLD_NATIVE = preload("res://build/world_coast_20261031h_system02/world_c
 const WORLD_MAP_V16_SCENE := &"world_map_jianghu_v16"
 const OUTSKIRTS = preload("res://scripts/world/outskirts_native_contract.gd")
 const REGION27D_ENABLED := true
-const REGION27D_AUTHOR_SHA := "2629ec6d6046cce180f59af1e611a55f90437af94f2fc18e80b19e608680b13e"
+const REGION27D_AUTHOR_SHA := "5e7b4758f35e1726c1ab8d9f306dc9e7faa3a9a41dec5b3c0e9bd5c91f301b0b"
 const ZHUWEI_RIVERBANK := &"ch2_s1_zhuwei_market"
 const ZHUWEI_RIVERBANK_LAYOUT_VERSION := 3002
 const REGION27D = preload("res://build/luoyang_regions_20261027d_source01/router_region_dispatch.gd")
@@ -151,6 +152,7 @@ var _world_map_version: int = 12
 ## reverse route, this puts them back at the doorway they actually used instead
 ## of trusting a stale hand-authored target_pos.
 var _portal_return_spawns: Dictionary = {}
+var _defeat_trigger_guard_until_ms: int = 0
 
 
 # --- 场景跳转 ---
@@ -169,6 +171,26 @@ func go_main_menu() -> void:
 	_transition_to(SCENE_MAIN_MENU, &"startup", {"title": "返回卷首"})
 
 
+func play_cinematic(cinematic_id: StringName, on_done: Callable = Callable()) -> bool:
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return false
+	# 避免重叠播放
+	var existing := tree.root.get_node_or_null("StoryCinematicOverlay")
+	if is_instance_valid(existing):
+		existing.queue_free()
+	var overlay = STORY_CINEMATIC_OVERLAY.new()
+	if not overlay.setup(cinematic_id):
+		overlay.free()
+		return false
+	if on_done.is_valid():
+		overlay.finished.connect(func(_cid: StringName, _skipped: bool) -> void:
+			on_done.call()
+		, CONNECT_ONE_SHOT)
+	tree.root.add_child(overlay)
+	return true
+
+
 func start_battle(
 	enemy_id: String = "thug_lone",
 	return_scene_id: StringName = &"",
@@ -180,6 +202,7 @@ func start_battle(
 	_battle_payload = {
 		"enemy_id": enemy_id,
 		"enemy_ids": enemy_ids,
+		"allow_retreat": false,
 		"return_scene": resolved_return_scene,
 		"battle_arena": _battle_arena_for_scene(resolved_return_scene),
 	}
@@ -258,6 +281,7 @@ func start_solo_battle(
 		"enemy_id": enemy_id,
 		"enemy_ids": [StringName(enemy_id)],
 		"solo_player": true,
+		"allow_retreat": false,
 		"return_scene": resolved_return_scene,
 		"battle_arena": _battle_arena_for_scene(resolved_return_scene),
 	}
@@ -273,7 +297,9 @@ func start_encounter(
 	enemy_ids: Array[StringName],
 	return_scene_id: StringName = &"",
 	return_spawn: Variant = null,
-	victory_action: String = ""
+	victory_action: String = "",
+	allow_retreat: bool = true,
+	world_arena: StringName = &""
 ) -> void:
 	## New team-battle entry point. Existing start_battle callers remain valid.
 	var resolved_return_scene: StringName = return_scene_id if String(return_scene_id) != "" else _current_field_id
@@ -283,15 +309,48 @@ func start_encounter(
 	_battle_payload = {
 		"enemy_id": String(resolved_enemy_ids[0]) if not resolved_enemy_ids.is_empty() else "thug_lone",
 		"enemy_ids": resolved_enemy_ids,
+		"allow_retreat": allow_retreat,
 		"return_scene": resolved_return_scene,
 		"battle_arena": _battle_arena_for_scene(resolved_return_scene),
 	}
+	if world_arena != &"":
+		_battle_payload["overworld_random"] = true
+		_battle_payload["battle_arena"] = world_arena
+		_battle_payload["return_world_map_version"] = _world_map_version
 	if not victory_action.is_empty():
 		_battle_payload["victory_action"] = victory_action
 	var resolved_spawn: Variant = return_spawn if return_spawn is Vector2 else _current_field_spawn
 	if resolved_spawn is Vector2:
 		_battle_payload["return_spawn"] = resolved_spawn
 	_transition_to(SCENE_BATTLE, &"battle_enter", {"title": "敌影渐近"})
+
+
+func go_battle(payload: Dictionary) -> void:
+	## 通用字典式开战入口（供大世界山寨、散修奇人试剑、门派专属战、茗雾暗令高难战调用）。
+	var resolved_enemies: Array[StringName] = []
+	for eid: Variant in payload.get("enemy_ids", []):
+		if String(eid) != "":
+			resolved_enemies.append(StringName(eid))
+	if resolved_enemies.is_empty():
+		var fallback := StringName(payload.get("enemy_id", &"thug_lone"))
+		resolved_enemies.append(fallback)
+	var resolved_return_scene: StringName = StringName(payload.get("return_scene", &""))
+	if String(resolved_return_scene) == "":
+		resolved_return_scene = _current_field_id
+	_battle_payload = {
+		"enemy_id": String(resolved_enemies[0]),
+		"enemy_ids": resolved_enemies,
+		"allow_retreat": bool(payload.get("allow_retreat", payload.get("can_flee", payload.get("allow_flee", true)))),
+		"return_scene": resolved_return_scene,
+		"battle_arena": _battle_arena_for_scene(resolved_return_scene),
+	}
+	var victory_action := String(payload.get("victory_action", ""))
+	if not victory_action.is_empty():
+		_battle_payload["victory_action"] = victory_action
+	if _current_field_spawn is Vector2:
+		_battle_payload["return_spawn"] = _current_field_spawn
+	var title_text := String(payload.get("encounter_title", payload.get("battle_title", "敌影渐近")))
+	_transition_to(SCENE_BATTLE, &"battle_enter", {"title": title_text})
 
 
 func _adapt_authored_group_to_party(enemy_ids: Array[StringName], allow_full_group_for_solo: bool = false) -> Array[StringName]:
@@ -321,7 +380,7 @@ func start_encounter_csv(
 	if enemy_ids.is_empty():
 		push_warning("[SceneRouter] empty battle group: %s" % enemy_csv)
 		return
-	start_encounter(enemy_ids, return_scene_id, return_spawn, victory_action)
+	start_encounter(enemy_ids, return_scene_id, return_spawn, victory_action, false)
 
 
 func start_bounty_encounter(bounty_id: StringName, enemy_ids: Array[StringName]) -> void:
@@ -422,19 +481,71 @@ func go_victory(reward_gold: int = 0, reward_exp: int = 0, party_exp_results: Ar
 	_change_scene_immediate(SCENE_VICTORY)
 
 
+func mark_defeat_safe_retreat(seconds: float = 2.5) -> void:
+	_defeat_trigger_guard_until_ms = Time.get_ticks_msec() + int(round(maxf(0.5, seconds) * 1000.0))
+
+
+func is_defeat_trigger_guard_active() -> bool:
+	return Time.get_ticks_msec() < _defeat_trigger_guard_until_ms
+
+
+func recover_party_after_defeat() -> void:
+	if GameState.player != null:
+		GameState.player.hp = GameState.player.max_hp
+		GameState.player.mp = GameState.player.max_mp
+	for member: CharacterStats in GameState.party:
+		if member != null:
+			member.hp = member.max_hp
+			member.mp = member.max_mp
+	GameState.party_changed.emit()
+
+
+func _safe_defeat_return_spawn(scene_id: StringName, fallback_spawn: Variant) -> Variant:
+	if String(scene_id).is_empty():
+		return fallback_spawn
+	var path := "%s%s.tres" % [FIELD_SCENE_DIR, String(scene_id)]
+	if ResourceLoader.exists(path):
+		var scene_res := load(path) as SceneScript
+		if scene_res != null and scene_res.player_spawn.is_finite():
+			# 退回当前场景的入口安全出生点，远离地图中部的 enter_once 剧情战斗触发区，杜绝战败死循环
+			return scene_res.player_spawn
+	return fallback_spawn
+
+
+func _defeat_lead_enemy_name() -> String:
+	var eid := String(_battle_payload.get("enemy_id", ""))
+	if eid.is_empty():
+		var eids: Array = _battle_payload.get("enemy_ids", [])
+		if not eids.is_empty():
+			eid = String(eids[0])
+	if eid.is_empty():
+		return ""
+	var path := "%s%s.tres" % [ENEMY_DIR, eid]
+	if ResourceLoader.exists(path):
+		var def := load(path) as EnemyDef
+		if def != null and not def.display_name.is_empty():
+			return def.display_name
+	return ""
+
+
 func go_defeat() -> void:
 	var bounty_escape: Dictionary = {}
 	var bounty_id := StringName(_battle_payload.get("bounty_id", &""))
 	if String(bounty_id) != "":
 		bounty_escape = BountyManager.record_defeat(bounty_id)
+	var return_scene: StringName = _battle_payload.get("return_scene", &"")
+	var raw_spawn: Variant = _battle_payload.get("return_spawn", null)
+	var safe_spawn: Variant = _safe_defeat_return_spawn(return_scene, raw_spawn)
 	_clear_transient_ui()
 	_result_payload = {
-		"return_scene": _battle_payload.get("return_scene", &""),
-		"return_spawn": _battle_payload.get("return_spawn", null),
+		"return_scene": return_scene,
+		"return_spawn": safe_spawn,
 		"return_world_map_version": _battle_payload.get("return_world_map_version", _world_map_version),
 		"return_local_layout_version": _battle_payload.get("return_local_layout_version", 1),
 		"battle_mode": _battle_payload.get("battle_mode", &""),
 		"bounty_escape": bounty_escape,
+		"enemy_name": _defeat_lead_enemy_name(),
+		"is_story_battle": bool(_battle_payload.get("story_battle", false)) or not String(_battle_payload.get("victory_action", "")).is_empty(),
 	}
 	_change_scene_immediate(SCENE_DEFEAT)
 
@@ -480,7 +591,17 @@ func _clear_transient_ui() -> void:
 		transient.queue_free()
 
 
+func _check_overseas_scene_gate(scene_id: StringName, retry_cb: Callable) -> bool:
+	if PlatformBridge.is_scene_allowed(String(scene_id)):
+		return true
+	if PlatformBridge.is_overseas_trial_gate_active():
+		PlatformBridge.open_full_game_unlock_modal(retry_cb)
+	return false
+
+
 func go_field(scene_id: StringName) -> void:
+	if not _check_overseas_scene_gate(scene_id, func() -> void: go_field(scene_id)):
+		return
 	if String(scene_id).begins_with("world_map_jianghu"):
 		go_field_smart(scene_id);return
 	if not OUTSKIRTS.biome_for(scene_id).is_empty() or LUOYANG_V3.owns_id(scene_id) or scene_id in AP_QUARTERS.IDS or scene_id==ESTATE_AM.ID:
@@ -503,6 +624,8 @@ func go_field_smart(scene_id: StringName, player_spawn: Variant = null, pending_
 	## Non-city keeps the old bool contract; prepared portals call private below.
 	if not _public_city_request.is_empty() or _portal_preparing or not _resident_return.is_empty(): return false
 	if scene_id==&"": return false
+	if not _check_overseas_scene_gate(scene_id, func() -> void: go_field_smart(scene_id, player_spawn, pending_action, spawn_version, local_spawn_version)):
+		return false
 	if REGION27D.enabled(self,scene_id): return REGION27D.start(self,scene_id,player_spawn,pending_action,local_spawn_version)
 	if LUOYANG_V3.owns_id(scene_id) and not OS.has_feature("web"):
 		return _enqueue_public_city(scene_id,player_spawn,pending_action,spawn_version,local_spawn_version)
@@ -1106,6 +1229,8 @@ func go_field_from_portal(
 	pending_action: String = ""
 ) -> void:
 	if not _public_city_request.is_empty() or not _resident_return.is_empty(): return
+	if not _check_overseas_scene_gate(scene_id, func() -> void: go_field_from_portal(scene_id, authored_target_spawn, source_player_spawn, pending_action)):
+		return
 	if REGION27D.enabled(self,scene_id):
 		REGION27D.enter_from_legacy(self,scene_id,authored_target_spawn,source_player_spawn,pending_action)
 		return
@@ -1392,6 +1517,10 @@ func get_current_field_spawn() -> Variant:
 
 func get_active_world_map_scene() -> StringName:
 	return _active_world_map_scene
+
+
+func is_world_departure_from_linxi() -> bool:
+	return _world_map_return_scene in [&"linxi_tutorial", &"linxi_village_center", &"linxi_village_scrollmap", &"ch1_s1_road"]
 
 
 func get_world_map_position_for_scene(scene_id: StringName, world_scene_id: StringName = WORLD_MAP_SCENE) -> Variant:
@@ -1838,6 +1967,10 @@ func get_chapter_entry(chapter: int) -> StringName:
 
 
 func go_chapter(chapter: int) -> bool:
+	if not PlatformBridge.is_chapter_allowed(chapter):
+		if PlatformBridge.is_overseas_trial_gate_active():
+			PlatformBridge.open_full_game_unlock_modal(func() -> void: go_chapter(chapter))
+		return false
 	var entry := get_chapter_entry(chapter)
 	if entry == &"" or not ResourceLoader.exists(field_scene_resource_path(entry)):
 		push_warning("[SceneRouter] chapter %d entry is unavailable: %s" % [chapter, entry])
@@ -1879,6 +2012,10 @@ func resolve_action(action: String) -> void:
 	match cmd:
 		"dialog":
 			_action_dialog(_arg(parts, 1))
+		"cinematic":
+			var cid := StringName(_arg(parts, 1))
+			if String(cid) != "":
+				play_cinematic(cid)
 		"field_cutscene":
 			var cutscene_id := StringName(_arg(parts, 1))
 			if String(cutscene_id) != "":
@@ -1950,6 +2087,27 @@ func resolve_action(action: String) -> void:
 				go_bounty_board(city_id)
 		"bounty_battle":
 			BountyManager.start_bounty(StringName(_arg(parts, 1)))
+		"stronghold_victory":
+			var sh_id := _arg(parts, 1)
+			if sh_id != "":
+				preload("res://scripts/world/world_strongholds.gd").resolve_victory(sh_id)
+			resume_current_field()
+		"wanderer_mentor_victory":
+			var mid := _arg(parts, 1)
+			if mid != "":
+				preload("res://scripts/domain/wanderer_and_secrets.gd").resolve_mentor_victory(mid)
+			resume_current_field()
+		"sect_story_victory":
+			var sf := _arg(parts, 1)
+			var se := _arg(parts, 2)
+			if sf != "" and se != "":
+				preload("res://scripts/domain/sect_storylines.gd").resolve_victory(sf, se)
+			resume_current_field()
+		"mingwu_counter_victory":
+			var oid := _arg(parts, 1)
+			if oid != "":
+				preload("res://scripts/domain/mingwu_undercover.gd").resolve_counter_victory(oid)
+			resume_current_field()
 		"give_item":
 			var iid := _arg(parts, 1)
 			var n: int = int(_arg(parts, 2, "1"))
@@ -1964,8 +2122,9 @@ func resolve_action(action: String) -> void:
 			var readable_id := StringName(_arg(parts, 1))
 			var discovery_flag := StringName(_arg(parts, 2))
 			if String(readable_id) != "":
-				if not Inventory.has_item(readable_id, 1):
-					Inventory.add_item(readable_id, 1)
+				if not Inventory.has_item(readable_id, 1) and not Inventory.add_item(readable_id, 1):
+					EventBus.toast_requested.emit("行囊已满，腾出空位再来取。")
+					return
 				if String(discovery_flag) != "":
 					GameState.set_flag(discovery_flag, true)
 				EventBus.ui_requested.emit(&"inventory")

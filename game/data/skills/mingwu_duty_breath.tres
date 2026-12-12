@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"mingwu_duty_breath"
+display_name = "匀息藏针法"
+description = "随师门执事研习的行气口诀。装备后增强本门兵路，与茶影飞针合用另有加成。"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_tea_needles_v2.png"
+school = "mingwu"
+quality = 2
+kind = 2
+target = 4
+is_internal_art = true
+is_passive = true
+required_insight = 5
+equip_weapon_categories = Array[StringName]([&"hidden"])
+equip_damage_scaling_bonus = 5
+equip_damage_scaling_growth = 1
+equipped_effect_description = "搭配茶影飞针，对气血低于三成五的敌人多造成一成二伤害。"
+synergy_skill_ids = Array[StringName]([&"mingwu_duty_form"])
+synergy_execute_threshold = 0.35
+synergy_execute_damage_bonus = 0.12

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"sect_quest_wudang_foe"
+display_name = "假道妖人·玄尘子"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_water_ghost_ready.png"
+battle_actor_scale = 0.822
+battle_actor_use_exact_scale = true
+level = 11
+max_hp = 620
+max_mp = 110
+attack = 42
+defense = 24
+speed = 19
+skill_ids = Array[StringName]([&"toxic_needle", &"palm_strike"])
+ai_type = 2
+reward_gold = 90
+reward_exp = 150
+is_boss = true
+description = "冒充武当游方道士在洛阳外兜售毒丹的茗雾外桩，借真气护体阻挡外攻。"
+defense_stance = "qi_barrier"
+external_damage_resist_percent = 30
+internal_damage_resist_percent = 10

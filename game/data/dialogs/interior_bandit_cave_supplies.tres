@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+
+[sub_resource type="Resource" id="supplies"]
+script = ExtResource("2")
+node_id = &"start"
+text = "（箱子里是留守山贼攒下的伤药。药纸干燥，还用得上。）"
+give_items = Array[Dictionary]([{"id":"healing_pill_minor","count":2},{"id":"mana_pill","count":1}])
+set_flags = Array[Dictionary]([{"key":"looted_bandit_cave_supplies","value":true}])
+on_end = "end"
+
+[resource]
+script = ExtResource("1")
+dialog_id = &"interior_bandit_cave_supplies"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("supplies")])

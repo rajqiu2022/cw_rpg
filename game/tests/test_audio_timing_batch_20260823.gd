@@ -81,7 +81,7 @@ func _test_attack_timing_and_damage_number() -> void:
 func _test_feedback_source_contracts() -> void:
 	var controller := FileAccess.get_file_as_string("res://scripts/battle/battle_controller.gd")
 	var legendary := FileAccess.get_file_as_string("res://scripts/battle/legendary_skill_cinematic.gd")
-	_check(controller.contains("play_fullscreen_effect(skill.skill_id, _skill_impact_sfx(skill))"), "legendary impact receives its sound before visual completion")
+	_check(controller.contains("play_fullscreen_effect(skill.skill_id, SKILL_AUDIO.FULLSCREEN_WAVE)"), "legendary visual beats have an independent wave cue")
 	_check(controller.contains("play_hit(dealt, was_critical, false,"), "late duplicate hit sound is suppressed while preserving strike-source recoil")
 	_check(legendary.contains("if frame_index == 2:") and legendary.contains("sfx_requested"), "legendary sound fires on the authored impact frame")
 

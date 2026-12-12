@@ -3,7 +3,7 @@ extends RefCounted
 ## Fixed original tables retain all rows; no EXEC_AUTHORITY/source_paths/prepare.
 const SELF="res://build/luoyang_city_rectification_20261027d_system01/presentation_definition.gd"
 const CONTRACT="res://build/luoyang_city_rectification_20261027d_system01/presentation_definition_contract01_BUILD.json"
-const CONTRACT_SHA="4e33336f401ed3f13046a3e5ce6f18e5665097d07890858524dd45be129b4b4d"
+const CONTRACT_SHA="a8071ec09ffc3e9d49d1e780a666a744655485d612f410f3730d3cb278c91616"
 const AUTHOR="res://build/luoyang_city_full_rollout_20261022ap_npc01/author.json"
 const AUTHOR_SHA="d51fa9ffce334601ecad4d114b39db78b24bbc71fef99ab3cfb10b5189720ed2"
 const AP_PREDECESSOR="res://build/luoyang_city_full_rollout_20261022ap_npc01/presentation.gd"

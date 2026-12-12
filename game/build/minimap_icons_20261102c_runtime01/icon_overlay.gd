@@ -9,6 +9,7 @@ const ATLAS_CELLS := {"city":Vector2i(0,0), "village":Vector2i(1,0), "outskirts"
 const ATLAS_NATIVE_SIZE := Vector2i(1536,1024)
 const ATLAS_VISIBLE_BOUNDS := {"city":Rect2i(76,125,425,319), "village":Rect2i(31,115,439,326), "outskirts":Rect2i(14,90,418,359), "sect":Rect2i(72,36,420,395), "ferry":Rect2i(20,167,460,238), "pawn":Rect2i(43,57,372,381)}
 const PORTRAIT := preload("res://scripts/ui/minimap_portrait.gd")
+const QUEST_MARKER := preload("res://scripts/ui/field_quest_marker.gd")
 const EXISTING_ICONS := {"medicine":"res://art/ui/inventory/icons/icon_potion_sm.png", "smith":"res://art/props/blacksmith_hammer.png", "inn":"res://art/ui/inventory/icons/icon_suwusheng_teapot_sm.png", "exit":"res://art/ui/field_hud/portal_arrow_jade_v1.png"}
 var _runtime: WeakRef
 var _field: WeakRef
@@ -21,6 +22,7 @@ var _placed: Array[Dictionary] = []
 var _leases: Array[Dictionary] = []
 var _plan_lease: Dictionary = {}
 var _portrait: Control
+var _quest_marker: Label
 var _gray: ShaderMaterial
 var _atlas_ready := false
 var _atlas_regions: Dictionary = {}
@@ -50,6 +52,13 @@ func _ready() -> void:
 		var arrow := AtlasTexture.new(); arrow.atlas = _textures.exit; arrow.region = Rect2(24,0,256,352); arrow.filter_clip = true; _textures.exit = arrow
 	_load_atlas()
 	_portrait = PORTRAIT.new(); _portrait.name = "LocalPlayerPortrait"; add_child(_portrait)
+	_quest_marker = QUEST_MARKER.new()
+	_quest_marker.name = "MainQuestMarker"
+	_quest_marker.label_settings.font_size = 27
+	_quest_marker.label_settings.outline_size = 6
+	_quest_marker.z_index = 4
+	_quest_marker.hide()
+	add_child(_quest_marker)
 	refresh_rows()
 
 func _load_atlas() -> void:
@@ -164,6 +173,7 @@ func _sync(mini: Control) -> void:
 	var uv: Vector2 = mini.get("_player_uv")
 	_chart.follow(scene_key, uv, extent, _map_rect.size)
 	_portrait.call("sync_marker", _chart.project(uv, _map_rect))
+	_sync_quest_marker(origin, extent)
 	var ui_scale: float = clampf(get_viewport_rect().size.y / 1080.0, .72, 1.0)
 	_placed.clear(); _missing_assets.clear()
 	var active: Dictionary = {}
@@ -207,6 +217,22 @@ func _sync(mini: Control) -> void:
 			_icons.erase(id)
 	move_child(_portrait, get_child_count()-1)
 	queue_redraw()
+
+
+func _sync_quest_marker(origin: Vector2, extent: Vector2) -> void:
+	var field: Node = _field.get_ref()
+	var guide: Node = field.get_node_or_null("FieldPointerPlay") if is_instance_valid(field) else null
+	var npc: NPCNode = guide.get("objective_npc") if is_instance_valid(guide) else null
+	_quest_marker.visible = is_instance_valid(npc)
+	if not _quest_marker.visible:
+		return
+	var world: Node2D = field.get("world_container")
+	var foot := world.to_local(Vector2(npc.global_position.x, npc.get_depth_sort_y()))
+	var projected := _chart.project((foot - origin) / extent, _map_rect)
+	# Keep an objective outside the local view at the nearest edge. Drawing it
+	# as a HUD child keeps it above the fog without revealing unexplored ground.
+	var inset := _map_rect.grow(-14.0)
+	_quest_marker.position = projected.clamp(inset.position, inset.end) - _quest_marker.size * 0.5
 
 # The native plan owns the one-shot scene capture. Increase its sampling once
 # per viewport, preserving the original bounds, origin and retained scene.

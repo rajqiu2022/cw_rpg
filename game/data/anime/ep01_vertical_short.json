@@ -1,0 +1,800 @@
+{
+  "episode_id": "ep01_vertical_short",
+  "title": "云影侠传 · 第1集：三息断魂",
+  "episode_badge": "云影侠传 · 第 1 集",
+  "layout": "vertical",
+  "resolution": [1080, 1920],
+  "fps": 30,
+  "font": "res://art/fonts/LXGWWenKaiLite-Regular.ttf",
+  "beats": [
+    {
+      "id": "hook_01_three_breaths",
+      "type": "sprite_scene",
+      "duration": 6.0,
+      "fade_in": 0.16,
+      "fade_out": 0.08,
+      "bg": "res://art/backgrounds/bg_ch1_s1_road_cave_entry_v2.png",
+      "bg_tint": [0.72, 0.82, 0.94, 1.0],
+      "bg_dim": 0.76,
+      "zoom_from": 1.04,
+      "zoom_to": 1.12,
+      "pan_from": [-0.36, 0.02],
+      "pan_to": [-0.30, 0.0],
+      "atmosphere": "battle",
+      "speed_lines": true,
+      "bgm": {
+        "path": "res://art/audio/bgm/wuxia_20261011/story_danger.ogg",
+        "db": -10.5,
+        "fade": 0.25
+      },
+      "sword_wipe": { "at": 0.05 },
+      "shake": { "at": 0.10, "duration": 0.35, "strength": 15.0 },
+      "sfx": [
+        { "at": 0.04, "path": "res://art/audio/free/sfx_blade_light_wuxia_v2.wav", "db": -3.5 },
+        { "at": 3.40, "path": "res://art/audio/battle/basic_blade_swing.wav", "db": -5.0 }
+      ],
+      "props": [
+        {
+          "texture": "res://art/characters/prop_corpse_v2.png",
+          "pos": [0.48, 0.67],
+          "width": 0.38
+        }
+      ],
+      "sprites": [
+        {
+          "kind": "hero_rig",
+          "clip": "ready_sword",
+          "weapon": "plain_sword",
+          "sheathed": false,
+          "pos_from": [0.27, 0.61],
+          "pos_to": [0.30, 0.61],
+          "height": 0.24,
+          "facing": 1,
+          "fps": 6.0
+        },
+        {
+          "kind": "seq",
+          "frames": [
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_01.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_02.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_03.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_04.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/attack_01.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/attack_02.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/attack_03.png"
+          ],
+          "pos_from": [0.76, 0.60],
+          "pos_to": [0.64, 0.60],
+          "height": 0.29,
+          "flip_h": false,
+          "fps": 5.5,
+          "loop": false
+        }
+      ],
+      "pip_actor": {
+        "texture": "res://art/characters/dialog_busts_hd/court.png",
+        "region": [633, 635, 615, 611],
+        "side": "right",
+        "from": 0.30,
+        "to": 5.85
+      },
+      "voices": [
+        { "at": 0.18, "path": "res://art/audio/voices/ch1/ch1_road_corpse/江湖散兵_n6_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.14, "end": 3.20, "speaker": "江湖散兵", "text": "他想跑。我不喜欢有人跑。" },
+        { "at": 3.20, "end": 5.92, "speaker": "江湖散兵", "text": "最后给你三息——三、二——" }
+      ]
+    },
+    {
+      "id": "hook_02_hero_counts_one",
+      "type": "sprite_scene",
+      "duration": 2.2,
+      "fade_in": 0.05,
+      "fade_out": 0.10,
+      "bg": "res://art/backgrounds/bg_ch1_s1_road_cave_entry_v2.png",
+      "bg_tint": [0.64, 0.80, 0.96, 1.0],
+      "bg_dim": 0.60,
+      "zoom_from": 1.10,
+      "zoom_to": 1.24,
+      "pan_from": [-0.36, 0.02],
+      "pan_to": [-0.30, -0.02],
+      "atmosphere": "battle",
+      "speed_lines": true,
+      "shake": { "at": 0.08, "duration": 0.30, "strength": 13.0 },
+      "sfx": [
+        { "at": 0.04, "path": "res://art/audio/battle/basic_sword_swing.wav", "db": -2.5 },
+        { "at": 1.48, "path": "res://art/audio/free/sfx_blade_whoosh_wuxia_v2.wav", "db": -2.0 }
+      ],
+      "sprites": [
+        {
+          "kind": "hero_rig",
+          "clip": "fast_sword_group",
+          "weapon": "plain_sword",
+          "sheathed": false,
+          "pos_from": [0.32, 0.62],
+          "pos_to": [0.42, 0.62],
+          "height": 0.35,
+          "facing": 1,
+          "fps": 4.2,
+          "loop": false
+        }
+      ],
+      "vfx_burst": {
+        "sheet": "res://art/battle_vfx/vfx_linxi_sword_one_4frame_v1.png",
+        "at": 1.40,
+        "duration": 0.78,
+        "pos": [0.56, 0.50],
+        "size": 0.88
+      },
+      "voices": [
+        { "at": 0.16, "path": "res://art/audio/voices/ch1/ch1_road_corpse/冷孤云_n7_seg01_dialog.mp3", "db": 3.0 }
+      ],
+      "subtitles": [
+        { "at": 0.10, "end": 2.08, "speaker": "冷孤云", "text": "——“一”。我替你数了。" }
+      ]
+    },
+    {
+      "id": "hook_03_title_flash",
+      "type": "cg",
+      "duration": 2.4,
+      "fade_in": 0.18,
+      "fade_out": 0.45,
+      "bg": "res://art/cutscenes/opening_intro/intro_04_cloud_blade.jpg",
+      "zoom_from": 1.06,
+      "zoom_to": 1.18,
+      "pan_from": [0.18, 0.0],
+      "pan_to": [0.05, -0.04],
+      "atmosphere": "mist",
+      "sfx": [
+        { "at": 0.10, "path": "res://art/audio/free/sfx_legendary_title_reveal_v2.wav", "db": -6.5 }
+      ],
+      "title_overlay": {
+        "logo": "res://art/cutscenes/opening_intro/title_logo_zh.png",
+        "sub_title": "第 1 集 · 三息断魂",
+        "note": "两个时辰前 · 林西村",
+        "from": 0.10,
+        "to": 2.25
+      }
+    },
+    {
+      "id": "act1_01_courtyard_sword_practice",
+      "type": "sprite_scene",
+      "duration": 11.1,
+      "fade_in": 0.40,
+      "fade_out": 0.18,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.88,
+      "zoom_from": 1.14,
+      "zoom_to": 1.32,
+      "pan_from": [-0.10, -0.04],
+      "pan_to": [0.02, 0.02],
+      "atmosphere": "dawn",
+      "scene_banner": "林西村 · 师徒院落",
+      "bgm": {
+        "path": "res://art/audio/bgm/wuxia_20261011/outskirts_zhuxi_linxi.ogg",
+        "db": -13.0,
+        "fade": 0.8
+      },
+      "sprites": [
+        {
+          "kind": "grid",
+          "texture": "res://art/characters/linxi_wooden_sword_practice.png",
+          "cols": 3,
+          "rows": 2,
+          "frame_indices": [0, 1, 2, 3, 4, 2, 3, 4],
+          "pos_from": [0.36, 0.56],
+          "pos_to": [0.42, 0.56],
+          "height": 0.24,
+          "flip_h": false,
+          "fps": 1.35,
+          "loop": true,
+          "end_at": 6.0
+        },
+        {
+          "kind": "grid",
+          "texture": "res://art/characters/linxi_wooden_sword_practice.png",
+          "cols": 3,
+          "rows": 2,
+          "frame_indices": [5],
+          "pos_from": [0.68, 0.54],
+          "pos_to": [0.68, 0.54],
+          "height": 0.24,
+          "flip_h": true,
+          "fps": 1.0,
+          "loop": true,
+          "end_at": 6.0
+        },
+        {
+          "kind": "grid",
+          "texture": "res://art/characters/linxi_wooden_sword_practice.png",
+          "cols": 3,
+          "rows": 2,
+          "frame_indices": [2],
+          "pos_from": [0.30, 0.57],
+          "pos_to": [0.30, 0.57],
+          "height": 0.24,
+          "flip_h": false,
+          "fps": 1.0,
+          "loop": true,
+          "start_at": 6.0
+        },
+        {
+          "kind": "grid",
+          "texture": "res://art/characters/linxi_master_second_form.png",
+          "cols": 2,
+          "rows": 2,
+          "frame_indices": [0, 1, 2, 3],
+          "pos_from": [0.64, 0.56],
+          "pos_to": [0.58, 0.56],
+          "height": 0.28,
+          "flip_h": false,
+          "fps": 1.4,
+          "loop": true,
+          "start_at": 6.0
+        }
+      ],
+      "pip_actor": {
+        "texture": "res://art/characters/dialog_busts_hd/xing_fantian.png",
+        "side": "right",
+        "from": 0.30,
+        "to": 10.85
+      },
+      "sfx": [
+        { "at": 2.40, "path": "res://art/audio/battle/basic_sword_swing.wav", "db": -8.0 },
+        { "at": 6.45, "path": "res://art/audio/battle/basic_sword_swing.wav", "db": -7.5 }
+      ],
+      "voices": [
+        { "at": 0.35, "path": "res://art/audio/voices/ch1/ch1_tutorial_xingfantian/刑樊天_n3_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.30, "end": 5.45, "speaker": "刑樊天", "text": "第三招“扫叶式”，你手腕总是多转半圈。" },
+        { "at": 5.45, "end": 10.90, "speaker": "刑樊天", "text": "少转半圈，剑尖能快三分。快了三分，你的命就多三分。" }
+      ]
+    },
+    {
+      "id": "act1_02_hero_hooves_closeup",
+      "type": "stage",
+      "duration": 4.3,
+      "fade_in": 0.14,
+      "fade_out": 0.14,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.56,
+      "zoom_from": 1.22,
+      "zoom_to": 1.32,
+      "pan_from": [-0.18, -0.04],
+      "pan_to": [-0.04, -0.02],
+      "atmosphere": "dawn",
+      "actors": [
+        {
+          "slot": "center",
+          "name": "冷孤云",
+          "texture": "res://art/characters/hero_dialogue/lend_hand.png",
+          "flip_h": false,
+          "speaking": true,
+          "enter": "slide_in",
+          "scale": 0.72
+        }
+      ],
+      "voices": [
+        { "at": 0.22, "path": "res://art/audio/voices/ch1/ch1_tutorial_xingfantian/冷孤云_n4_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.16, "end": 4.15, "speaker": "冷孤云", "text": "师傅，今天村里来人了？我在后院听见马蹄声。" }
+      ]
+    },
+    {
+      "id": "act1_03_five_sects_murder",
+      "type": "stage",
+      "duration": 11.9,
+      "fade_in": 0.16,
+      "fade_out": 0.14,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.44,
+      "zoom_from": 1.18,
+      "zoom_to": 1.34,
+      "pan_from": [0.10, -0.04],
+      "pan_to": [-0.06, 0.02],
+      "atmosphere": "candle",
+      "bgm": {
+        "path": "res://art/audio/bgm/wuxia_20261011/story_tension.ogg",
+        "db": -12.0,
+        "fade": 0.75
+      },
+      "insert_bg": {
+        "path": "res://art/cutscenes/opening_intro/intro_02_dark_conspiracy.jpg",
+        "from": 4.0,
+        "to": 9.2,
+        "fade": 0.55
+      },
+      "actors": [
+        {
+          "slot": "center",
+          "name": "刑樊天",
+          "texture": "res://art/characters/dialog_busts_hd/xing_fantian.png",
+          "flip_h": true,
+          "speaking": true,
+          "enter": "fade_in",
+          "scale": 0.75
+        }
+      ],
+      "voices": [
+        { "at": 0.30, "path": "res://art/audio/voices/ch1/ch1_tutorial_xingfantian/刑樊天_ask_seg02_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.25, "end": 4.30, "speaker": "刑樊天", "text": "上个月，武当大弟子陆青云死了。" },
+        { "at": 4.30, "end": 11.75, "speaker": "刑樊天", "text": "这个月，华山顾凌雪、古峰雷彻、凌月白晚晴、少林圆觉——全死了。" }
+      ]
+    },
+    {
+      "id": "act1_04_lieyun_rumor",
+      "type": "stage",
+      "duration": 3.7,
+      "fade_in": 0.12,
+      "fade_out": 0.16,
+      "bg": "res://art/cutscenes/opening_intro/intro_02_dark_conspiracy.jpg",
+      "bg_dim": 0.52,
+      "zoom_from": 1.12,
+      "zoom_to": 1.24,
+      "pan_from": [-0.10, 0.0],
+      "pan_to": [0.10, -0.04],
+      "atmosphere": "candle",
+      "actors": [
+        {
+          "slot": "center",
+          "name": "刑樊天",
+          "texture": "res://art/characters/dialog_busts_hd/xing_fantian.png",
+          "flip_h": true,
+          "speaking": true,
+          "enter": "none",
+          "scale": 0.76
+        }
+      ],
+      "voices": [
+        { "at": 0.18, "path": "res://art/audio/voices/ch1/ch1_tutorial_xingfantian/刑樊天_ask3_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.12, "end": 3.55, "speaker": "刑樊天", "text": "江湖传言，是烈云盟干的。" }
+      ]
+    },
+    {
+      "id": "act1_05_master_sends_backhill",
+      "type": "stage",
+      "duration": 11.6,
+      "fade_in": 0.18,
+      "fade_out": 0.15,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.50,
+      "zoom_from": 1.14,
+      "zoom_to": 1.28,
+      "pan_from": [0.06, -0.02],
+      "pan_to": [-0.12, 0.02],
+      "atmosphere": "mist",
+      "actors": [
+        {
+          "slot": "center",
+          "name": "刑樊天",
+          "texture": "res://art/characters/dialog_busts_hd/xing_fantian.png",
+          "flip_h": true,
+          "speaking": true,
+          "enter": "fade_in",
+          "scale": 0.75
+        }
+      ],
+      "voices": [
+        { "at": 0.25, "path": "res://art/audio/voices/ch1/ch1_tutorial_xingfantian/刑樊天_send_to_backhill_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.20, "end": 5.80, "speaker": "刑樊天", "text": "天没亮，我听见有人骑马进了后山。打那以后，连守山的狗都没再叫一声。" },
+        { "at": 5.80, "end": 11.45, "speaker": "刑樊天", "text": "你去看看。只查脚印和动静，见了人先回来报我。" }
+      ]
+    },
+    {
+      "id": "act1_06_hero_accepts_scout",
+      "type": "stage",
+      "duration": 4.7,
+      "fade_in": 0.14,
+      "fade_out": 0.35,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.56,
+      "zoom_from": 1.24,
+      "zoom_to": 1.16,
+      "pan_from": [-0.12, 0.02],
+      "pan_to": [0.04, 0.0],
+      "atmosphere": "mist",
+      "actors": [
+        {
+          "slot": "center",
+          "name": "冷孤云",
+          "texture": "res://art/characters/hero_dialogue/salute.png",
+          "flip_h": false,
+          "speaking": true,
+          "enter": "slide_in",
+          "scale": 0.73
+        }
+      ],
+      "voices": [
+        { "at": 0.20, "path": "res://art/audio/voices/ch1/ch1_tutorial_xingfantian/冷孤云_promise_to_report_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.15, "end": 4.55, "speaker": "冷孤云", "text": "好。我绕后山走一圈。要是看见不对劲，我先回来找你。" }
+      ]
+    },
+    {
+      "id": "act2_01_road_walk_and_corpse",
+      "type": "sprite_scene",
+      "duration": 9.3,
+      "fade_in": 0.35,
+      "fade_out": 0.15,
+      "bg": "res://art/backgrounds/bg_ch1_s1_road_cave_entry_v2.png",
+      "bg_dim": 0.90,
+      "zoom_from": 1.02,
+      "zoom_to": 1.14,
+      "pan_from": [-0.42, 0.06],
+      "pan_to": [-0.30, 0.02],
+      "atmosphere": "bamboo_wind",
+      "scene_banner": "林西后山 · 山道",
+      "props": [
+        {
+          "texture": "res://art/modules/prop/linxi_stone_tablet_v2.png",
+          "pos": [0.16, 0.58],
+          "width": 0.16
+        },
+        {
+          "texture": "res://art/characters/prop_corpse_v2.png",
+          "pos": [0.58, 0.65],
+          "width": 0.36
+        }
+      ],
+      "sprites": [
+        {
+          "kind": "hero_rig",
+          "clip": "walk",
+          "weapon": "plain_sword",
+          "sheathed": true,
+          "pos_from": [0.16, 0.72],
+          "pos_to": [0.40, 0.64],
+          "height": 0.24,
+          "facing": 1,
+          "fps": 10.0,
+          "end_at": 2.30
+        },
+        {
+          "kind": "grid",
+          "texture": "res://art/characters/linxi_breathing_lesson.png",
+          "cols": 2,
+          "rows": 2,
+          "frame_indices": [0],
+          "pos_from": [0.40, 0.64],
+          "pos_to": [0.41, 0.64],
+          "height": 0.24,
+          "flip_h": false,
+          "fps": 1.0,
+          "loop": true,
+          "start_at": 2.30
+        }
+      ],
+      "pip_actor": {
+        "texture": "res://art/characters/hero_dialogue/lend_hand.png",
+        "side": "left",
+        "from": 2.30,
+        "to": 9.10
+      },
+      "voices": [
+        { "at": 0.50, "path": "res://art/audio/voices/ch1/ch1_road_corpse/冷孤云_n2_seg01_dialog.mp3", "db": 2.5 },
+        { "at": 6.85, "path": "res://art/audio/voices/ch1/ch1_road_corpse/冷孤云_n2_seg03_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.45, "end": 6.55, "speaker": "冷孤云", "text": "这人的手——虎口全是老茧，是个练剑的。但不是正经门派的剑……" },
+        { "at": 6.80, "end": 9.05, "speaker": "冷孤云", "text": "血还温热！凶手没走远。" }
+      ]
+    },
+    {
+      "id": "act2_02_ambush_confrontation",
+      "type": "sprite_scene",
+      "duration": 3.4,
+      "fade_in": 0.12,
+      "fade_out": 0.08,
+      "bg": "res://art/backgrounds/bg_ch1_s1_road_cave_entry_v2.png",
+      "bg_tint": [0.70, 0.80, 0.94, 1.0],
+      "bg_dim": 0.72,
+      "zoom_from": 1.06,
+      "zoom_to": 1.14,
+      "pan_from": [-0.34, 0.02],
+      "pan_to": [-0.36, 0.02],
+      "atmosphere": "battle",
+      "speed_lines": true,
+      "bgm": {
+        "path": "res://art/audio/bgm/wuxia_20261011/story_danger.ogg",
+        "db": -10.0,
+        "fade": 0.25
+      },
+      "sword_wipe": { "at": 0.04 },
+      "shake": { "at": 0.08, "duration": 0.30, "strength": 14.0 },
+      "sfx": [
+        { "at": 0.04, "path": "res://art/audio/free/sfx_blade_light_wuxia_v2.wav", "db": -3.5 },
+        { "at": 1.45, "path": "res://art/audio/battle/basic_sword_swing.wav", "db": -3.0 }
+      ],
+      "sprites": [
+        {
+          "kind": "hero_rig",
+          "clip": "ready_sword",
+          "weapon": "plain_sword",
+          "sheathed": false,
+          "pos_from": [0.28, 0.62],
+          "pos_to": [0.30, 0.62],
+          "height": 0.25,
+          "facing": 1,
+          "fps": 6.0
+        },
+        {
+          "kind": "seq",
+          "frames": [
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_01.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_02.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_03.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/move_04.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/ready_01.png",
+            "res://art/sprites/battle/linxi_spearmen/thug_lone/ready_02.png"
+          ],
+          "pos_from": [0.86, 0.61],
+          "pos_to": [0.68, 0.61],
+          "height": 0.29,
+          "flip_h": false,
+          "fps": 6.5,
+          "loop": false
+        }
+      ],
+      "voices": [
+        { "at": 0.25, "path": "res://art/audio/voices/ch1/ch1_road_corpse/冷孤云_n5_seg01_dialog.mp3", "db": 2.5 },
+        { "at": 1.50, "path": "res://art/audio/voices/ch1/ch1_road_corpse/冷孤云_n7_seg01_dialog.mp3", "db": 3.0 }
+      ],
+      "subtitles": [
+        { "at": 0.18, "end": 1.25, "speaker": "冷孤云", "text": "你杀了他？" },
+        { "at": 1.45, "end": 3.25, "speaker": "冷孤云", "text": "——“一”。我替你数了。" }
+      ]
+    },
+    {
+      "id": "act2_03_full_sprite_duel",
+      "type": "sprite_duel",
+      "duration": 8.8,
+      "fade_in": 0.08,
+      "fade_out": 0.45,
+      "bg": "res://art/backgrounds/bg_ch1_s1_road_cave_entry_v2.png",
+      "bg_tint": [0.68, 0.78, 0.94, 1.0],
+      "bg_dim": 0.72,
+      "zoom_from": 1.04,
+      "zoom_to": 1.12,
+      "pan_from": [-0.38, 0.02],
+      "pan_to": [-0.34, 0.0],
+      "atmosphere": "battle",
+      "duel": {
+        "skill_title": "扫 叶 式",
+        "skill_sub": "手腕少转半圈 · 剑尖快三分",
+        "vfx_sheet": "res://art/battle_vfx/vfx_linxi_sword_one_4frame_v1.png",
+        "clash_at": 1.65,
+        "slash_at": 3.40,
+        "hit_at": 4.20,
+        "defeat_at": 5.60
+      },
+      "sfx": [
+        { "at": 0.25, "path": "res://art/audio/free/sfx_blade_light_wuxia_v2.wav", "db": -3.5 },
+        { "at": 1.25, "path": "res://art/audio/battle/basic_blade_swing.wav", "db": -3.0 },
+        { "at": 1.65, "path": "res://art/audio/free/sfx_hit_metal_wuxia_v2.wav", "db": -1.5 },
+        { "at": 3.30, "path": "res://art/audio/free/sfx_blade_whoosh_wuxia_v2.wav", "db": -1.0 },
+        { "at": 4.15, "path": "res://art/audio/free/sfx_hit_body_wuxia_v2.wav", "db": -1.5 },
+        { "at": 5.65, "path": "res://art/audio/free/sfx_defeat_free_v1.wav", "db": -4.5 }
+      ]
+    },
+    {
+      "id": "act3_01_master_asks_win",
+      "type": "stage",
+      "duration": 2.6,
+      "fade_in": 0.35,
+      "fade_out": 0.14,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.56,
+      "zoom_from": 1.14,
+      "zoom_to": 1.22,
+      "pan_from": [0.10, 0.0],
+      "pan_to": [-0.02, -0.02],
+      "atmosphere": "warm_dawn",
+      "scene_banner": "林西村 · 归来复命",
+      "bgm": {
+        "path": "res://art/audio/bgm/wuxia_20261011/story_warm.ogg",
+        "db": -12.0,
+        "fade": 0.9
+      },
+      "actors": [
+        {
+          "slot": "center",
+          "name": "刑樊天",
+          "texture": "res://art/characters/dialog_busts_hd/xing_fantian.png",
+          "flip_h": true,
+          "speaking": true,
+          "enter": "fade_in",
+          "scale": 0.74
+        }
+      ],
+      "voices": [
+        { "at": 0.35, "path": "res://art/audio/voices/ch1/ch1_return_to_master/刑樊天_n2_seg02_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.28, "end": 2.40, "speaker": "刑樊天", "text": "……打赢了？" }
+      ]
+    },
+    {
+      "id": "act3_02_return_fast_three",
+      "type": "stage",
+      "duration": 4.6,
+      "fade_in": 0.14,
+      "fade_out": 0.16,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.56,
+      "zoom_from": 1.16,
+      "zoom_to": 1.26,
+      "pan_from": [-0.14, 0.0],
+      "pan_to": [0.06, -0.02],
+      "atmosphere": "warm_dawn",
+      "actors": [
+        {
+          "slot": "center",
+          "name": "冷孤云",
+          "texture": "res://art/characters/hero_dialogue/easy_smile.png",
+          "flip_h": false,
+          "speaking": true,
+          "enter": "fade_in",
+          "scale": 0.74
+        }
+      ],
+      "voices": [
+        { "at": 0.28, "path": "res://art/audio/voices/ch1/ch1_return_to_master/冷孤云_n3_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.22, "end": 4.40, "speaker": "冷孤云", "text": "打赢了。用了你教的“扫叶式”——少转了半圈，快了三分。" }
+      ]
+    },
+    {
+      "id": "act3_03_master_parting_words",
+      "type": "stage",
+      "duration": 6.4,
+      "fade_in": 0.15,
+      "fade_out": 0.14,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.52,
+      "zoom_from": 1.22,
+      "zoom_to": 1.14,
+      "pan_from": [0.10, -0.02],
+      "pan_to": [-0.02, 0.0],
+      "atmosphere": "warm_dawn",
+      "actors": [
+        {
+          "slot": "center",
+          "name": "刑樊天",
+          "texture": "res://art/characters/dialog_busts_hd/xing_fantian.png",
+          "flip_h": true,
+          "speaking": true,
+          "enter": "fade_in",
+          "scale": 0.75
+        }
+      ],
+      "voices": [
+        { "at": 0.30, "path": "res://art/audio/voices/ch1/ch1_return_to_master/刑樊天_n10_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.25, "end": 6.15, "speaker": "刑樊天", "text": "这吐纳法没名字。每天练，别断。出门在外，别逞强。活着回来。" }
+      ]
+    },
+    {
+      "id": "act3_04_hero_sudden_and_gourd",
+      "type": "stage",
+      "duration": 9.5,
+      "fade_in": 0.14,
+      "fade_out": 0.28,
+      "bg": "res://art/backgrounds/bg_linxi_tutorial_gatefree_v1.png",
+      "bg_dim": 0.50,
+      "zoom_from": 1.16,
+      "zoom_to": 1.26,
+      "pan_from": [-0.08, 0.0],
+      "pan_to": [0.08, -0.03],
+      "atmosphere": "warm_dawn",
+      "actors": [
+        {
+          "slot": "left",
+          "name": "冷孤云",
+          "texture": "res://art/characters/hero_dialogue/salute.png",
+          "flip_h": false,
+          "speaking": true,
+          "speaking_until": 2.0,
+          "enter": "fade_in",
+          "scale": 0.62
+        },
+        {
+          "slot": "right",
+          "name": "刑樊天",
+          "texture": "res://art/characters/dialog_busts_hd/xing_fantian.png",
+          "flip_h": true,
+          "speaking": false,
+          "speaking_from": 2.0,
+          "enter": "fade_in",
+          "scale": 0.64
+        }
+      ],
+      "voices": [
+        { "at": 0.20, "path": "res://art/audio/voices/ch1/ch1_tutorial_xingfantian/冷孤云_merge4_seg01_dialog.mp3", "db": 2.5 },
+        { "at": 2.05, "path": "res://art/audio/voices/ch1/ch1_return_to_master/刑樊天_hand_over_wine_seg02_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.15, "end": 1.88, "speaker": "冷孤云", "text": "师傅……你怎么突然——" },
+        { "at": 2.00, "end": 9.25, "speaker": "刑樊天", "text": "不是突然。是时候了。带着——林西的酒，你在外面喝不到。" }
+      ]
+    },
+    {
+      "id": "act3_05_gourd_cliffhanger",
+      "type": "sprite_scene",
+      "duration": 7.1,
+      "fade_in": 0.25,
+      "fade_out": 0.40,
+      "bg": "res://art/backgrounds/bg_linxi_village_center_clean_well_v4.png",
+      "bg_dim": 0.84,
+      "zoom_from": 1.06,
+      "zoom_to": 1.22,
+      "pan_from": [-0.12, 0.08],
+      "pan_to": [0.06, -0.06],
+      "atmosphere": "mist",
+      "bgm": {
+        "path": "res://art/audio/bgm/wuxia_20261011/story_tension.ogg",
+        "db": -11.5,
+        "fade": 0.65
+      },
+      "sprites": [
+        {
+          "kind": "hero_rig",
+          "clip": "walk",
+          "weapon": "plain_sword",
+          "sheathed": true,
+          "pos_from": [0.24, 0.68],
+          "pos_to": [0.60, 0.56],
+          "height": 0.24,
+          "facing": 1,
+          "fps": 9.0
+        }
+      ],
+      "pip_actor": {
+        "texture": "res://art/characters/hero_dialogue/easy_smile.png",
+        "side": "left",
+        "from": 0.45,
+        "to": 6.90
+      },
+      "voices": [
+        { "at": 0.40, "path": "res://art/audio/voices/ch1/ch1_return_to_master/冷孤云_wine_received_seg01_dialog.mp3", "db": 2.5 }
+      ],
+      "subtitles": [
+        { "at": 0.35, "end": 6.75, "speaker": "冷孤云 · 内心", "italic": true, "text": "这葫芦怎么这么沉？壶底像是有夹层……师父既然没说，我就先收好。" }
+      ]
+    },
+    {
+      "id": "outro_cliffhanger_card",
+      "type": "cg",
+      "duration": 3.4,
+      "fade_in": 0.35,
+      "fade_out": 0.85,
+      "bg": "res://art/cutscenes/opening_intro/intro_03_hero_departure.jpg",
+      "zoom_from": 1.04,
+      "zoom_to": 1.16,
+      "pan_from": [-0.22, 0.0],
+      "pan_to": [0.06, -0.04],
+      "atmosphere": "mist",
+      "sfx": [
+        { "at": 0.15, "path": "res://art/audio/free/sfx_legendary_title_reveal_v2.wav", "db": -7.0 }
+      ],
+      "title_overlay": {
+        "logo": "res://art/cutscenes/opening_intro/title_logo_zh.png",
+        "sub_title": "壶底夹层暗藏何物？",
+        "note": "点赞追更 · 下集揭晓竹尾夜案",
+        "from": 0.15,
+        "to": 3.10
+      }
+    }
+  ]
+}

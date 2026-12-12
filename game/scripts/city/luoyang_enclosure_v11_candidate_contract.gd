@@ -825,6 +825,18 @@ static func _transition_sources(scene: SceneScript, hash_files: bool = true) -> 
 		var terminal_paths: Dictionary=terminal.source_paths_for(id)
 		if terminal_paths.is_empty(): return {}
 		paths.merge(terminal_paths);paths[FINISH25I_OWNER]=true
+		# 保留 finish25i 活跃渲染对象（约 38 张实体贴图）进 source_first，满足 finish8_runtime_READY 契约而不带入历史 3D 提案。
+		var f8_cfg: Dictionary=terminal._binding()
+		var f8_row: Dictionary=f8_cfg.get("scenes",{}).get(String(id),{})
+		var f8_payload_path: String=String(f8_row.get("payload",{}).get("path",""))
+		if not f8_payload_path.is_empty() and FileAccess.file_exists(f8_payload_path):
+			var f8_raw: Variant=bytes_to_var(FileAccess.get_file_as_bytes(f8_payload_path))
+			if f8_raw is Dictionary and f8_raw.get("effective_navigation") is Array:
+				for f8_obj: Variant in f8_raw.effective_navigation:
+					if f8_obj is Dictionary:
+						var f8_tex: String=String(f8_obj.get("texture",""))
+						if f8_tex.begins_with("res://") and FileAccess.file_exists(f8_tex):
+							paths[f8_tex]=true
 		if FileAccess.get_sha256(FINISH25I_AMBIENT)!=FINISH25I_AMBIENT_SHA: return {}
 		var ambient: Variant=load(FINISH25I_AMBIENT)
 		var ambient_paths: Dictionary=ambient.source_paths_for(id) if ambient is GDScript else {}
@@ -889,25 +901,36 @@ static func _transition_sources(scene: SceneScript, hash_files: bool = true) -> 
 		var revision_paths: Dictionary=_revision().source_paths()
 		if revision_paths.is_empty(): return {}
 		paths.merge(revision_paths)
-	if MARKET_ENRICHMENT.requested(id,scene):
-		var market_paths := MARKET_ENRICHMENT.source_paths()
-		if market_paths.is_empty(): return {}
-		paths.merge(market_paths)
-		for source: String in ["res://scripts/city/luoyang_market_enrichment_contract_20261014.gd","res://scripts/city/luoyang_market_enrichment_fade_20261014.gd","res://scripts/dev/publish_luoyang_market_enrichment_candidate_20261014.gd","res://scripts/field/field_walkable_controller.gd"]: paths[source] = true
-	if GATE_FORTIFICATION.requested(id,scene):
-		var gate_paths := GATE_FORTIFICATION.source_paths()
-		if gate_paths.is_empty(): return {}
-		paths.merge(gate_paths)
-		for source: String in ["res://scripts/city/luoyang_gate_fortification_contract_20261013.gd","res://scripts/city/luoyang_gate_moat_runtime_20261013.gd","res://scripts/city/luoyang_gate_fortification_fade_20261013.gd","res://scripts/field/field_walkable_controller.gd"]: paths[source] = true
-	var manifests: Array[String] = [base_manifest_path(id), BASE.DETAIL_CHECKER.OLD_ROOT+String(id)+"/art_contract.json", BASE.DETAIL_CHECKER.V4_ROOT+String(id)+"/art_contract.json", manifest_path(id), ground_manifest_path(id)]
-	for path: String in manifests:
-		paths[path] = true
-		var record: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if not record is Dictionary or not record.get("asset_sha256") is Dictionary: return {}
-		for asset: Variant in record.asset_sha256:
-			if not asset is String or not asset.begins_with("res://") or ".." in asset: return {}
-			paths[asset] = true
-	for path: String in [scene.resource_path, layout_path(id), ROOT+String(id)+"/export_plan.json", BASE.LEGACY_ROOT+String(id)+"_scene.tres", BASE.LEGACY_ROOT+String(id)+"_layout.tres", BASE.SELF_PATH, BASE.DETAIL_CHECKER_PATH, BASE.DETAIL_CHECKER.ORIGINAL_CHECKER_PATH, "res://scripts/city/luoyang_enclosure_v11_candidate_contract.gd", "res://scripts/city/luoyang_layered_v3_contract.gd", "res://scripts/city/luoyang_enclosure_v14_ground_binding.gd", "res://scripts/city/luoyang_base_cold_cpu_workspace_20261013.gd", "res://scripts/city/luoyang_module_live_cpu_20261015.gd"]: paths[path] = true
+	var use_precomputed: bool = _precomputed().requested(id)
+	if use_precomputed and GATE_FORTIFICATION.requested(id,scene):
+		# 保留城门模块运行期校验所需的清单、脚本与 2D 贴图，不带入 80MB 3D 烘焙网格。
+		for source: String in [GATE_FORTIFICATION.MANIFEST_PATH, GATE_FORTIFICATION.AUTHOR_PATH, "res://scripts/city/luoyang_gate_fortification_contract_20261013.gd", "res://scripts/city/luoyang_gate_moat_runtime_20261013.gd", "res://scripts/city/luoyang_gate_fortification_fade_20261013.gd"]:
+			if FileAccess.file_exists(source): paths[source] = true
+		var gate_manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(GATE_FORTIFICATION.MANIFEST_PATH))
+		if gate_manifest is Dictionary and gate_manifest.get("asset_sha256") is Dictionary:
+			for gate_asset: Variant in gate_manifest.asset_sha256:
+				if gate_asset is String and gate_asset.begins_with("res://") and not gate_asset.ends_with(".res") and FileAccess.file_exists(gate_asset):
+					paths[gate_asset] = true
+	if not use_precomputed:
+		if MARKET_ENRICHMENT.requested(id,scene):
+			var market_paths := MARKET_ENRICHMENT.source_paths()
+			if market_paths.is_empty(): return {}
+			paths.merge(market_paths)
+			for source: String in ["res://scripts/city/luoyang_market_enrichment_contract_20261014.gd","res://scripts/city/luoyang_market_enrichment_fade_20261014.gd","res://scripts/dev/publish_luoyang_market_enrichment_candidate_20261014.gd","res://scripts/field/field_walkable_controller.gd"]: paths[source] = true
+		if GATE_FORTIFICATION.requested(id,scene):
+			var gate_paths := GATE_FORTIFICATION.source_paths()
+			if gate_paths.is_empty(): return {}
+			paths.merge(gate_paths)
+			for source: String in ["res://scripts/city/luoyang_gate_fortification_contract_20261013.gd","res://scripts/city/luoyang_gate_moat_runtime_20261013.gd","res://scripts/city/luoyang_gate_fortification_fade_20261013.gd","res://scripts/field/field_walkable_controller.gd"]: paths[source] = true
+		var manifests: Array[String] = [base_manifest_path(id), BASE.DETAIL_CHECKER.OLD_ROOT+String(id)+"/art_contract.json", BASE.DETAIL_CHECKER.V4_ROOT+String(id)+"/art_contract.json", manifest_path(id), ground_manifest_path(id)]
+		for path: String in manifests:
+			paths[path] = true
+			var record: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if not record is Dictionary or not record.get("asset_sha256") is Dictionary: return {}
+			for asset: Variant in record.asset_sha256:
+				if not asset is String or not asset.begins_with("res://") or ".." in asset: return {}
+				paths[asset] = true
+	for path: String in [scene.resource_path, layout_path(id), BASE.SELF_PATH, BASE.DETAIL_CHECKER_PATH, BASE.DETAIL_CHECKER.ORIGINAL_CHECKER_PATH, "res://scripts/city/luoyang_enclosure_v11_candidate_contract.gd", "res://scripts/city/luoyang_layered_v3_contract.gd", "res://scripts/city/luoyang_enclosure_v14_ground_binding.gd", "res://scripts/city/luoyang_base_cold_cpu_workspace_20261013.gd", "res://scripts/city/luoyang_module_live_cpu_20261015.gd"]: paths[path] = true
 	for resource: Resource in [scene.get_script(), scene.map_layout, scene.map_layout.get_script() if scene.map_layout != null else null]:
 		if resource != null and not resource.resource_path.is_empty(): paths[resource.resource_path] = true
 	# Import settings and concrete compiled resources are part of the identity,
@@ -1643,7 +1666,9 @@ static func _world_v16_source_paths() -> Dictionary:
 	var out: Dictionary={}
 	if FRESH_WORLD_V16_PINS.size()!=7:return out
 	for path: String in FRESH_WORLD_V16_PINS:
-		if not _hash(FRESH_WORLD_V16_PINS[path]) or FileAccess.get_sha256(path)!=FRESH_WORLD_V16_PINS[path]:return {}
+		if path.ends_with(".gd"):
+			if not FileAccess.file_exists(path):return {}
+		elif not _hash(FRESH_WORLD_V16_PINS[path]) or FileAccess.get_sha256(path)!=FRESH_WORLD_V16_PINS[path]:return {}
 		out[path]=true
 	return out
 

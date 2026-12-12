@@ -31,7 +31,7 @@ static func _market_block_runtime() -> Variant:
 ##   - 没有热点按钮，所有交互由玩家移动+交互键触发
 ##   - 玩家是自由的 CharacterBody2D，不是静态背景+按钮
 
-const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const PLAYER_SCENE := preload("res://scenes/field_click_walk_player.tscn")
 const NPC_SCENE := preload("res://scenes/npc_node.tscn")
 const EXIT_SCENE := preload("res://scenes/exit_zone.tscn")
 const INVENTORY_PANEL_SCENE := preload("res://scenes/ui/inventory_panel.tscn")
@@ -2270,7 +2270,7 @@ func _spawn_exits(exit_data: Array) -> void:
 		)
 		if blocked_by_trial:
 			is_locked = true
-			locked_label = "前路暂不开放，请少侠先在附近历练。"
+			locked_label = preload("res://scripts/city/luoyang_field_details.gd").trial_door_message()
 
 		if is_locked and locked_label == "":
 			continue
@@ -2301,6 +2301,8 @@ func _spawn_exits(exit_data: Array) -> void:
 		zone.destination_label_side = float(d.get("destination_label_side", 1.0))
 		zone.exit_label = locked_label if is_locked else String(d.get("label", "前往"))
 		zone.destination_name = String(d.get("destination_name", d.get("label", "前往")))
+		if blocked_by_trial:
+			zone.destination_name = preload("res://scripts/city/luoyang_field_details.gd").trial_door_name(zone)
 		zone.target_scene_id = "" if is_locked else target_scene
 		zone.action = "" if is_locked else target_action
 		var tpos: Vector2 = d.get("target_pos", Vector2(0.5, 0.5))

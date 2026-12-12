@@ -8,6 +8,12 @@ const ANIMAL_CONTACT := "res://art/battle_vfx/basic_weapon_v1/vfx_basic_blade_4f
 const ANIMAL_IMPACT := "res://art/battle_vfx/basic_weapon_v1/vfx_basic_palm_4frame_v1.png"
 
 const EFFECTS: Dictionary = {
+	&"buff": {"sheet": "res://art/battle_vfx/vfx_taiji_4frame_v1.png", "size": Vector2(390, 390), "frame_seconds": 0.10, "tint": Color.WHITE, "delivery": "self"},
+	&"wanderer_vajra_mind": {"sheet": "res://art/battle_vfx/skill_unique_v1/vfx_jingang_tempered_meridians_4frame_v1.png", "size": Vector2(440, 440), "frame_seconds": 0.115, "tint": Color.WHITE, "delivery": "self"},
+	&"wanderer_heaven_earth_art": {"sheet": "res://art/battle_vfx/skill_unique_v1/vfx_wudang_xuanwu_xinjing_4frame_v1.png", "size": Vector2(440, 440), "frame_seconds": 0.115, "tint": Color.WHITE, "delivery": "self"},
+	&"secret_five_venom_palm": {"sheet": "res://art/battle_vfx/skill_unique_v1/vfx_palm_strike_4frame_v1.png", "size": Vector2(435, 435), "frame_seconds": 0.105, "tint": Color(0.53, 1.0, 0.42), "delivery": "melee"},
+	&"wanderer_shatter_palm": {"sheet": "res://art/battle_vfx/weapon_tiers_v1/vfx_palm_tier3_4frame_v1.png", "size": Vector2(485, 485), "frame_seconds": 0.11, "tint": Color.WHITE, "delivery": "melee"},
+	&"wanderer_wandering_dragon": {"sheet": "res://art/battle_vfx/vfx_tidesound_dragon_4frame_v1.png", "size": Vector2(500, 500), "frame_seconds": 0.115, "tint": Color.WHITE, "delivery": "melee"},
 	&"wolf_rending_bite": {"sheet": ANIMAL_CONTACT, "size": Vector2(210, 210), "frame_seconds": 0.065, "tint": Color(0.94, 0.83, 0.74), "delivery": "melee"},
 	&"animal_tiger_pounce": {"sheet": ANIMAL_CONTACT, "size": Vector2(250, 250), "frame_seconds": 0.072, "tint": Color(1.0, 0.82, 0.60), "delivery": "melee"},
 	&"animal_bear_rake": {"sheet": ANIMAL_IMPACT, "size": Vector2(260, 260), "frame_seconds": 0.087, "tint": Color(0.84, 0.89, 0.96), "delivery": "melee"},
@@ -97,6 +103,15 @@ const EFFECTS: Dictionary = {
 	&"basic_staff": {"sheet": "res://art/battle_vfx/basic_weapon_v1/vfx_basic_staff_4frame_v1.png", "size": Vector2(300, 300), "frame_seconds": 0.080, "tint": Color.WHITE, "delivery": "melee"},
 	&"basic_palm": {"sheet": "res://art/battle_vfx/basic_weapon_v1/vfx_basic_palm_4frame_v1.png", "size": Vector2(260, 260), "frame_seconds": 0.075, "tint": Color.WHITE, "delivery": "melee"},
 	&"basic_hidden": {"sheet": "res://art/battle_vfx/basic_weapon_v1/vfx_basic_hidden_4frame_v1.png", "size": Vector2(240, 240), "frame_seconds": 0.070, "tint": Color.WHITE, "delivery": "projectile"},
+	# 后期首领机制与东大陆绝学专属 4 帧 VFX
+	&"poison_tea_rain": {"sheet": "res://art/battle_vfx/vfx_poison_tea_rain_4frame_v1.png", "size": Vector2(480, 480), "frame_seconds": 0.11, "tint": Color.WHITE, "delivery": "projectile"},
+	&"su_poison_tea_rain": {"sheet": "res://art/battle_vfx/vfx_poison_tea_rain_4frame_v1.png", "size": Vector2(500, 500), "frame_seconds": 0.115, "tint": Color.WHITE, "delivery": "projectile"},
+	&"shadow_meridian": {"sheet": "res://art/battle_vfx/vfx_shadow_meridian_4frame_v1.png", "size": Vector2(440, 440), "frame_seconds": 0.095, "tint": Color.WHITE, "delivery": "projectile"},
+	&"ch7_wrist_tap": {"sheet": "res://art/battle_vfx/vfx_shadow_meridian_4frame_v1.png", "size": Vector2(360, 360), "frame_seconds": 0.090, "tint": Color.WHITE, "delivery": "melee"},
+	&"iron_armor_gold": {"sheet": "res://art/battle_vfx/vfx_iron_armor_gold_4frame_v1.png", "size": Vector2(450, 450), "frame_seconds": 0.11, "tint": Color.WHITE, "delivery": "self"},
+	&"tidesound_dragon": {"sheet": "res://art/battle_vfx/vfx_tidesound_dragon_4frame_v1.png", "size": Vector2(480, 480), "frame_seconds": 0.11, "tint": Color.WHITE, "delivery": "melee"},
+	&"ch7_current_cut": {"sheet": "res://art/battle_vfx/vfx_tidesound_dragon_4frame_v1.png", "size": Vector2(400, 400), "frame_seconds": 0.095, "tint": Color.WHITE, "delivery": "melee"},
+	&"militia_level_spear": {"sheet": "res://art/battle_vfx/weapon_tiers_v1/vfx_staff_tier2_4frame_v1.png", "size": Vector2(360, 360), "frame_seconds": 0.090, "tint": Color.WHITE, "delivery": "melee"},
 }
 
 const UNIQUE_EFFECT_ROOT := "res://art/battle_vfx/skill_unique_v1"
@@ -137,14 +152,36 @@ const UNIQUE_LARGE_IDS: Array[StringName] = [
 ]
 
 
+# Contact point painted in each cell of the three ground-strike sheets.
+# Several named moves use the same artwork under different asset names.
+const STAFF_FLOOR_PINS := [
+	[Vector2(.50,.68), Vector2(.49,.71), Vector2(.49,.65), Vector2(.50,.59)],
+	[Vector2(.49,.60), Vector2(.46,.52), Vector2(.49,.57), Vector2(.50,.53)],
+	[Vector2(.46,.62), Vector2(.49,.58), Vector2(.46,.59), Vector2(.50,.60)],
+]
+const FLOOR_SHEETS := {
+	&"wanderer_surging_rod":2,
+	&"tang_staff_sweep":0, &"lingyue_lingbo_yizhi":0, &"staff_tier_1":0,
+	&"tang_staff_breaker":1, &"lingyue_hanshuang_zhen":1, &"staff_tier_2":1,
+	&"examiner_staff_sweep":2, &"heaven_pillar_staff":2, &"lingyue_hanshuang_wan_zhen":2, &"staff_tier_3":2,
+}
+
+
+const SHEET_ALIASES := {
+	&"wanderer_surging_rod": &"staff_tier_3",
+	&"wanderer_armor_breaker": &"dao_tier_3",
+	&"wanderer_canglang_art": &"zhuwei_bamboo_guard_art",
+}
+
 static func has_effect(animation_id: StringName) -> bool:
-	return EFFECTS.has(animation_id) or animation_id in UNIQUE_EFFECT_IDS
+	return EFFECTS.has(animation_id) or animation_id in UNIQUE_EFFECT_IDS or SHEET_ALIASES.has(animation_id)
 
 static func has_dragon_wave(animation_id: StringName) -> bool:
 	return animation_id == &"canghai_zhenyue_palms" and ResourceLoader.exists(DRAGON_SHEET)
 
 
 static func get_effect_config(animation_id: StringName) -> Dictionary:
+	animation_id = SHEET_ALIASES.get(animation_id, animation_id)
 	if EFFECTS.has(animation_id):
 		return EFFECTS[animation_id]
 	if animation_id not in UNIQUE_EFFECT_IDS:
@@ -163,143 +200,165 @@ static func get_effect_config(animation_id: StringName) -> Dictionary:
 	}
 
 
+const Flourish := preload("res://scripts/battle/martial_flourish.gd")
+const Technique := preload("res://scripts/battle/technique_flourish.gd")
+var _signature: Flourish
+
+func begin_technique(actor: BattleActor, skill: Skill, hostile := false) -> void:
+	if skill == null or skill.is_passive or skill.quality not in [Skill.Quality.UNCOMMON, Skill.Quality.RARE, Skill.Quality.EPIC]:
+		return
+	begin_signature(actor, skill, hostile, true)
+
+
+func play_recovery(actor: BattleActor, hp: int, mp: int) -> void:
+	if not is_instance_valid(actor) or (hp <= 0 and mp <= 0):
+		return
+	var pulse := Technique.new()
+	add_child(pulse)
+	pulse.recover(actor, hp > 0, mp > 0)
+
+
+func begin_signature(actor: BattleActor, skill: Skill, hostile := false, compact := false) -> void:
+	if not is_instance_valid(actor) or skill == null or skill.skill_id == &"basic_attack":
+		return
+	if is_instance_valid(_signature):
+		_signature.queue_free()
+	_signature = Technique.new() if compact else Flourish.new()
+	_signature.name = "MartialFlourish"
+	add_child(_signature)
+	_signature.begin(actor, skill, hostile)
+
+
 func play_for_skill(animation_id: StringName, target: Control, source: Control = null) -> void:
-	if target == null:
-		return
-	if has_dragon_wave(animation_id) and source != null and await _play_dragon_wave([target], source):
-		return
-	var config: Dictionary = get_effect_config(animation_id)
-	if config.is_empty():
-		push_warning("[BattleVfx] unknown animation id: %s" % animation_id)
-		return
-	var sheet_path: String = str(config["sheet"])
-	if not ResourceLoader.exists(sheet_path):
-		push_warning("[BattleVfx] missing effect sheet: %s" % sheet_path)
-		return
-	var sheet: Texture2D = load(sheet_path) as Texture2D
-	if sheet == null:
-		push_warning("[BattleVfx] could not load effect sheet: %s" % sheet_path)
-		return
-	var effect_size: Vector2 = config["size"]
-	var frame_seconds: float = float(config["frame_seconds"])
-	var frame_size: Vector2 = Vector2(sheet.get_width() * 0.5, sheet.get_height() * 0.5)
-	# target is a child of FormationView while this layer is its sibling.
-	# Convert the target's canvas-space center so the impact stays on the unit
-	# even when formations or camera offsets change.
-	var target_center_global: Vector2 = target.get_global_rect().get_center()
-	var source_center_global: Vector2 = source.get_global_rect().get_center() if source != null else target_center_global
-	var direction: float = signf(target_center_global.x - source_center_global.x)
-	if is_zero_approx(direction):
-		direction = 1.0
-	var impact_global: Vector2 = target_center_global + Vector2(direction * minf(target.get_global_rect().size.x * 0.10, 22.0), -target.get_global_rect().size.y * 0.05)
-	var center: Vector2 = get_global_transform_with_canvas().affine_inverse() * impact_global
-	var tint: Color = config.get("tint", Color.WHITE)
-	if str(config.get("delivery", "melee")) == "projectile" and source != null and source != target:
-		await _play_projectile(sheet, effect_size * 0.30, source_center_global, impact_global, tint)
-	var glow := _create_layer(sheet, effect_size * 1.24, center, Color(tint.r, tint.g, tint.b, 0.24))
-	var effect := _create_layer(sheet, effect_size, center, tint)
-	var impact := _create_impact_flash(center, effect_size)
-	var pulse := create_tween()
-	pulse.set_parallel(true)
-	pulse.tween_property(glow, "modulate:a", 0.0, frame_seconds * 4.0)
-	pulse.tween_property(effect, "scale", Vector2(1.12, 1.12), frame_seconds * 1.5)
-	pulse.tween_property(effect, "scale", Vector2.ONE, frame_seconds * 2.5)
-	pulse.tween_property(impact, "modulate:a", 0.0, frame_seconds * 1.8)
-	add_child(effect)
-	add_child(glow)
-	add_child(impact)
-	for frame_index in range(4):
-		var frame: AtlasTexture = AtlasTexture.new()
-		frame.atlas = sheet
-		frame.region = Rect2(
-			float(frame_index % 2) * frame_size.x,
-			float(frame_index / 2) * frame_size.y,
-			frame_size.x,
-			frame_size.y
-		)
-		effect.texture = frame
-		glow.texture = frame
-		await get_tree().create_timer(frame_seconds).timeout
-	if is_instance_valid(effect): effect.queue_free()
-	if is_instance_valid(glow): glow.queue_free()
-	if is_instance_valid(impact): impact.queue_free()
+	await play_for_skill_group(animation_id, [target], source)
 
 
 func play_for_skill_group(animation_id: StringName, targets: Array[Control], source: Control = null) -> void:
-	## One shared four-frame clock drives every target. This guarantees that AOE
-	## impacts begin, advance and clear together instead of awaiting each unit.
-	var valid_targets: Array[Control] = []
-	for target: Control in targets:
-		if target != null and is_instance_valid(target):
-			valid_targets.append(target)
-	if valid_targets.is_empty():
+	var recipients: Array[Control] = []
+	for target in targets:
+		if is_instance_valid(target):
+			recipients.append(target)
+	if recipients.is_empty():
 		return
-	if has_dragon_wave(animation_id) and source != null and await _play_dragon_wave(valid_targets, source):
+	var signature := is_instance_valid(_signature) and _signature.caster == source
+	var tea_rain := signature and _signature.skill_id == &"ch8_su_teapot_meridian_rain"
+	if signature:
+		match _signature.skill_id:
+			&"tomb_guard_shield_bash", &"imperial_pei_bind": animation_id = &"basic_palm"
+			&"ch5_false_banner_signal": animation_id = &"staff_tier_2"
+			&"militia_level_spear": animation_id = &"basic_staff"
+	var config := get_effect_config(&"su_poison_tea_rain" if tea_rain else animation_id)
+	var dragon := has_dragon_wave(animation_id) and source != null
+	var travel: bool = not tea_rain and config.get("delivery", "") == "projectile" and source != null
+	if signature and _signature is Technique:
+		# Match the existing contact frame; only the atlas projectile takes time.
+		if not config.is_empty():
+			config = config.duplicate()
+			var local := _signature as Technique
+			config.size *= local.atlas_scale()
+			if local.light:
+				config.frame_seconds = minf(config.frame_seconds, 0.068)
+				config.tint = Color(config.tint, 0.83)
+		_signature.release(recipients, 0.16 if travel else 0.0)
+		_signature = null
+	elif signature:
+		var distance := _anchor(source, false).distance_to(_anchor(recipients[0], false))
+		var duration := clampf(distance / 3500.0, 0.08, 0.25)
+		if source == recipients[0]:
+			duration = 0.0
+		elif dragon:
+			duration = 0.40
+		elif tea_rain:
+			duration = 0.46
+		elif travel:
+			duration = 0.16
+		_signature.release(recipients, duration)
+		_signature = null
+		# Existing projectile and dragon animations already own the flight time.
+		if not travel and not dragon and duration > 0.0:
+			await get_tree().create_timer(duration).timeout
+	if dragon and await _play_dragon_wave(recipients, source):
 		return
-	var config: Dictionary = get_effect_config(animation_id)
 	if config.is_empty():
-		push_warning("[BattleVfx] unknown group animation id: %s" % animation_id)
+		push_warning("[BattleVfx] unknown animation id: %s" % animation_id)
 		return
-	var sheet_path := String(config.get("sheet", ""))
-	if not ResourceLoader.exists(sheet_path):
-		push_warning("[BattleVfx] missing group effect sheet: %s" % sheet_path)
-		return
-	var sheet := load(sheet_path) as Texture2D
+	var sheet := load(String(config.sheet)) as Texture2D
 	if sheet == null:
 		return
-	var effect_size: Vector2 = config["size"]
-	var frame_seconds := float(config["frame_seconds"])
-	var frame_size := Vector2(sheet.get_width() * 0.5, sheet.get_height() * 0.5)
-	var tint: Color = config.get("tint", Color.WHITE)
-	var source_center_global := source.get_global_rect().get_center() if source != null else valid_targets[0].get_global_rect().get_center()
-	var target_contexts: Array[Dictionary] = []
-	var projectiles: Array[TextureRect] = []
-	for target: Control in valid_targets:
-		var target_rect := target.get_global_rect()
-		var target_center_global := target_rect.get_center()
-		var direction := signf(target_center_global.x - source_center_global.x)
-		if is_zero_approx(direction):
-			direction = 1.0
-		var impact_global := target_center_global + Vector2(direction * minf(target_rect.size.x * 0.10, 22.0), -target_rect.size.y * 0.05)
-		var center := get_global_transform_with_canvas().affine_inverse() * impact_global
-		if String(config.get("delivery", "melee")) == "projectile" and source != null and source != target:
-			var start := get_global_transform_with_canvas().affine_inverse() * source_center_global
-			var projectile := _create_layer(sheet, effect_size * 0.30, start, Color(tint.r, tint.g, tint.b, 0.90))
+	var floor_sheet := int(FLOOR_SHEETS.get(animation_id, -1))
+	var floor_bound := floor_sheet >= 0
+	var local_from_canvas := get_global_transform_with_canvas().affine_inverse()
+	var centers: Array[Vector2] = []
+	var flights: Array[TextureRect] = []
+	for target in recipients:
+		var destination := _anchor(target, floor_bound)
+		var center := local_from_canvas * destination
+		centers.append(center)
+		if travel and source != target:
+			var side := signf(destination.x - _anchor(source, false).x)
+			var start := local_from_canvas * _anchor(source, false, side)
+			var size_px: Vector2 = config.size * 0.30
+			var projectile := _create_layer(sheet, size_px, start, config.tint)
+			projectile.flip_h = side < 0.0
 			add_child(projectile)
-			var flight := projectile.create_tween().set_parallel(true)
-			flight.tween_property(projectile, "position", center - projectile.size * 0.5, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			flight.tween_property(projectile, "rotation", 0.28, 0.16)
-			projectiles.append(projectile)
-		var glow := _create_layer(sheet, effect_size * 1.24, center, Color(tint.r, tint.g, tint.b, 0.24))
-		var effect := _create_layer(sheet, effect_size, center, tint)
-		var impact := _create_impact_flash(center, effect_size)
-		add_child(glow)
-		add_child(effect)
-		add_child(impact)
-		var pulse := effect.create_tween().set_parallel(true)
-		pulse.tween_property(glow, "modulate:a", 0.0, frame_seconds * 4.0)
-		pulse.tween_property(effect, "scale", Vector2(1.12, 1.12), frame_seconds * 1.5)
-		pulse.tween_property(effect, "scale", Vector2.ONE, frame_seconds * 2.5)
-		pulse.tween_property(impact, "modulate:a", 0.0, frame_seconds * 1.8)
-		target_contexts.append({"effect": effect, "glow": glow, "impact": impact})
-	if not projectiles.is_empty():
+			projectile.create_tween().tween_property(projectile, "position", center - size_px * 0.5, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			flights.append(projectile)
+	if not flights.is_empty():
 		await get_tree().create_timer(0.16).timeout
-		for projectile: TextureRect in projectiles:
-			if is_instance_valid(projectile):
-				projectile.queue_free()
-	for frame_index in range(4):
-		var frame := AtlasTexture.new()
-		frame.atlas = sheet
-		frame.region = Rect2(float(frame_index % 2) * frame_size.x, float(frame_index / 2) * frame_size.y, frame_size.x, frame_size.y)
-		for context: Dictionary in target_contexts:
-			(context["effect"] as TextureRect).texture = frame
-			(context["glow"] as TextureRect).texture = frame
-		await get_tree().create_timer(frame_seconds).timeout
-	for context: Dictionary in target_contexts:
-		for key in ["effect", "glow", "impact"]:
-			var node := context.get(key) as CanvasItem
-			if node != null and is_instance_valid(node):
-				node.queue_free()
+		for flight in flights:
+			flight.queue_free()
+	for center in centers:
+		if tea_rain:
+			_impact(sheet, config.size * 0.82, Color(0.88, 1.0, 0.96, 0.65), center, floor_sheet, 0.09)
+		else:
+			_impact(sheet, config.size, config.tint, center, floor_sheet, config.frame_seconds)
+	# Attack callers begin the hit/dodge reaction on contact, while the trail
+	# finishes independently. A self cast keeps its full preparation beat.
+	if config.delivery == "self":
+		await get_tree().create_timer(float(config.frame_seconds) * 4.0).timeout
+
+
+func _anchor(unit: Control, ground: bool, toward := 0.0) -> Vector2:
+	if unit is BattleActor:
+		return unit.effect_anchor(ground, toward)
+	var point := unit.size * Vector2(0.5 + toward * 0.1, 1.0 if ground else 0.5)
+	return unit.get_global_transform_with_canvas() * point
+
+
+func play_staff_plant(animation_id: StringName, source: BattleActor) -> void:
+	var config := get_effect_config(animation_id)
+	var sheet := load(String(config.sheet)) as Texture2D
+	if sheet != null:
+		var point := get_global_transform_with_canvas().affine_inverse() * source.effect_anchor(true)
+		_impact(sheet, config.size * 0.43, Color(1, 1, 1, 0.72), point, FLOOR_SHEETS[animation_id], 0.06)
+
+
+func _impact(sheet: Texture2D, size_px: Vector2, tint: Color, point: Vector2, floor_sheet: int, seconds: float) -> void:
+	var effect := _create_layer(sheet, size_px, point, tint)
+	add_child(effect)
+	var frames := effect.create_tween()
+	for index in range(4):
+		var pin := Vector2(0.5, 0.5)
+		if floor_sheet >= 0:
+			pin = STAFF_FLOOR_PINS[floor_sheet][index]
+		frames.tween_callback(_show_cell.bind(effect, sheet, index, point, pin))
+		frames.tween_interval(seconds)
+	frames.tween_callback(effect.queue_free)
+	# Position frame zero before the next draw, including on a paused tween clock.
+	var first_pin: Vector2 = STAFF_FLOOR_PINS[floor_sheet][0] if floor_sheet >= 0 else Vector2(0.5, 0.5)
+	_show_cell(effect, sheet, 0, point, first_pin)
+
+
+func _show_cell(layer: TextureRect, sheet: Texture2D, index: int, point: Vector2, pin: Vector2) -> void:
+	var frame := AtlasTexture.new()
+	frame.atlas = sheet
+	var cell_size := sheet.get_size() * 0.5
+	frame.region = Rect2(Vector2(index % 2, index / 2) * cell_size, cell_size)
+	frame.filter_clip = true
+	layer.texture = frame
+	# KEEP_ASPECT_CENTERED may letterbox a rectangular cell inside the control.
+	var fitted := cell_size * minf(layer.size.x / cell_size.x, layer.size.y / cell_size.y)
+	layer.position = point - (layer.size - fitted) * 0.5 - fitted * pin
 
 
 func _play_dragon_wave(targets: Array[Control], source: Control) -> bool:
@@ -308,9 +367,9 @@ func _play_dragon_wave(targets: Array[Control], source: Control) -> bool:
 		return false
 	var center := Vector2.ZERO
 	for target in targets:
-		center += target.get_global_rect().get_center()
+		center += _anchor(target, false)
 	center /= float(targets.size())
-	var source_center := source.get_global_rect().get_center()
+	var source_center := _anchor(source, false)
 	var facing := -1.0 if center.x < source_center.x else 1.0
 	var canvas := get_global_transform_with_canvas().affine_inverse()
 	var start := canvas * (source_center + Vector2(facing * 112.0, -10.0))
@@ -342,20 +401,6 @@ func _play_dragon_wave(targets: Array[Control], source: Control) -> bool:
 	return true
 
 
-func _play_projectile(sheet: Texture2D, projectile_size: Vector2, source_global: Vector2, target_global: Vector2, tint: Color) -> void:
-	var start := get_global_transform_with_canvas().affine_inverse() * source_global
-	var finish := get_global_transform_with_canvas().affine_inverse() * target_global
-	var projectile := _create_layer(sheet, projectile_size, start, Color(tint.r, tint.g, tint.b, 0.90))
-	add_child(projectile)
-	var flight := create_tween()
-	flight.set_parallel(true)
-	flight.tween_property(projectile, "position", finish - projectile_size * 0.5, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	flight.tween_property(projectile, "rotation", 0.28, 0.16)
-	await flight.finished
-	if is_instance_valid(projectile):
-		projectile.queue_free()
-
-
 func _create_layer(sheet: Texture2D, layer_size: Vector2, center: Vector2, tint: Color) -> TextureRect:
 	var layer := TextureRect.new()
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -363,14 +408,7 @@ func _create_layer(sheet: Texture2D, layer_size: Vector2, center: Vector2, tint:
 	layer.position = center - layer_size * 0.5
 	layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	layer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	layer.pivot_offset = layer_size * 0.5
+	_show_cell(layer, sheet, 0, center, Vector2(0.5, 0.5))
 	layer.modulate = tint
 	return layer
-
-
-func _create_impact_flash(center: Vector2, effect_size: Vector2) -> ColorRect:
-	var flash := ColorRect.new()
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flash.color = Color(1.0, 1.0, 1.0, 0.42)
-	flash.size = effect_size * 0.42
-	flash.position = center - flash.size * 0.5
-	return flash

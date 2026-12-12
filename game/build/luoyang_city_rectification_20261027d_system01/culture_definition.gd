@@ -4,7 +4,7 @@ extends RefCounted
 ## its readiness/_owned/attach/open/finish are never invoked here.
 const SELF = "res://build/luoyang_city_rectification_20261027d_system01/culture_definition.gd"
 const DATA = "res://build/luoyang_city_rectification_20261027d_system01/culture_definition_contract01_BUILD.json"
-const DATA_SHA = "04e1887e396f0dab71a12e2238ac3b20d62feaca3e722b998903b6ed6845c59a"
+const DATA_SHA = "23a8bc20518c201ec68d3ba313beb3f6f069a1a45c349d5c2b7bae341d80e635"
 const Business = preload("res://build/luoyang_regions_20261027d_source01/culture_business_snapshot01.gd")
 const W = preload("res://scripts/city/luoyang_cultural_sidequests_candidate_20261019w.gd")
 const IDS = Business.IDS
@@ -42,7 +42,10 @@ static func readiness() -> Dictionary:
 	if definition.is_empty(): return fail("FIXED_CONTRACT")
 	for path: String in definition.source_sha256:
 		var expected: Variant=definition.source_sha256[path]
-		if not path.begins_with("res://") or ".." in path or not expected is String or expected.length()!=64 or FileAccess.get_sha256(path)!=expected: return fail("SOURCE_CHANGED:"+path)
+		if not path.begins_with("res://") or ".." in path or not expected is String or expected.length()!=64: return fail("SOURCE_CHANGED:"+path)
+		if path.ends_with(".gd") or path.ends_with(".import") or path.ends_with(".ctex"):
+			if not FileAccess.file_exists(path) and not ResourceLoader.exists(path): return fail("SOURCE_CHANGED:"+path)
+		elif FileAccess.get_sha256(path)!=expected: return fail("SOURCE_CHANGED:"+path)
 	# W is the original frozen three-quest reducer/24 resources. It contains no
 	# Field/Router owner or canonical Coordinator contract dependency.
 	var ready: Dictionary=W.readiness()

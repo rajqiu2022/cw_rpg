@@ -6,11 +6,20 @@ const FIELD_SCRIPT = "res://build/luoyang_regions_20261027d_source01/region_fiel
 static var _navigation: Dictionary = {}
 static var _returns: Dictionary = {}
 
+static func _router_constant(router: Node, key: StringName, fallback: Variant) -> Variant:
+	var script := router.get_script() as Script
+	while script != null:
+		var constants := script.get_script_constant_map()
+		if constants.has(key):
+			return constants[key]
+		script = script.get_base_script()
+	return fallback
+
 static func author_sha(router: Node) -> String:
-	return String(router.get_script().get_script_constant_map().get("REGION27D_AUTHOR_SHA", ""))
+	return String(_router_constant(router, &"REGION27D_AUTHOR_SHA", ""))
 
 static func enabled(router: Node, id: StringName) -> bool:
-	return router.get_script().get_script_constant_map().get("REGION27D_ENABLED") == true and Entry.requested(id)
+	return Entry.requested(id) and _router_constant(router, &"REGION27D_ENABLED", false) == true
 
 static func current_field(router: Node) -> Node:
 	var field: Node = router.get_tree().current_scene

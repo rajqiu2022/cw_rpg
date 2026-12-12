@@ -371,8 +371,10 @@ def main() -> None:
     section("## 音乐音效与配音")
     section("### 正式选曲与调用", "`AudioManager` 监听场景切换，调用 `MusicCatalog.scene_bgm(scene_id, legacy_path)`。目前认可库有23首循环，目录 `res://art/audio/bgm/wuxia_20261011/`。林西日间使用完整曲 `bgm_linxi_village_full_20261111.wav`；洛阳四个旧街区临时共用 `city_bianzhou.wav`，不能把文件名 city_luoyang 当作它们实际正在播放的曲目。")
     track_rows = [
+        ["《晚渡》", file_cell("res://art/audio/bgm/bgm_title_ferry_at_dusk.wav"),
+         "开始界面", "正式使用；整曲循环"],
         ["《破晓出关》", file_cell("res://art/audio/bgm/bgm_title_mountain_dawn_20261114.wav"),
-         "开始界面", "正式使用；独立作曲，约90秒，整曲循环"],
+         "原开始界面", "历史版本，保留供复用"],
         ["林西村日间完整曲", file_cell("res://art/audio/bgm/bgm_linxi_village_full_20261111.wav"),
          "林西日间场景", "正式使用；整曲循环"],
         ["《仗剑入江湖》", file_cell("res://art/audio/bgm/bgm_title_sword_journey_20261113.wav"),

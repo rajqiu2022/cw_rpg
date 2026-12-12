@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("2")
+node_id = &"start"
+speaker = "冷孤云"
+text = "我想在林西留一处家。不是请谁放下自己的路，也不是只邀一个人。青禾、无姮、思颖，我想和你们三人一起过往后的日子。若有谁不愿意，今天便说清楚。"
+on_end = "next:qinghe"
+
+[sub_resource type="Resource" id="qinghe"]
+script = ExtResource("2")
+node_id = &"qinghe"
+speaker = "沈青禾"
+text = "我愿意。药棚照开，我也不能总等着你从江湖回来。以后谁赶夜路、谁晚归，留一盏灯，再把要说的话都说完。"
+on_end = "next:yue"
+
+[sub_resource type="Resource" id="yue"]
+script = ExtResource("2")
+node_id = &"yue"
+speaker = "悦无姮"
+text = "我也愿意。只是亲近归亲近，谁也不替谁拿主意。我要远行时会告诉你们；想回来的时候，我希望这里还是家。"
+on_end = "next:zhao"
+
+[sub_resource type="Resource" id="zhao"]
+script = ExtResource("2")
+node_id = &"zhao"
+speaker = "赵思颖"
+text = "我的案子不会少，你们的事也不会少。好在我们都知道怎么把话摊开说。我愿意留下，和你们一起试着过远比一场胜仗长的日子。"
+on_end = "next:answer"
+
+[sub_resource type="Resource" id="answer"]
+script = ExtResource("2")
+node_id = &"answer"
+speaker = "冷孤云"
+text = "那就不是谁跟谁走，是我们四人都给彼此留一个回家的地方。"
+choices = Array[Dictionary]([{"text":"就这么约定，四个人一起回林西","action":"ch8_together:confirm"},{"text":"先不定下来，回去再想想怎么写信","action":"ch8_together:back"}])
+
+[sub_resource type="Resource" id="promise"]
+script = ExtResource("2")
+node_id = &"promise"
+speaker = "旁白"
+text = "没有盟印，也没有旁人为他们作证。那晚四人各自应下了这句话；天亮以后，便一同踏上回林西的路。"
+set_flags = Array[Dictionary]([{"key":"ch8_relationship_together","value":true},{"key":"ch8_relationship_epilogue_done","value":true},{"key":"ch8_linxi_final_return_open","value":true}])
+city_outcomes = Array[Dictionary]([{"city":"jianghu","key":"relationship_epilogue","value":"together"}])
+on_end = "end"
+
+[resource]
+script = ExtResource("1")
+dialog_id = &"ch8_relationship_together"
+entry_node_id = &"start"
+required_story_flag = &"ch8_truth_disclosure_settled"
+blocked_story_flag = &"ch8_relationship_epilogue_done"
+nodes = Array[Resource]([SubResource("start"),SubResource("qinghe"),SubResource("yue"),SubResource("zhao"),SubResource("answer"),SubResource("promise")])

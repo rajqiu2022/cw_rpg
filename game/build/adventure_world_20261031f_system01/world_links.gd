@@ -67,7 +67,6 @@ func _process(delta: float) -> void:
 	var scene: SceneScript=_world_scene(field)
 	_advance_pending(field,scene)
 	if scene==null:return
-	_update_map(field,String(SceneRouter.get_current_field_id()))
 	if not field.has_method("get_field_loading_state"):return
 	var state: Dictionary=field.call("get_field_loading_state")
 	if state.get("complete")!=true or state.get("failed")==true:return
@@ -380,34 +379,6 @@ func _return_to_world(_id: String,_pos: Vector2,field: Node,logical: String) -> 
 	if SceneRouter.go_field_smart(origin.world_id,origin.foot/WORLD_SIZE,"",SceneRouter.world_version_for_scene(origin.world_id),-1):
 		_request_generation+=1;_local_request.clear()
 		next_request.generation=_request_generation;_return_request=next_request
-
-func _update_map(field: Node,logical: String) -> void:
-	var panel: WorldMapPanel
-	for prop: Dictionary in field.get_property_list():
-		if prop.name=="_world_map_panel":panel=field.get("_world_map_panel") as WorldMapPanel;break
-	if not is_instance_valid(panel) or not panel.visible or not WORLDS.has(SceneRouter.get_active_world_map_scene()):return
-	for row: Dictionary in portal_rows():
-		var found:=false
-		for child: Node in panel.map_rect.get_children():
-			if not child.is_queued_for_deletion() and child.get_meta("adventure31f_map_id","")==row.id:found=true;break
-		if found:continue
-		var entry: Dictionary=row.duplicate();entry.pos=row.world_foot/WORLD_SIZE
-		panel.call("_build_location_label",entry)
-		var label: Label=panel.map_rect.get_child(panel.map_rect.get_child_count()-1) as Label
-		label.set_meta("adventure31f_map_id",row.id);label.z_index=10;label.position+=Vector2(40,-46)
-	var associated: Dictionary=_target_row(logical)
-	if associated.is_empty():return
-	var origin: Dictionary=validated_origin(logical)
-	var foot: Vector2=origin.foot if not origin.is_empty() else associated.world_foot
-	var marker: Sprite2D
-	for child: Node in panel.map_rect.get_children():
-		if child is Sprite2D and child.has_meta("world_map_runtime") and not child.is_queued_for_deletion():marker=child;break
-	if marker==null:
-		panel.call("_build_player_marker",foot/WORLD_SIZE)
-		marker=panel.map_rect.get_child(panel.map_rect.get_child_count()-1) as Sprite2D
-	if marker!=null:
-		marker.position=foot/WORLD_SIZE*panel.map_rect.size+Vector2(0,-29);marker.z_index=20
-		marker.set_meta("adventure31f_origin_marker",associated.id)
 
 func _update_minimap(field: Node) -> void:
 	var mini: Variant=field.get("_world_travel_minimap")

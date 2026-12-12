@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_mingwu_order_01_luoyang"
+title = "茗雾暗令一·洛阳离间风波"
+kind = 1
+is_high_difficulty = true
+recommended_level = 12
+desc_not_started = "苏雾笙密令你借洛阳查案之机，暗中将伪造书信栽赃给华山与武当，挑动正派猜忌。"
+desc_in_progress = "你必须在【照令执行】与【将计就计·暗度陈仓】间作出抉择；若暗中调查反制，须迎战内署执刑使。"
+desc_completed = "洛阳暗令已尘埃落定，你的抉择已悄然改写武林各派与师父的命运。"
+tracker_hint = "茗雾师门 · 暗令抉择"
+completion_triggers = Array[String](["flag_set:mingwu_order_01_resolved"])
+starts_in_chapter = 4
+completes_in_chapter = 4
+reward_gold = 150
+reward_exp = 240
+reward_items = Array[Dictionary]([])

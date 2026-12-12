@@ -111,7 +111,9 @@ static func _plan(recipe_id: String, quantity: int, station: String, stock: Arra
 	if quantity < 1 or quantity > MAX_QUANTITY:
 		return _reject(result, "INVALID_QUANTITY", "每次只能制作1至10份。")
 	result["output_count"] = int(recipe.count) * quantity
-	result["gold"] = int(recipe.gold) * quantity
+	result["gold"] = 0 if station == "medicine" else int(recipe.gold) * quantity
+	if not RECIPES.is_unlocked(recipe):
+		return _reject(result, "RECIPE_LOCKED", "尚未习得此高级秘方。")
 	var ingredients: Dictionary = {}
 	for material: String in recipe.ingredients:
 		if (material not in ALLOWED_MATERIALS and not HERBS.is_material(material)) or int(recipe.ingredients[material]) <= 0:
@@ -133,6 +135,7 @@ static func _plan(recipe_id: String, quantity: int, station: String, stock: Arra
 		return _reject(result, "OUTPUT_UNAVAILABLE", "制作物品的类型无效。")
 	var slots: Array[Dictionary] = []
 	var used_ids: Dictionary = {}
+	var occupied := Inventory.bag_slot_count()
 	for existing: Dictionary in Inventory.slots:
 		var item: Item = existing.get("item") as Item
 		var amount: int = int(existing.get("count", 0))
@@ -144,12 +147,12 @@ static func _plan(recipe_id: String, quantity: int, station: String, stock: Arra
 				return _reject(result, "INVALID_INVENTORY", "背包装备编号重复。")
 			used_ids[instance_id] = true
 		slots.append(existing.duplicate())
-	if slots.size() > Inventory.MAX_SLOTS:
+	if occupied > Inventory.MAX_SLOTS:
 		return _reject(result, "INVALID_INVENTORY", "背包格数无效。")
 	var serial: int = int(Inventory.get("_next_instance_serial"))
 	if serial < 1 or serial > 9223372036854775700:
 		return _reject(result, "INVALID_INVENTORY", "背包装备编号无效。")
-	result["slots_before"] = slots.size()
+	result["slots_before"] = occupied
 	result["gold_before"] = GameState.gold
 	result["gold_after"] = GameState.gold - int(result.gold)
 	var materials: Array[Dictionary] = []
@@ -188,6 +191,7 @@ static func _plan(recipe_id: String, quantity: int, station: String, stock: Arra
 			remaining -= take
 			if int(slots[i].count) == 0:
 				slots.remove_at(i)
+				occupied -= 1
 	var remaining_output: int = int(result.output_count)
 	if output.stackable:
 		for slot: Dictionary in slots:
@@ -201,7 +205,7 @@ static func _plan(recipe_id: String, quantity: int, station: String, stock: Arra
 			remaining_output -= put
 	var created_instances: Array[String] = []
 	while remaining_output > 0:
-		if slots.size() >= Inventory.MAX_SLOTS:
+		if occupied >= Inventory.MAX_SLOTS:
 			return _reject(result, "INVENTORY_FULL", "背包空间不足。")
 		var put: int = mini(output.max_stack if output.stackable else 1, remaining_output)
 		var instance_id: String = ""
@@ -214,10 +218,11 @@ static func _plan(recipe_id: String, quantity: int, station: String, stock: Arra
 			created_instances.append(instance_id)
 		slots.append({"item":output,"count":put,"instance_id":instance_id})
 		remaining_output -= put
+		occupied += 1
 	result["ok"] = true
 	result["reason"] = "OK"
 	result["message"] = "可以制作。"
-	result["slots_after"] = slots.size()
+	result["slots_after"] = occupied
 	result["created_instances"] = created_instances
 	result["_slots"] = slots
 	result["_serial"] = serial

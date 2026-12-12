@@ -17,8 +17,7 @@ VOICE_DIR = ROOT / "game" / "art" / "audio" / "voices"
 VOICE_MAP = {
     # 旁白 — 中性新闻播报（与所有角色区分）
     "旁白": "zh-CN-YunyangNeural",
-    # 主角 — 年轻男声
-    "冷孤云": "zh-CN-YunxiNeural",
+    # 冷孤云使用独立声线，跳过 Edge 批量任务。
     "店小二": "zh-CN-YunxiNeural",
     "被绑男子": "zh-CN-YunxiNeural",
     "唐行舟": "zh-CN-YunxiNeural",
@@ -134,6 +133,9 @@ def delivery_params(line: dict) -> tuple[str, dict | None]:
     return line["emotion"], params
 
 
+REACTION_CUES = {"呵", "呵呵", "呵……"}
+
+
 def clean_text(t: str, with_narr: bool = True) -> dict:
     """拆分台词和（旁白）。
     返回 {'spoken': 角色台词, 'narr': 旁白文本}
@@ -147,6 +149,8 @@ def clean_text(t: str, with_narr: bool = True) -> dict:
     narr_parts = []
     def grab(m):
         inner = m.group(1).strip('。，,、 ')
+        if inner in REACTION_CUES:
+            return inner + '。'
         if inner and len(inner) > 1:
             narr_parts.append(inner)
         return ''
@@ -184,7 +188,8 @@ def split_speech_segments(t: str, speaker: str) -> list[dict]:
             segments.append({"kind": "dialog", "text": dialog})
         narration = re.sub(r'\s+', '', match.group(1)).strip('。，,、 ')
         if narration:
-            segments.append({"kind": "narr", "text": narration})
+            kind = "reaction" if narration in REACTION_CUES else "narr"
+            segments.append({"kind": kind, "text": narration})
         cursor = match.end()
     tail = re.sub(r'\s+', '', t[cursor:]).strip('。，,、 ')
     if tail:

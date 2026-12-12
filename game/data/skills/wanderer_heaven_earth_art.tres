@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"wanderer_heaven_earth_art"
+display_name = "天地同流诀"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_zixia_aura_v2.png"
+description = "散修奇人「绝壁剑隐·顾苍溟」毕生心血所成绝世心法。习得常驻筋骨 +4、内劲 +5、身法 +4、气海 +6；运功爆发全属性并回复内力，与各大门派绝学并驾齐驱。"
+origin = "顾苍溟言：天下武学皆出一源，何必囿于五岳门户？散修集齐江湖秘闻并过三关考验后方能参悟。"
+kind = 2
+target = 4
+delivery = 2
+mp_cost = 20
+quality = 4
+fixed_damage = 0
+attack_scaling = 0
+effect_value = 28
+hit_count = 1
+animation_id = &"wanderer_heaven_earth_art"
+required_weapon_type = &""
+martial_category = &""
+damage_type = 1
+base_hit_chance = 0.96
+required_insight = 15
+max_level = 10
+school = "wanderer"
+is_internal_art = true
+passive_strength_bonus = 4
+passive_agility_bonus = 4
+passive_inner_power_bonus = 5
+passive_inner_pool_bonus = 6
+passive_strength_growth = 1
+passive_inner_power_growth = 1
+passive_inner_pool_growth = 1
+active_effect_description = "引天地清气入脉，两回合内攻击提升并稳定回复内力。"
+active_effect_type = &"burst"
+active_duration_turns = 2
+equip_weapon_categories = Array[StringName]([&"all"])
+equip_damage_scope = "all"
+equip_damage_scaling_bonus = 14
+equip_damage_scaling_growth = 2
+equip_crit_chance_bonus = 0.06
+equip_defense_pierce_bonus = 15
+equipped_effect_description = "内外功全招式伤害与暴击提升，并附带 15% 破防。"

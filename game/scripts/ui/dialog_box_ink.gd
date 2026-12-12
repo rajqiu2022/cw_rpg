@@ -4,6 +4,14 @@ extends "res://scripts/ui/dialog_box.gd"
 const ART := preload("res://scripts/ui/lacquer_ui.gd")
 const GOLD := Color("#efd39a")
 const FRAME_CAPS := Vector2(134, 137)
+# Ordinary dialogue does not signal approval or rejection. Alternate two close
+# glass tones: top, base, top edge, side edge and bottom edge.
+const CHOICE_GLASS := [
+	[Color("#354c61bb"), Color("#192b3fbb"), Color("#91acc7b0"), Color("#6a859a96"), Color("#506a84ae")],
+	[Color("#3c504eae"), Color("#23312fbf"), Color("#9baea8a0"), Color("#738d8499"), Color("#5d726bb0")],
+]
+static var _normal_glass: Array[StyleBoxTexture] = []
+static var _hover_glass: Array[StyleBoxTexture] = []
 # Sample the three vertical bands on one quad so viewport scaling cannot
 # expose a gap between them. The corner artwork keeps its aspect ratio.
 const FRAME_SHADER := """
@@ -39,11 +47,12 @@ var _frame_material: ShaderMaterial
 var _frame_source_size: Vector2
 const BUSTS := preload("res://scripts/ui/dialog_busts.gd")
 var _speaker_left := false
-var _nameplate: TextureRect
-var _continue_art: TextureRect
+var _raw_speaker := ""
+var _nameplate: Panel
+var _nameplate_aspect := 0.275
+var _continue_button: TextureButton
+var _continue_arrow: Control
 var _scroll: ScrollContainer
-var _choice_normal: StyleBoxTexture
-var _choice_hover: StyleBoxTexture
 var _decision_row: BoxContainer
 var _decision_buttons: Array[Button] = []
 var _has_portrait := false
@@ -53,10 +62,33 @@ var _layout_revision := 0
 
 
 func _ready() -> void:
-	_nameplate = _insert_art(ART.control_texture(ART.Shape.ACTION), speaker_label)
-	_continue_art = _insert_art(ART.control_texture(ART.Shape.ACTION, 1), continue_hint)
-	_choice_normal = ART.surface(ART.Shape.CARD, 0, Vector4(22, 10, 22, 10))
-	_choice_hover = ART.surface(ART.Shape.CARD, 1, Vector4(22, 10, 22, 10))
+	var action_tex := ART.control_texture(ART.Shape.ACTION)
+	if action_tex != null and action_tex.get_width() > 0:
+		_nameplate_aspect = action_tex.get_height() / float(action_tex.get_width())
+	_nameplate = Panel.new()
+	_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nameplate.add_theme_stylebox_override("panel", ART.surface(ART.Shape.ACTION, 0, Vector4(15, 6, 15, 6)))
+	_frame.add_child(_nameplate)
+	_frame.move_child(_nameplate, speaker_label.get_index())
+	_continue_button = TextureButton.new()
+	_continue_button.name = "ContinueButton"
+	_continue_button.focus_mode = Control.FOCUS_NONE
+	_continue_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_continue_button.tooltip_text = "继续"
+	_continue_arrow = _ContinueDownArrow.new()
+	_continue_arrow.name = "ContinueDownArrow"
+	_continue_button.add_child(_continue_arrow)
+	_continue_arrow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_continue_button.mouse_entered.connect(func(): _continue_arrow.set("hovered", true))
+	_continue_button.mouse_exited.connect(func(): _continue_arrow.set("hovered", false))
+	_continue_button.button_down.connect(func(): _continue_arrow.set("pressed_down", true))
+	_continue_button.button_up.connect(func(): _continue_arrow.set("pressed_down", false))
+	_continue_button.pressed.connect(DialogPlayer.advance)
+	continue_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	continue_hint.text = ""
+	continue_hint.hide()
+	_frame.add_child(_continue_button)
+	_frame.move_child(_continue_button, continue_hint.get_index())
 
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -103,17 +135,26 @@ func _set_narration_layout(is_narration: bool) -> void:
 	portrait_placeholder.hide()
 	speaker_label.visible = true
 	if speaker_label.text.is_empty() or not _speaker_given:
-		speaker_label.text = "旁白"
+		var loc := get_node_or_null("/root/LocalizationManager")
+		speaker_label.text = String(loc.call("t", "旁白")) if loc != null and loc.has_method("t") else "旁白"
 
 
 func _on_text_displayed(speaker: String, text: String, has_choices: bool, portrait_path: String) -> void:
 	_speaker_given = not speaker.is_empty()
-	_speaker_left = BUSTS.is_party_speaker(speaker)
+	_raw_speaker = DialogPlayer.get_current_raw_speaker() if DialogPlayer.has_method("get_current_raw_speaker") else ""
+	var bust_speaker := _raw_speaker if not _raw_speaker.is_empty() else speaker
+	_speaker_left = BUSTS.is_protagonist(bust_speaker)
 	super._on_text_displayed(speaker, text, has_choices, "")
-	portrait.texture = BUSTS.for_speaker(speaker, portrait_path, get_tree().current_scene, DialogPlayer._current_script)
+	portrait.texture = BUSTS.for_speaker(bust_speaker, portrait_path, get_tree().current_scene, DialogPlayer._current_script, DialogPlayer._current_node)
 	portrait.visible = portrait.texture != null
 	_has_portrait = portrait.visible
-	_continue_art.visible = not has_choices
+	if continue_hint != null:
+		continue_hint.text = ""
+		continue_hint.hide()
+	_continue_button.visible = not has_choices
+	if is_instance_valid(_continue_arrow):
+		_continue_arrow.set("hovered", false)
+		_continue_arrow.set("pressed_down", false)
 	_scroll.visible = has_choices
 	_scroll.scroll_vertical = 0
 	_schedule_layout()
@@ -128,10 +169,8 @@ func _apply_visual_style() -> void:
 	speaker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	speaker_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	speaker_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	UI_THEME.style_label(continue_hint, 18, ART.IVORY)
-	continue_hint.text = "继续  ›"
-	continue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	continue_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	continue_hint.text = ""
+	continue_hint.hide()
 	text_label.add_theme_color_override("default_color", ART.IVORY)
 	text_label.add_theme_constant_override("line_separation", 6)
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -148,18 +187,19 @@ func _on_choices_displayed(choices: Array) -> void:
 	_scroll.show()
 	choices_container.show()
 	continue_hint.hide()
-	_continue_art.hide()
+	_continue_button.hide()
 	# Only an accept/decline pair for the same quest uses these buttons.
 	# Mixed menus, investigations and story route choices keep the option list.
-	if choices.size() == 2 and choices[0].has("accept_quest") and choices[0].get("accept_quest") == choices[1].get("decline_quest"):
+	if _is_quest_decision(choices):
 		_show_decision_buttons(choices)
 		_schedule_layout()
 		return
+	_ensure_choice_glass()
 	for i in choices.size():
 		var row := PanelContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.custom_minimum_size.y = 46
-		row.add_theme_stylebox_override("panel", _choice_normal)
+		row.add_theme_stylebox_override("panel", _normal_glass[i % CHOICE_GLASS.size()])
 		var label := Label.new()
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -171,6 +211,46 @@ func _on_choices_displayed(choices: Array) -> void:
 		_choice_rows.append(row)
 		_choice_labels.append(label)
 	_schedule_layout()
+
+
+static func _ensure_choice_glass() -> void:
+	if not _normal_glass.is_empty():
+		return
+	for palette: Array in CHOICE_GLASS:
+		_normal_glass.append(_glass_card(palette, false))
+		_hover_glass.append(_glass_card(palette, true))
+
+
+static func _glass_card(palette: Array, hovered: bool) -> StyleBoxTexture:
+	# Procedural linear wash; the outer columns and rows form a square 1px
+	# bevel at any card width, including wrapped options. No screen blur pass.
+	const HEIGHT := 48
+	var strip := Image.create_empty(3, HEIGHT, false, Image.FORMAT_RGBA8)
+	for y in HEIGHT:
+		var amount := smoothstep(0.0, 1.0, float(y) / (HEIGHT - 1))
+		var fill: Color = palette[0].lerp(palette[1], amount)
+		var rim: Color = palette[2] if y == 0 else (palette[4] if y == HEIGHT - 1 else palette[3])
+		if hovered:
+			fill = fill.lightened(0.09)
+			rim = rim.lightened(0.23)
+		strip.set_pixel(0, y, rim)
+		strip.set_pixel(1, y, rim if y == 0 or y == HEIGHT - 1 else fill)
+		strip.set_pixel(2, y, rim)
+	var box := StyleBoxTexture.new()
+	box.texture = ImageTexture.create_from_image(strip)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		box.set_texture_margin(side, 1.0)
+		box.set_content_margin(side, 18.0 if side == SIDE_LEFT or side == SIDE_RIGHT else 10.0)
+	return box
+
+
+func _is_quest_decision(choices: Array) -> bool:
+	if choices.size() != 2:
+		return false
+	var accept: Dictionary = choices[0]
+	var decline: Dictionary = choices[1]
+	return (accept.has("accept_quest") and accept.get("accept_quest") == decline.get("decline_quest")) \
+		or (accept.get("quest_decision") == "accept" and decline.get("quest_decision") == "decline")
 
 
 func _show_decision_buttons(choices: Array) -> void:
@@ -190,9 +270,9 @@ func _show_decision_buttons(choices: Array) -> void:
 		button.add_theme_color_override("font_color", Color("#d6e4ce") if accept else Color("#d1d1cc"))
 		button.add_theme_color_override("font_hover_color", ART.IVORY)
 		button.add_theme_color_override("font_pressed_color", ART.IVORY)
-		var normal := _decision_surface(0, Color("#83bf68") if accept else Color("#c5a886"))
-		var hover := _decision_surface(1, Color("#9fce7b") if accept else Color("#dbc2a1"))
-		var pressed := _decision_surface(2, Color("#73a65f") if accept else Color("#b19b82"))
+		var normal := _decision_surface(0, Color("#83bf68") if accept else Color("#bf6967"))
+		var hover := _decision_surface(1, Color("#9fce7b") if accept else Color("#da8984"))
+		var pressed := _decision_surface(2, Color("#73a65f") if accept else Color("#a35553"))
 		button.add_theme_stylebox_override("normal", normal)
 		button.add_theme_stylebox_override("hover", hover)
 		button.add_theme_stylebox_override("pressed", pressed)
@@ -241,6 +321,10 @@ func _input(event: InputEvent) -> void:
 				DialogPlayer.choose(index)
 		return
 	if not choices_container.visible or _choice_rows.is_empty():
+		if (_continue_button.is_visible_in_tree() and event is InputEventMouseButton
+				and event.button_index == MOUSE_BUTTON_LEFT and _continue_button.get_global_rect().has_point(event.position)):
+			# Let the GUI draw the pressed state and activate on release.
+			return
 		super._input(event)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -279,10 +363,10 @@ func _update_hover(mouse_pos: Vector2) -> void:
 	if _hovered_idx == next:
 		return
 	if _hovered_idx >= 0 and _hovered_idx < _choice_rows.size():
-		_choice_rows[_hovered_idx].add_theme_stylebox_override("panel", _choice_normal)
+		_choice_rows[_hovered_idx].add_theme_stylebox_override("panel", _normal_glass[_hovered_idx % CHOICE_GLASS.size()])
 		_choice_labels[_hovered_idx].add_theme_color_override("font_color", ART.IVORY)
 	if next >= 0:
-		_choice_rows[next].add_theme_stylebox_override("panel", _choice_hover)
+		_choice_rows[next].add_theme_stylebox_override("panel", _hover_glass[next % CHOICE_GLASS.size()])
 		_choice_labels[next].add_theme_color_override("font_color", GOLD)
 	_hovered_idx = next
 
@@ -300,71 +384,201 @@ func _layout_dialog() -> void:
 		return
 	var revision := _layout_revision
 	var options := _scroll.visible
-	var narrow := size.x < 900.0
-	var width := minf(size.x - 32.0, 1320.0)
-	var pad := 26.0 if narrow else 58.0
-	var bust_width := minf(width * 0.27, 345.0)
-	var portrait_column := bust_width + 12.0 if _has_portrait else 0.0
+	var is_mobile := PlatformBridge.is_mobile_runtime()
+	var safe := PlatformBridge.get_safe_margins() if is_mobile else Vector4.ZERO
+	var safe_w := maxf(320.0, size.x - safe.x - safe.z)
+	var narrow := (not is_mobile) and size.x < 900.0
+	var width := minf(safe_w - 44.0, 1780.0) if is_mobile else minf(size.x - 32.0, 1320.0)
+	var pad := 26.0 if narrow else (68.0 if is_mobile else 58.0)
+	var bust_width := minf(width * (0.25 if is_mobile else 0.27), 390.0 if is_mobile else 345.0)
+	var portrait_column := bust_width + 14.0 if _has_portrait else 0.0
 	var content_left := pad + (portrait_column if _speaker_left else 0.0)
 	var content_width := maxf(32.0, width - 2.0 * pad - portrait_column)
-	var body_top := 63.0 if narrow else 79.0
-	var bottom_pad := 24.0 if narrow else 34.0
+	var body_top := 63.0 if narrow else (92.0 if is_mobile else 79.0)
+	var bottom_pad := 24.0 if narrow else (38.0 if is_mobile else 34.0)
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_set_dialog_text_font_size(21 if narrow else 25)
+	_set_dialog_text_font_size(21 if narrow else (30 if is_mobile else 25))
 	text_label.position = Vector2(content_left, body_top)
 	text_label.size.x = content_width
 	_scroll.position.x = content_left
 	_scroll.size.x = content_width
 	for label in _choice_labels:
-		label.add_theme_font_size_override("font_size", 18 if narrow else 20)
+		label.add_theme_font_size_override("font_size", 18 if narrow else (24 if is_mobile else 20))
 	if is_instance_valid(_decision_row):
 		var side_by_side := content_width >= 350.0
 		_decision_row.vertical = not side_by_side
-		var button_width := minf(188.0, floorf((content_width - 12.0) / 2.0)) if side_by_side else minf(content_width, 188.0)
+		var base_decision_w := 240.0 if is_mobile else 188.0
+		var button_width := minf(base_decision_w, floorf((content_width - 14.0) / 2.0)) if side_by_side else minf(content_width, base_decision_w)
 		for button in _decision_buttons:
-			button.add_theme_font_size_override("font_size", 18 if narrow else 20)
+			button.add_theme_font_size_override("font_size", 18 if narrow else (24 if is_mobile else 20))
 			button.custom_minimum_size.x = button_width
 	await get_tree().process_frame
 	if revision != _layout_revision or not visible:
 		return
 
-	var limit := minf(size.y - 24.0, maxf(235.0, size.y * (0.58 if options else 0.48)))
-	var body_height := clampf(float(text_label.get_content_height()) + 4.0, 34.0, maxf(34.0, minf(145.0 if options else 246.0, limit - body_top - (95.0 if options else 64.0))))
-	var options_top := body_top + body_height + 10.0
-	var rows_height := clampf(choices_container.get_combined_minimum_size().y, 46.0, maxf(46.0, limit - options_top - bottom_pad))
+	var limit := minf(size.y - safe.y - safe.w - 24.0, maxf(260.0, size.y * (0.64 if (is_mobile and options) else (0.58 if options else (0.52 if is_mobile else 0.48)))))
+	var body_height := clampf(float(text_label.get_content_height()) + 6.0, 40.0 if is_mobile else 34.0, maxf(40.0 if is_mobile else 34.0, minf(190.0 if (is_mobile and not options) else (145.0 if options else 180.0), limit - body_top - (104.0 if options else 74.0))))
+	var options_top := body_top + body_height + (14.0 if is_mobile else 10.0)
+	var rows_height := clampf(choices_container.get_combined_minimum_size().y, 54.0 if is_mobile else 46.0, maxf(54.0 if is_mobile else 46.0, limit - options_top - bottom_pad))
 	var art_scale := width / _frame_source_size.x
-	var frame_minimum := (FRAME_CAPS.x + FRAME_CAPS.y) * art_scale + 48.0
-	var content_height := options_top + rows_height + bottom_pad if options else body_top + body_height + bottom_pad + 40.0
+	var frame_minimum := (FRAME_CAPS.x + FRAME_CAPS.y) * art_scale + (60.0 if is_mobile else 48.0)
+	var content_height := options_top + rows_height + bottom_pad if options else body_top + body_height + bottom_pad + (54.0 if is_mobile else 44.0)
 	var height := maxf(frame_minimum, content_height)
-	_frame.position = Vector2((size.x - width) * 0.5, size.y - height - (16.0 if narrow else 32.0))
+	var frame_x := safe.x + (safe_w - width) * 0.5 if is_mobile else (size.x - width) * 0.5
+	var bottom_margin := (safe.w + 18.0) if is_mobile else (16.0 if narrow else 32.0)
+	_frame.position = Vector2(frame_x, size.y - height - bottom_margin)
 	_frame.size = Vector2(width, height)
 	_frame_material.set_shader_parameter("cap_screen_uv", FRAME_CAPS * art_scale / height)
 	if _has_portrait:
 		var aspect := portrait.texture.get_width() / float(portrait.texture.get_height())
-		var bust_height := height * 1.30
+		var short_dialog_height := maxf(frame_minimum, body_top + (40.0 if is_mobile else 34.0) + bottom_pad + (54.0 if is_mobile else 44.0))
+		var bust_height := short_dialog_height * 1.30
 		var bust_size := Vector2(minf(bust_width, bust_height * aspect), bust_height)
 		var bust_x := pad if _speaker_left else width - pad - bust_size.x
-		_set_art_rect(portrait, Rect2(Vector2(bust_x, -height / 3.0), bust_size))
-	var plaque_width := minf(content_width, 135.0 if narrow else 170.0)
-	var plaque_size := Vector2(plaque_width, plaque_width * _nameplate.texture.get_height() / _nameplate.texture.get_width())
+		_set_art_rect(portrait, Rect2(Vector2(bust_x, height - bust_height - short_dialog_height / 30.0), bust_size))
+	var base_width := 135.0 if narrow else (204.0 if is_mobile else 170.0)
+	var base_height := base_width * _nameplate_aspect
+	var max_plaque_width := minf(content_width, 280.0 if narrow else (420.0 if is_mobile else 340.0))
+	var name_font_size := 20 if narrow else (30 if is_mobile else 26)
+	var name_font := speaker_label.get_theme_font("font")
+	var measured_w := 0.0
+	if name_font != null and not speaker_label.text.is_empty():
+		measured_w = name_font.get_string_size(speaker_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_font_size).x
+		if measured_w + 36.0 > max_plaque_width:
+			name_font_size = 18 if narrow else (25 if is_mobile else 22)
+			measured_w = name_font.get_string_size(speaker_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_font_size).x
+	var plaque_width := clampf(measured_w + 44.0, base_width, max_plaque_width)
+	var plaque_size := Vector2(plaque_width, base_height)
 	var ornament_clearance := 176.0 * art_scale
 	var name_x := maxf(content_left, ornament_clearance)
-	if _speaker_given and not _speaker_left and speaker_label.text not in ["旁白", "旧船单"]:
+	var raw_spk_check := _raw_speaker if not _raw_speaker.is_empty() else speaker_label.text
+	if _speaker_given and not _speaker_left and raw_spk_check not in ["旁白", "旧船单", "Narrator"]:
 		name_x = minf(content_left + content_width, width - ornament_clearance) - plaque_width
-	_set_art_rect(_nameplate, Rect2(Vector2(name_x, 16.0 if narrow else 22.0), plaque_size))
-	speaker_label.add_theme_font_size_override("font_size", 20 if narrow else 26)
-	speaker_label.position = _nameplate.position + Vector2(12, 0)
-	speaker_label.size = plaque_size - Vector2(24, 0)
+	_set_art_rect(_nameplate, Rect2(Vector2(name_x, 16.0 if narrow else (24.0 if is_mobile else 22.0)), plaque_size))
+	speaker_label.add_theme_font_size_override("font_size", name_font_size)
+	speaker_label.position = _nameplate.position + Vector2(14, 0)
+	speaker_label.size = plaque_size - Vector2(28, 0)
 	text_label.size = Vector2(content_width, body_height)
 	_scroll.position = Vector2(content_left, options_top)
 	_scroll.size = Vector2(content_width, rows_height)
-	var action_size := Vector2(118, 32) if narrow else Vector2(148, 40)
-	var action_inset := maxf(pad, 112.0 * art_scale)
-	_set_art_rect(_continue_art, Rect2(Vector2(minf(width - action_inset, content_left + content_width) - action_size.x, height - bottom_pad - action_size.y), action_size))
-	continue_hint.position = _continue_art.position
+	var action_size := Vector2(54, 48) if narrow else (Vector2(84, 70) if is_mobile else Vector2(66, 54))
+	var action_inset := maxf(pad + (38.0 if is_mobile else 30.0), 162.0 * art_scale)
+	var action_bottom_lift := 14.0 if is_mobile else 10.0
+	_continue_button.position = Vector2(minf(width - action_inset, content_left + content_width) - action_size.x, height - bottom_pad - action_size.y - action_bottom_lift)
+	_continue_button.size = action_size
+	continue_hint.position = _continue_button.position
 	continue_hint.size = action_size
+	continue_hint.hide()
 
 
 func _set_art_rect(control: Control, bounds: Rect2) -> void:
 	control.position = bounds.position
 	control.size = bounds.size
+
+
+## 对话继续指示器：金黄色向下按动动画箭头（舒缓下按 → 轻压停顿 → 柔和回弹）
+class _ContinueDownArrow extends Control:
+	const CYCLE_SEC := 1.48
+	var hovered: bool = false
+	var pressed_down: bool = false
+	var _elapsed: float = 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_elapsed = fmod(_elapsed + delta, CYCLE_SEC)
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		if w <= 2.0 or h <= 2.0:
+			return
+		var t := _elapsed / CYCLE_SEC
+		# 非对称按压曲线：0.00~0.42 舒缓下按，0.42~0.58 按实微停，0.58~1.00 柔和回弹
+		var press: float = 0.0
+		if t < 0.42:
+			var u := t / 0.42
+			press = u * u * (3.0 - 2.0 * u)
+		elif t < 0.58:
+			press = 1.0
+		else:
+			var u := (t - 0.58) / 0.42
+			press = 1.0 - (u * u * (3.0 - 2.0 * u))
+		if pressed_down:
+			press = 1.15
+
+		var unit := minf(w, h)
+		var travel := unit * 0.14
+		var cx := w * 0.5
+		var cy := h * 0.45 + press * travel
+
+		# 按到最低点时轻微纵向压实 + 横向舒展，增强“往下按”的触感
+		var sx := 1.0 + 0.06 * clampf(press, 0.0, 1.0)
+		var sy := 1.0 - 0.09 * clampf(press, 0.0, 1.0)
+		var glow_boost := 0.20 + 0.18 * clampf(press, 0.0, 1.0) + (0.14 if hovered else 0.0)
+
+		# 底部按压微影槽（随下按略微收紧发亮）
+		var shadow_y := h * 0.79
+		var shadow_rx := unit * (0.23 + 0.04 * clampf(press, 0.0, 1.0))
+		draw_line(
+			Vector2(cx - shadow_rx, shadow_y),
+			Vector2(cx + shadow_rx, shadow_y),
+			Color(1.0, 0.84, 0.32, 0.24 + 0.26 * clampf(press, 0.0, 1.0)),
+			maxf(2.0, unit * 0.045),
+			true
+		)
+
+		# 柔和暖金底晕
+		draw_circle(Vector2(cx, cy + unit * 0.02), unit * 0.34, Color(1.0, 0.80, 0.22, glow_boost * 0.34))
+		draw_circle(Vector2(cx, cy + unit * 0.02), unit * 0.22, Color(1.0, 0.86, 0.36, glow_boost * 0.46))
+
+		# 向下实体箭头多边形（经典厚实带杆向下的尖头，居中平衡）
+		var half_stem := unit * 0.105 * sx
+		var half_head := unit * 0.275 * sx
+		var top_y := cy - unit * 0.24 * sy
+		var shoulder_y := cy + unit * 0.01 * sy
+		var tip_y := cy + unit * 0.27 * sy
+
+		var pts := PackedVector2Array([
+			Vector2(cx - half_stem, top_y),
+			Vector2(cx + half_stem, top_y),
+			Vector2(cx + half_stem, shoulder_y),
+			Vector2(cx + half_head, shoulder_y),
+			Vector2(cx, tip_y),
+			Vector2(cx - half_head, shoulder_y),
+			Vector2(cx - half_stem, shoulder_y),
+		])
+
+		# 底层投影（微向下偏，增加立体浮起感）
+		var drop_pts := PackedVector2Array()
+		drop_pts.resize(pts.size())
+		for i in pts.size():
+			drop_pts[i] = pts[i] + Vector2(0.0, maxf(1.8, unit * 0.04))
+		draw_colored_polygon(drop_pts, Color(0.08, 0.05, 0.02, 0.65))
+
+		# 主体金黄色填充
+		var fill_color := Color("#ffe066") if hovered else Color("#ffd23f")
+		draw_colored_polygon(pts, fill_color)
+
+		# 上半部淡金高光切面（增强质感）
+		var highlight := PackedVector2Array([
+			Vector2(cx - half_stem * 0.72, top_y + unit * 0.03 * sy),
+			Vector2(cx + half_stem * 0.72, top_y + unit * 0.03 * sy),
+			Vector2(cx + half_stem * 0.72, shoulder_y + unit * 0.03 * sy),
+			Vector2(cx + half_head * 0.56, shoulder_y + unit * 0.03 * sy),
+			Vector2(cx, cy + unit * 0.14 * sy),
+			Vector2(cx - half_head * 0.56, shoulder_y + unit * 0.03 * sy),
+			Vector2(cx - half_stem * 0.72, shoulder_y + unit * 0.03 * sy),
+		])
+		draw_colored_polygon(highlight, Color(1.0, 0.97, 0.78, 0.42))
+
+		# 深棕描边，保证在深蓝对话底板上边缘锐利清晰
+		var outline := PackedVector2Array()
+		outline.append_array(pts)
+		outline.append(pts[0])
+		draw_polyline(outline, Color("#3a2106"), maxf(2.0, unit * 0.045), true)

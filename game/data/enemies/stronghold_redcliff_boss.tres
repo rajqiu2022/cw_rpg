@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"stronghold_redcliff_boss"
+display_name = "沙狼王·巴图尔"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/wild_elite_mistwood_ready.png"
+battle_actor_scale = 0.86
+level = 16
+max_hp = 1780
+max_mp = 190
+attack = 136
+defense = 40
+speed = 25
+defense_stance = "heavy_armor"
+external_damage_resist_percent = 45
+internal_damage_resist_percent = 0
+breakable_armor = 24
+poison_weapons = false
+skill_ids = Array[StringName]([&"basic_attack", &"zhao_broken_gate_strike", &"gufeng_fuhu"])
+aggression = 0.85
+drop_gold_min = 170
+drop_gold_max = 240
+drop_exp = 320
+drop_items = Array[StringName]([])

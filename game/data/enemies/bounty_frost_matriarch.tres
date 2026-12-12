@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"bounty_frost_matriarch"
+display_name = "玄冰鬼母·阴九娘"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_seal_thief_ready.png"
+battle_actor_scale = 0.86
+level = 22
+max_hp = 2780
+max_mp = 300
+attack = 178
+defense = 48
+speed = 29
+defense_stance = "qi_barrier"
+external_damage_resist_percent = 0
+internal_damage_resist_percent = 0
+breakable_armor = 0
+poison_weapons = true
+skill_ids = Array[StringName]([&"basic_attack", &"mingwu_counterseal_needles", &"mingwu_yinying_duoming"])
+aggression = 0.85
+drop_gold_min = 260
+drop_gold_max = 360
+drop_exp = 500
+drop_items = Array[StringName]([&"clarity_dew"])

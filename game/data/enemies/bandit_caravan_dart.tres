@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"bandit_caravan_dart"
+display_name = "黑风暗镖手"
+portrait_path = "res://art/characters/enemy_thug_angry.png"
+battle_actor_path = "res://art/sprites/battle/north_forest_20261122/minion/ready1.tres"
+battle_actor_scale = 0.90
+battle_actor_use_exact_scale = true
+battle_actor_flip_h = false
+ready_frame_paths = PackedStringArray("res://art/sprites/battle/north_forest_20261122/minion/ready1.tres", "res://art/sprites/battle/north_forest_20261122/minion/ready2.tres")
+move_frame_paths = PackedStringArray("res://art/sprites/battle/north_forest_20261122/minion/step1.tres", "res://art/sprites/battle/north_forest_20261122/minion/step2.tres")
+attack_frame_paths = PackedStringArray("res://art/sprites/battle/north_forest_20261122/minion/attack1.tres", "res://art/sprites/battle/north_forest_20261122/minion/attack2.tres", "res://art/sprites/battle/north_forest_20261122/minion/attack3.tres", "res://art/sprites/battle/north_forest_20261122/minion/attack4.tres")
+hit_frame_paths = PackedStringArray("res://art/sprites/battle/north_forest_20261122/minion/hit1.tres", "res://art/sprites/battle/north_forest_20261122/minion/hit2.tres")
+defeat_frame_paths = PackedStringArray("res://art/sprites/battle/north_forest_20261122/minion/kneel.tres", "res://art/sprites/battle/north_forest_20261122/minion/down.tres")
+level = 3
+max_hp = 135
+max_mp = 30
+attack = 46
+defense = 9
+speed = 14
+skill_ids = Array[StringName]([&"basic_attack", &"toxic_needle"])
+aggression = 0.58
+drop_gold_min = 18
+drop_gold_max = 32
+drop_exp = 34
+drop_items = Array[StringName]([])
+drop_random = Array[Dictionary]([{ "item_id": "antidote_pill", "chance": 0.35, "count": 1 }])

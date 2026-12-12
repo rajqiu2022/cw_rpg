@@ -26,7 +26,7 @@ const RIGHT := 2220.0 + (1433.0 - 768.0) * RATIO
 const FRONT := 2850.0 + (866.0 - 754.0) * RATIO
 const TARGET_HEIGHT := 132.0
 const SOURCES := {
-    "spar_luoyang_blademaster": "res://art/characters/npc_linxi_martial_hall_master_idle_down_25d_4f_v2_runtime.png",
+    "spar_luoyang_blademaster": "res://art/sprites/battle/field_sparring_20261121/wandering_blademaster/ready1.tres",
     "luoyang_paper_scholar": "res://art/characters/npc_luoyang_paper_scholar_idle_down_25d_1f_20261024.png",
     "spar_luoyang_examiner": "res://art/characters/street_expansion_v1/npc_wulin_examiner_idle_down_4f.png",
     "feng_yanqiu_ch4": "res://art/characters/street_expansion_v1/npc_wulin_examiner_idle_down_4f.png",
@@ -58,7 +58,9 @@ static func source_paths() -> Array[String]:
     for id: String in SOURCES:
         var path: String = SOURCES[id]
         if path in paths: continue
-        paths.append(path); paths.append(path + ".import")
+        paths.append(path)
+        if not FileAccess.file_exists(path + ".import"): continue
+        paths.append(path + ".import")
         var cfg := ConfigFile.new()
         if cfg.load(path + ".import") == OK:
             var gpu: String = String(cfg.get_value("remap","path",""))

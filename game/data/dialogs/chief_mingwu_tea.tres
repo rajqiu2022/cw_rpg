@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogScript" format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="node"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("node")
+node_id = &"start"
+speaker = "茶岭茶农"
+text = "三个人分了同一壶茶，偏偏只有背篓的脚夫倒了。你看，茶汤还清，篓底这道青痕却擦不净。"
+choices = Array[Dictionary]([{"text": "封存茶汤，请大家停饮。", "next": "wrong"}, {"text": "翻篓验系带，留一段青绳。", "next": "right"}])
+
+[sub_resource type="Resource" id="wrong"]
+script = ExtResource("node")
+node_id = &"wrong"
+speaker = "茶岭茶农"
+text = "茶汤我也喝了，一点不麻。只有他的手摸过篓绳，先从这儿查吧。"
+
+[sub_resource type="Resource" id="right"]
+script = ExtResource("node")
+node_id = &"right"
+speaker = "茶岭茶农"
+text = "绳结里果然藏了细针！这篓刚从盐湾换过底，带着绳头去找晒盐的，她经手每一车货。"
+set_flags = Array[Dictionary]([{"key":"chief_mingwu_tea","value":true}])
+
+[resource]
+script = ExtResource("script")
+dialog_id = &"chief_mingwu_tea"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start"), SubResource("wrong"), SubResource("right")])

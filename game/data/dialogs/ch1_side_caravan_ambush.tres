@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1_dscr"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2_dnode"]
+
+[sub_resource type="Resource" id="node_1"]
+script = ExtResource("2_dnode")
+node_id = &"start"
+speaker = "黑风寨匪首"
+text = "哈哈哈哈！范掌柜，这趟蜀锦和金创药材肥得很哪——弟兄们守这乱石弯道半宿，总算把你等来了！"
+on_end = "next:fan"
+
+[sub_resource type="Resource" id="node_2"]
+script = ExtResource("2_dnode")
+node_id = &"fan"
+speaker = "范掌柜"
+text = "不好，是黑风寨的硬茬！足足五个！诸位护住篷车，这批伤药竹尾村上下还指着救命呢！"
+on_end = "next:guard"
+
+[sub_resource type="Resource" id="node_3"]
+script = ExtResource("2_dnode")
+node_id = &"guard"
+speaker = "护商镖师"
+text = "少侠当心！他们两侧还有使毒针的暗手，千万别被围住！"
+on_end = "next:hero"
+
+[sub_resource type="Resource" id="node_4"]
+script = ExtResource("2_dnode")
+node_id = &"hero"
+speaker = "冷孤云"
+text = "光天化日强抢救命药车，问过我手中这口剑没有！车队退后，这五个交给我来挡！"
+on_end = "next:chief_charge"
+
+[sub_resource type="Resource" id="node_5"]
+script = ExtResource("2_dnode")
+node_id = &"chief_charge"
+speaker = "黑风寨匪首"
+text = "好狂的小子！弟兄们，先剁了这个碍事的，货车全给我拉回山寨！"
+on_end = "battle_group_then:bandit_caravan_chief,bandit_mountain,bandit_mountain,bandit_caravan_dart,bandit_caravan_dart:ch1_side_caravan_victory"
+
+[resource]
+script = ExtResource("1_dscr")
+dialog_id = &"ch1_side_caravan_ambush"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("node_1"), SubResource("node_2"), SubResource("node_3"), SubResource("node_4"), SubResource("node_5")])

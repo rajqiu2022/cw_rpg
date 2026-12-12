@@ -1,23 +1,23 @@
-[gd_resource type="Resource" script_class="DialogScript" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="DialogScript" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1_dialog"]
 [ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2_node"]
 
-[sub_resource type="Resource" id="node_start"]
+[sub_resource type="Resource" id="node_question"]
 script = ExtResource("2_node")
-node_id = &"start"
+node_id = &"question"
 speaker = "沈青禾"
 portrait_path = "res://art/characters/companions/portrait_shen_qinghe_v1.png"
-text = "总算知道回来了？山道那边闹得鸡飞狗跳，杜师傅又让人满村找你。冷孤云，你今天不给我说清楚，就别想这样混过去。"
+text = "孤云，等一下。你刚从山道回来？村外出什么事了？"
 voice_emotion = "concerned"
-choices = Array[Dictionary]([{"text": "把山道遇袭和师父的嘱托告诉她", "next": "explain"}, {"text": "先别问，我自己能处理", "next": "later"}])
+on_end = "next:explain"
 
 [sub_resource type="Resource" id="node_explain"]
 script = ExtResource("2_node")
 node_id = &"explain"
 speaker = "冷孤云"
-portrait_path = "res://art/characters/protagonist_portrait.png"
-text = "山道上有人截杀过路人。师父让我先查清线索，免得这场风波牵连村里。"
+portrait_path = "res://art/characters/hero_dialogue/lend_hand.png"
+text = "青禾，村外山道上有具尸体。我刚过去查看，就有人从背后偷袭。师父让我拿着那张路引，去竹尾村打听死者的来路。"
 voice_emotion = "normal"
 set_flags = Array[Dictionary]([{"key": "shen_qinghe_reunion_spoken", "value": true}])
 on_end = "next:pushback"
@@ -27,16 +27,16 @@ script = ExtResource("2_node")
 node_id = &"pushback"
 speaker = "沈青禾"
 portrait_path = "res://art/characters/companions/portrait_shen_qinghe_v1.png"
-text = "又是这套话。你从小就爱把麻烦全揽到自己身上，挨了伤还装得跟没事一样。以前我管不住你，这回你休想再把我甩在村里。"
-voice_emotion = "angry"
-on_end = "next:offer"
+text = "尸体就在村外？你呢，伤到哪儿了？别又瞒着我，一个人把事情扛下来。"
+voice_emotion = "concerned"
+on_end = "next:ask_to_go"
 
 [sub_resource type="Resource" id="node_offer"]
 script = ExtResource("2_node")
-node_id = &"offer"
+node_id = &"ask_to_go"
 speaker = "沈青禾"
 portrait_path = "res://art/characters/companions/portrait_shen_qinghe_v1.png"
-text = "我跟你去。我的剑法不比你差，青木护元诀还能替人护住伤势。你只管说一句，要不要我同行？"
+text = "我听你师父说，你要下山去竹尾村打听消息。你一个人去，我不放心。我的剑能自保，青木护元诀也能替你护住伤势。冷孤云，带我一道去，好不好？"
 voice_emotion = "normal"
 choices = Array[Dictionary]([{"text": "好，这一路一起走", "next": "joined"}, {"text": "此行危险，再给我一点时间", "next": "offer_later"}])
 
@@ -47,9 +47,8 @@ speaker = "沈青禾"
 portrait_path = "res://art/characters/companions/portrait_shen_qinghe_v1.png"
 text = "这还差不多。先说好，路上谁再逞强，另一个就把他拽回来——尤其是你。"
 voice_emotion = "happy"
-give_items = Array[Dictionary]([{"id": "linxi_iron_sword", "count": 1}])
 set_flags = Array[Dictionary]([{"key": "companion_shen_qinghe_joined", "value": true}])
-on_end = "end"
+on_end = "next:qinghe_red_thread"
 
 [sub_resource type="Resource" id="node_offer_later"]
 script = ExtResource("2_node")
@@ -60,17 +59,37 @@ text = "行，你慢慢想。不过别指望我会老老实实站在村口等你
 voice_emotion = "angry"
 on_end = "end"
 
-[sub_resource type="Resource" id="node_later"]
+[sub_resource type="Resource" id="qinghe_red_thread"]
 script = ExtResource("2_node")
-node_id = &"later"
+node_id = &"qinghe_red_thread"
 speaker = "沈青禾"
-portrait_path = "res://art/characters/companions/portrait_shen_qinghe_v1.png"
-text = "少来这套。你不肯说，我就自己去问杜师傅。等你想明白了，再回来好好交代。"
-voice_emotion = "angry"
+text = "手伸出来。还认得这根红线么？小时候你走丢，我就是拽着它把你领回家的。"
+choices = Array[Dictionary]([{"text":"把线系上。往后换我来找你。","next":"qinghe_red_thread1","personal_answer":{"who":"shen_qinghe","moment":"qinghe_red_thread","delta":8,"invite":true}},{"text":"我记得。药囊的扣子松了，系在那儿正好。","next":"qinghe_red_thread2","personal_answer":{"who":"shen_qinghe","moment":"qinghe_red_thread","delta":2}}])
+
+[sub_resource type="Resource" id="qinghe_red_thread1"]
+script = ExtResource("2_node")
+node_id = &"qinghe_red_thread1"
+speaker = "沈青禾"
+text = "这么短一截，你倒敢应这么远的路。手别动，我给你打个牢结。"
+on_end = "next:toast"
+
+[sub_resource type="Resource" id="toast"]
+script = ExtResource("2_node")
+node_id = &"toast"
+speaker = "冷孤云"
+portrait_path = "res://art/characters/hero_dialogue/banter.png"
+text = "这只手归你系。另一只可得给我留着，往后好给沈姑娘斟酒。"
+on_end = "end"
+
+[sub_resource type="Resource" id="qinghe_red_thread2"]
+script = ExtResource("2_node")
+node_id = &"qinghe_red_thread2"
+speaker = "沈青禾"
+text = "也是，东西用得上总比收匣子里强。把药囊递来。"
 on_end = "end"
 
 [resource]
 script = ExtResource("1_dialog")
 dialog_id = &"linxi_companion_shen_qinghe"
-entry_node_id = &"start"
-nodes = Array[Resource]([SubResource("node_start"), SubResource("node_explain"), SubResource("node_pushback"), SubResource("node_offer"), SubResource("node_joined"), SubResource("node_offer_later"), SubResource("node_later")])
+entry_node_id = &"question"
+nodes = Array[Resource]([SubResource("node_question"), SubResource("node_explain"), SubResource("node_pushback"), SubResource("node_offer"), SubResource("node_joined"), SubResource("node_offer_later"), SubResource("qinghe_red_thread"), SubResource("qinghe_red_thread1"), SubResource("toast"), SubResource("qinghe_red_thread2")])

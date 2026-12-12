@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogScript" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="DialogScript" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1_dscr"]
 [ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2_dnode"]
@@ -7,7 +7,7 @@
 script = ExtResource("2_dnode")
 node_id = &"start"
 speaker = "冷孤云"
-portrait_path = "res://art/characters/protagonist_portrait.png"
+portrait_path = "res://art/characters/hero_dialogue/lend_hand.png"
 text = "师傅！山道上有人埋伏——我遇到了一个江湖散兵。尸体还温的，凶手没走远。"
 choices = []
 give_items = Array[Dictionary]([])
@@ -79,26 +79,26 @@ script = ExtResource("2_dnode")
 node_id = &"n6"
 speaker = "刑樊天"
 portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "（嘴角微微一抽——可能是笑，也可能只是忍住了没叹气）\n不教第一式了。教第二式。\n（他走到院中，抽出自己的木剑）\n过来。今天教你'以退为进'——不是让你退，是让你的剑退，你的人不退。"
+text = "不教第一式了。教第二式。\n过来。今天教你‘以退为进’——不是让你退，是让你的剑退，你的人不退。"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
 set_flags = Array[Dictionary]([])
 accept_quest = &""
 complete_quest = &""
-on_end = "next:n7"
+on_end = "field_cutscene:linxi_second_form"
 
 [sub_resource type="Resource" id="node_7"]
 script = ExtResource("2_dnode")
 node_id = &"n7"
-speaker = ""
-portrait_path = ""
-text = "[i]（刑樊天演示了一遍“林西基础剑法·二式”。这一招比他平时教的任何一式都要慢——慢到你能看清每一寸剑尖的轨迹。然后他突然收剑，把木剑扔给你。）[/i]"
+speaker = "刑樊天"
+portrait_path = "res://art/characters/portrait_xingfantian_master.png"
+text = "接剑。看清了，就照刚才那样练。"
+voice_emotion = "normal"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
 set_flags = Array[Dictionary]([{"key": "learned_sword_two", "value": true}])
-learn_skills = Array[StringName]([&"linxi_basic_sword_two"])
 accept_quest = &""
 complete_quest = &""
 on_end = "next:n8"
@@ -108,7 +108,7 @@ script = ExtResource("2_dnode")
 node_id = &"n8"
 speaker = "刑樊天"
 portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "剑法有了。还差一口气。\n（他盘膝坐下，示意你也坐下）\n闭上眼睛。吸气——别急着呼。……听见没，你自己的心跳。太快了。你这样出去，三招之内气息就会乱——比剑法更快让你输。"
+text = "剑法有了。还差一口气。坐。闭眼，跟我吸气，慢慢吐。"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
@@ -120,14 +120,13 @@ on_end = "next:n9"
 [sub_resource type="Resource" id="node_9"]
 script = ExtResource("2_dnode")
 node_id = &"n9"
-speaker = ""
-portrait_path = ""
-text = "[i]（你闭上眼。院中突然安静得只剩下风声——和刑樊天极低极缓的呼吸声。他带着你，一呼一吸，像一个节拍器。不知过了多久，你肩上的伤不那么疼了。心跳也慢下来了。）[/i]"
+speaker = "冷孤云"
+portrait_path = "res://art/characters/protagonist_portrait.png"
+text = "[i]肩上的伤没那么疼了。心也静下来了。[/i]"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
 set_flags = Array[Dictionary]([{"key": "learned_inner_breath", "value": true}])
-learn_skills = Array[StringName]([&"linxi_inner_breath"])
 accept_quest = &""
 complete_quest = &""
 on_end = "next:n10"
@@ -137,13 +136,12 @@ script = ExtResource("2_dnode")
 node_id = &"n10"
 speaker = "刑樊天"
 portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "（站起身，声音比刚才轻了三分）\n……这吐纳法没有名字。我也没有给它取过名字。\n（他看着你)\n但你记住——内力不是练出来的，是磨出来的。每天磨。\n\n（他转身走向屋内，在门口停了半步，没有回头）\n\n打不过就跑。活着回来。\n这句话我只说这一次。"
+text = "这吐纳法没名字。每天练，别断。出门在外，别逞强。活着回来。"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
 set_flags = Array[Dictionary]([{"key": "master_training_done", "value": true}])
-learn_skills = Array[StringName]([&"linxi_basic_sword_two", &"linxi_inner_breath"])
-accept_quest = &"q_ch1_main_zhuwei"
+accept_quest = &""
 complete_quest = &"q_ch1_main_training"
 on_end = "next:n11"
 
@@ -159,10 +157,66 @@ give_gold = 0
 set_flags = Array[Dictionary]([])
 accept_quest = &""
 complete_quest = &""
+on_end = "next:hand_over_wine"
+
+[sub_resource type="Resource" id="node_wine_offer"]
+script = ExtResource("2_dnode")
+node_id = &"hand_over_wine"
+speaker = "刑樊天"
+portrait_path = "res://art/characters/portrait_xingfantian_master.png"
+text = "（刑樊天打断你的话，从怀中掏出一个青色酒葫芦，递到你手中。）\n不是突然。是时候了。带着——林西的酒，你在外面喝不到。"
+voice_emotion = "solemn"
+choices = []
+give_items = Array[Dictionary]([])
+give_gold = 0
+set_flags = Array[Dictionary]([])
+accept_quest = &""
+complete_quest = &""
+on_end = "next:wine_received"
+
+[sub_resource type="Resource" id="node_wine_received"]
+script = ExtResource("2_dnode")
+node_id = &"wine_received"
+speaker = "冷孤云"
+portrait_path = "res://art/characters/protagonist_portrait.png"
+text = "[i]这葫芦怎么这么沉？一壶酒可没这么重。壶底像是有夹层……师父既然没说，我就先收好。[/i]"
+voice_emotion = "normal"
+choices = []
+give_items = Array[Dictionary]([{"id": "linxi_jiu", "count": 1, "once_flag": "got_linxi_jiu"}])
+give_gold = 0
+set_flags = Array[Dictionary]([])
+accept_quest = &""
+complete_quest = &""
+on_end = "next:follow_the_pass"
+
+[sub_resource type="Resource" id="node_follow_pass"]
+script = ExtResource("2_dnode")
+node_id = &"follow_the_pass"
+speaker = "刑樊天"
+portrait_path = "res://art/characters/portrait_xingfantian_master.png"
+text = "人死在村口，活口还敢守在尸首旁边。这已经不是探路了。拿着那张路引，下山去竹尾村问问来路。问到名字就记住，别急着跟人动手。"
+voice_emotion = "concerned"
+accept_quest = &"q_ch1_main_zhuwei"
+on_end = "next:pack_supplies"
+
+[sub_resource type="Resource" id="node_pack_supplies"]
+script = ExtResource("2_dnode")
+node_id = &"pack_supplies"
+speaker = "刑樊天"
+portrait_path = "res://art/characters/portrait_xingfantian_master.png"
+text = "回房收拾行装。东西在木箱里。"
+on_end = "next:master_private_plan"
+
+[sub_resource type="Resource" id="node_private_plan"]
+script = ExtResource("2_dnode")
+node_id = &"master_private_plan"
+speaker = ""
+portrait_path = ""
+text = "[i]（等孤云走远，刑樊天拈起早已凉透的茶盏，心道：竹尾那头让他去问。后山这趟夜路，我今夜亲自摸一遍，看看是谁敢把手伸到林西来。）[/i]"
 on_end = "end"
 
 [resource]
 script = ExtResource("1_dscr")
 dialog_id = &"ch1_return_to_master"
 entry_node_id = &"start"
-nodes = Array[Resource]([SubResource("node_start"), SubResource("node_2"), SubResource("node_3"), SubResource("node_4"), SubResource("node_5"), SubResource("node_6"), SubResource("node_7"), SubResource("node_8"), SubResource("node_9"), SubResource("node_10"), SubResource("node_11")])
+nodes = Array[Resource]([SubResource("node_start"), SubResource("node_2"), SubResource("node_3"), SubResource("node_4"), SubResource("node_5"), SubResource("node_6"), SubResource("node_7"), SubResource("node_8"), SubResource("node_9"), SubResource("node_10"), SubResource("node_11"), SubResource("node_wine_offer"), SubResource("node_wine_received"), SubResource("node_follow_pass"), SubResource("node_pack_supplies"), SubResource("node_private_plan")])

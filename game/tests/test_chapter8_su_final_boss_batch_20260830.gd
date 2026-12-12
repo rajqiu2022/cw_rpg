@@ -27,9 +27,12 @@ func _run() -> void:
 	var master := common.find_node_by_id(&"master")
 	var battle := common.find_node_by_id(&"battle")
 	_check(master.set_flags.any(func(entry: Dictionary): return String(entry.get("key", "")) == "ch8_second_bell_isolated"), "Xing Fantian explicitly isolates the second bell")
-	_check(battle.on_end == "battle_group_then:ch8_su_wusheng_final:ch8_su_final_victory", "third-bell confrontation starts dedicated Su boss")
+	_check(battle.on_end == "battle_group_then:ch8_su_wusheng_final,ch8_su_left_guard,ch8_su_right_guard:ch8_su_final_victory", "third-bell confrontation starts dedicated Su boss")
 	var enemy := load("res://data/enemies/ch8_su_wusheng_final.tres") as EnemyDef
-	_check(enemy != null and enemy.level == 16 and enemy.is_chapter_boss and enemy.max_hp >= 2600 and enemy.skill_ids.has(&"ch8_su_teapot_meridian_rain"), "Su Wusheng is a level-sixteen final boss with a unique teapot technique")
+	var guards := common.find_node_by_id(&"bell_guards")
+	_check(common.find_node_by_id(&"reply").on_end == "next:bell_guards" and guards.text.contains("三成功力") and guards.on_end == "next:battle", "guard entrance and restrained power precede the duel")
+	_check(enemy.trait_caption.is_empty(), "no extra power caption above Su")
+	_check(enemy != null and enemy.level == 50 and enemy.is_chapter_boss and enemy.max_hp >= 2600 and enemy.skill_ids.has(&"ch8_su_teapot_meridian_rain"), "Su Wusheng is a level-fifty final boss with a unique teapot technique")
 	_check(enemy.ready_frame_paths.size() == 4 and enemy.move_frame_paths.size() == 4 and enemy.attack_frame_paths.size() == 4 and enemy.hit_frame_paths.size() == 4 and enemy.defeat_frame_paths.size() == 4, "Su Wusheng owns four frames for all five battle states")
 	var alpha_ok := true
 	for path in enemy.ready_frame_paths + enemy.move_frame_paths + enemy.attack_frame_paths + enemy.hit_frame_paths + enemy.defeat_frame_paths:

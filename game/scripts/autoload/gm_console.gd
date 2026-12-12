@@ -39,7 +39,7 @@ var _dragged := false
 func _ready() -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if not OS.is_debug_build() or _is_automated_capture():
+	if not OS.is_debug_build() or OS.has_feature("overseas_store") or OS.has_feature("release_store") or _is_automated_capture():
 		return
 	_scan_resources()
 	_build_ui()

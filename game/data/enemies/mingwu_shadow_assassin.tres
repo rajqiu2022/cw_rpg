@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"mingwu_shadow_assassin"
+display_name = "血茶卫首座·冷鸦"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/warrant_jinling_night_kite_ready.png"
+battle_actor_scale = 0.8
+level = 18
+max_hp = 1520
+max_mp = 200
+attack = 78
+defense = 44
+speed = 30
+skill_ids = Array[StringName]([&"mingwu_yinying_duoming", &"mingwu_counterseal_needles", &"ch8_xueying_shadow_fan"])
+ai_type = 2
+reward_gold = 260
+reward_exp = 460
+is_boss = true
+description = "奉苏雾笙死令夜袭林西、意图灭口刑樊天的血茶卫首座。胜之可保师父周全，败或纵令则师父陨落。"
+defense_stance = "dual_master"
+external_damage_resist_percent = 40
+internal_damage_resist_percent = 40

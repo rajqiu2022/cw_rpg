@@ -12,6 +12,8 @@ func configure(field: Node) -> void:
 	var scene := field.get("_current_scene") as SceneScript
 	_depth.configure(world)
 	for entry: Dictionary in scene.map_layout.visual_objects:
+		if not entry.has("depth_sort_foot_y"):
+			continue
 		var prop := layer.get_node_or_null("SceneObject_%s" % entry.id) as Sprite2D
 		if prop != null:
 			prop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

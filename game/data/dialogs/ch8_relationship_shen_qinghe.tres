@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=7 format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+[sub_resource type="Resource" id="start"]
+script=ExtResource("2")
+node_id=&"start"
+speaker="沈青禾"
+portrait_path="res://art/characters/companions/portrait_shen_qinghe_v1.png"
+text="小时候，我总在村口等你。这次让我选，我想和你约一个地方。谁先到，谁替对方点灯。"
+on_end="next:answer"
+[sub_resource type="Resource" id="choice"]
+script=ExtResource("2")
+node_id=&"answer"
+speaker="冷孤云"
+text="有些话，我想当面说。"
+choices=Array[Dictionary]([{"text":"那就约一辈子。灯下给我留个位子。","next":"together","set_flag":{"ch8_relationship_choice_shen_qinghe":true}},{"text":"你一直是我的至交。往后也常回来坐坐。","next":"independent","set_flag":{"ch8_relationship_choice_independent":true}}])
+[sub_resource type="Resource" id="together"]
+script=ExtResource("2")
+node_id=&"together"
+speaker="沈青禾"
+portrait_path="res://art/characters/companions/portrait_shen_qinghe_v1.png"
+text="成。就怕你油都烧干了，还在琢磨见了我该说什么。"
+set_flags=Array[Dictionary]([{"key":"ch8_relationship_shen_qinghe","value":true},{"key":"ch8_relationship_epilogue_done","value":true},{"key":"ch8_linxi_final_return_open","value":true}])
+city_outcomes=Array[Dictionary]([{"city":"jianghu","key":"relationship_epilogue","value":"shen_qinghe"}])
+on_end="end"
+[sub_resource type="Resource" id="independent"]
+script=ExtResource("2")
+node_id=&"independent"
+speaker="沈青禾"
+portrait_path="res://art/characters/companions/portrait_shen_qinghe_v1.png"
+text="我听明白了。饭桌上照旧给你留碗；往后谁有了心上人，可得先让对方知道。"
+set_flags=Array[Dictionary]([{"key":"ch8_relationship_independent","value":true},{"key":"ch8_relationship_epilogue_done","value":true},{"key":"ch8_linxi_final_return_open","value":true}])
+city_outcomes=Array[Dictionary]([{"city":"jianghu","key":"relationship_epilogue","value":"independent"}])
+on_end="end"
+[resource]
+script=ExtResource("1")
+dialog_id=&"ch8_relationship_shen_qinghe"
+entry_node_id=&"start"
+nodes=Array[Resource]([SubResource("start"),SubResource("choice"),SubResource("together"),SubResource("independent")])

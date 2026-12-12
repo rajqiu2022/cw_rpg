@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/bounty_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+bounty_id = &"xiangzhou_frost_matriarch"
+display_name = "玄冰鬼母·阴九娘"
+title = "四阶绝杀 · 封脉幽影"
+description = "隐匿南境十年的毒脉女魔，出手封脉淬烈毒且护体罡气极厚。须高内劲震脉连招与冰心玉/清心露齐备。"
+board_city = &"xiangzhou"
+recommended_min_level = 21
+recommended_max_level = 23
+enemy_ids = Array[StringName]([&"bounty_frost_matriarch", &"wild_elite_mistwood"])
+locations = Array[Dictionary]([{"scene_id":&"openworld_lanxi_zhai","label":"兰溪山谷 · 寒潭坡","pos":Vector2(0.65,0.52)}])
+reward_reputation = 88
+reward_training = 190
+reward_exp = 560
+reward_gold = 620
+reward_items = Array[Dictionary]([{"item_id":&"ice_heart_jade","count":1}, {"item_id":&"clarity_dew","count":3}])
+field_sprite_path = "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"

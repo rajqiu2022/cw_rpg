@@ -20,6 +20,8 @@ const BTN_PRESSED := preload("res://art/ui/button/btn_menu_frame_pressed.png")
 @onready var _cancel_button: Button = %CancelAction
 
 var _notice_mode := false
+var _save_slot_confirmation := false
+var _save_slot_preview: Texture2D
 
 
 func _ready() -> void:
@@ -37,11 +39,40 @@ func show_confirm(
 	confirm_text: String = "确认",
 	cancel_text: String = "取消"
 ) -> void:
+	_save_slot_confirmation = false
+	_save_slot_preview = null
+	_show_confirmation(title_text, body_bbcode, confirm_text, cancel_text)
+
+
+func show_save_confirmation(title_text: String, body_bbcode: String, preview: Texture2D, confirm_text: String) -> void:
+	_save_slot_confirmation = true
+	_save_slot_preview = preview
+	_show_confirmation(title_text, body_bbcode, confirm_text, "取消")
+
+
+func _tr_dialog(text: String) -> String:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc == null or bool(loc.call("is_chinese_locale")):
+		return text
+	var direct := String(loc.call("t_compound", text)) if loc.has_method("t_compound") else String(loc.call("t", text))
+	if direct != text:
+		return direct
+	if "\n" in text:
+		var lines := text.split("\n")
+		var out: PackedStringArray = []
+		for line in lines:
+			var tline := String(loc.call("t_compound", line)) if loc.has_method("t_compound") else String(loc.call("t", line))
+			out.append(tline)
+		return "\n".join(out)
+	return text
+
+
+func _show_confirmation(title_text: String, body_bbcode: String, confirm_text: String, cancel_text: String) -> void:
 	_notice_mode = false
-	_title.text = title_text
-	_message.text = body_bbcode
-	_confirm_button.text = confirm_text
-	_cancel_button.text = cancel_text
+	_title.text = _tr_dialog(title_text)
+	_message.text = _tr_dialog(body_bbcode)
+	_confirm_button.text = _tr_dialog(confirm_text)
+	_cancel_button.text = _tr_dialog(cancel_text)
 	_cancel_button.visible = true
 	_confirm_button.position = Vector2(136, 238)
 	_cancel_button.position = Vector2(344, 238)
@@ -53,10 +84,12 @@ func show_notice(
 	body_bbcode: String,
 	confirm_text: String = "确定"
 ) -> void:
+	_save_slot_confirmation = false
+	_save_slot_preview = null
 	_notice_mode = true
-	_title.text = title_text
-	_message.text = body_bbcode
-	_confirm_button.text = confirm_text
+	_title.text = _tr_dialog(title_text)
+	_message.text = _tr_dialog(body_bbcode)
+	_confirm_button.text = _tr_dialog(confirm_text)
 	_cancel_button.visible = false
 	_confirm_button.position = Vector2(240, 238)
 	_open()

@@ -5,13 +5,13 @@
 [resource]
 script = ExtResource("1_qdef")
 quest_id = &"q_ch1_main_road"
-title = "启程前往竹尾村"
+title = "调查后山异动"
 kind = 0
-desc_not_started = "佩剑已经到手，该沿村外山道启程前往竹尾村。"
-desc_in_progress = "从林西村中心东北出口进入山道，前往竹尾村；沿途留意血迹与异常动静。"
+desc_not_started = "师父听见有人摸进了后山。领到佩剑后，去看看发生了什么。"
+desc_in_progress = "从林西村中心东北出口进入后山山道，查看脚印、血迹和可疑动静。有发现就回报师父。"
 desc_completed = "击退散兵后找到一张竹尾村路引。路边石碑上的「小心」二字，让这段路显得并不太平。"
 tracker_hint = "林西村外 · 山道"
 completion_triggers = Array[String](["enemy_defeated:thug_lone"])
 reward_gold = 12
 reward_exp = 15
-reward_items = Array[Dictionary]([])
+reward_items = Array[Dictionary]([{"item_id":"leather_armor","count":1}])

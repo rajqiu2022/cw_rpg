@@ -12,6 +12,7 @@ signal exit_locked(label: String)
 @export var action: String = ""
 @export var auto_trigger: bool = false
 @export var is_locked: bool = false
+# Legacy maps supplied a direction for the arrow. The droplet always points down.
 @export var marker_rotation_degrees: float = 0.0
 @export var always_show_destination: bool = false
 @export var destination_label_side: float = 1.0
@@ -19,8 +20,11 @@ signal exit_locked(label: String)
 @onready var prompt: Label = get_node_or_null("Prompt") as Label
 @onready var indicator: Label = get_node_or_null("Indicator") as Label
 @onready var marker_visual: Sprite2D = get_node_or_null("MarkerVisual") as Sprite2D
+@onready var _marker_ripple: Sprite2D = get_node_or_null("MarkerRipple") as Sprite2D
 
-var _arrow_time := 0.0
+var _marker_time := 0.0
+var _pointer_hovered := false
+var _hover_amount := 0.0
 var _in_range := false
 var _marker_anchor_offset := Vector2(0.0, -40.0)
 var _destination_render_scale := 1.0
@@ -38,11 +42,6 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 	input_event.connect(_on_input_event)
 	input_pickable = true
-	if marker_visual != null:
-		marker_visual.rotation_degrees = marker_rotation_degrees
-		marker_visual.modulate = Color(1.0, 1.0, 1.0, 0.96)
-		if is_locked:
-			marker_visual.modulate = Color(0.94, 0.28, 0.12, 0.92)
 	if indicator != null:
 		indicator.visible = false
 	if prompt != null:
@@ -54,15 +53,51 @@ func _ready() -> void:
 			prompt.add_theme_color_override("font_outline_color", Color(0.055, 0.040, 0.020, 0.98))
 			prompt.add_theme_constant_override("outline_size", 3)
 			_apply_destination_render_scale()
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_signal("locale_changed"):
+		loc.locale_changed.connect(_on_locale_changed)
+	_process(0.0)
+
+
+func _on_locale_changed(_new_locale: String) -> void:
+	if prompt != null:
+		prompt.text = _display_destination()
 
 
 func _process(delta: float) -> void:
-	_arrow_time += delta
-	var bob: float = sin(_arrow_time * 2.4) * (5.0 if _in_range else 4.0)
-	if marker_visual != null:
-		marker_visual.position = _marker_anchor_offset + Vector2(0.0, bob)
-		var scale_factor: float = 0.092 if _in_range else 0.080
-		marker_visual.scale = Vector2.ONE * scale_factor
+	if marker_visual == null:
+		return
+	_marker_time += delta
+	var emphasis := 1.0 if _pointer_hovered else (0.35 if _in_range else 0.0)
+	_hover_amount = move_toward(_hover_amount, emphasis, delta * 8.0)
+	var bob := sin(_marker_time * 2.6) * 3.0
+	marker_visual.position = _marker_anchor_offset + Vector2(0.0, bob - 2.0 * _hover_amount)
+	marker_visual.scale = Vector2.ONE * (0.34 + 0.055 * _hover_amount)
+	var idle_color := Color(0.98, 0.90, 0.78, 0.96) if not is_locked else Color(1.0, 0.49, 0.36, 0.94)
+	var highlight := Color(1.32, 1.23, 1.0) if not is_locked else Color(1.30, 0.68, 0.47)
+	marker_visual.modulate = idle_color.lerp(highlight, _hover_amount)
+	if _marker_ripple == null:
+		return
+	_marker_ripple.visible = _hover_amount > 0.01
+	if _marker_ripple.visible:
+		var wave := sin(_marker_time * 4.0) * 0.5 + 0.5
+		_marker_ripple.position = _marker_anchor_offset + Vector2(0.0, 22.0)
+		_marker_ripple.scale = Vector2(1.0, 0.42) * lerpf(0.111, 0.162, wave)
+		_marker_ripple.modulate = Color(0.70, 1.0, 0.91) if not is_locked else Color(1.0, 0.62, 0.45)
+		_marker_ripple.modulate.a = _hover_amount * lerpf(0.86, 0.47, wave)
+
+
+func set_pointer_hovered(value: bool) -> void:
+	if _pointer_hovered == value:
+		return
+	_pointer_hovered = value
+	_refresh_prompt()
+
+
+func _refresh_prompt() -> void:
+	if prompt != null:
+		prompt.visible = always_show_destination or _pointer_hovered or (_in_range and not auto_trigger)
+		prompt.self_modulate = Color(1.25, 1.17, 1.03) if _pointer_hovered else Color.WHITE
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -71,7 +106,7 @@ func _on_body_entered(body: Node2D) -> void:
 	_in_range = true
 	if not auto_trigger and prompt != null:
 		prompt.text = _display_destination()
-		prompt.visible = true
+	_refresh_prompt()
 	if auto_trigger and target_scene_id != "":
 		exit_triggered.emit(target_scene_id, target_spawn_pos)
 		return
@@ -82,17 +117,13 @@ func _on_body_entered(body: Node2D) -> void:
 func _on_body_exited(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_in_range = false
-		if prompt != null:
-			prompt.visible = always_show_destination
+		_refresh_prompt()
 
 
 func configure_marker(world_position: Vector2, world_size: Vector2, authored_offset: Vector2 = Vector2.ZERO) -> void:
 	var desired_position: Vector2 = world_position + authored_offset + Vector2(0.0, -40.0)
 	var safe_position := Vector2(
-		# The prompt is 200 px wide and starts 140 px left of the marker, so a
-		# 150 px edge inset keeps the arrow and its 200 px prompt clear of the
-		# scene-title plaque. The former 440 px right inset pulled
-		# true edge exits back onto nearby building entrances.
+		# Leave room for labels without pulling edge exits away from their doors.
 		clampf(desired_position.x, 120.0, maxf(120.0, world_size.x - 150.0)),
 		clampf(desired_position.y, 120.0, maxf(120.0, world_size.y - 130.0))
 	)
@@ -106,7 +137,8 @@ func configure_marker(world_position: Vector2, world_size: Vector2, authored_off
 			prompt.size = Vector2(200.0, 34.0)
 			prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if destination_label_side >= 0.0 else HORIZONTAL_ALIGNMENT_RIGHT
 		else:
-			prompt.position = _marker_anchor_offset + Vector2(-140.0, 28.0)
+			prompt.position = _marker_anchor_offset + Vector2(-100.0, 28.0)
+			prompt.size = Vector2(200.0, 34.0)
 
 
 func configure_destination_render_scale(camera_zoom: float) -> void:
@@ -123,12 +155,28 @@ func _apply_destination_render_scale() -> void:
 	prompt.scale = Vector2.ONE * _destination_render_scale
 
 
+func _localize_destination(raw: String) -> String:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc == null or bool(loc.call("is_chinese_locale")):
+		return raw
+	var direct := String(loc.call("t_compound", raw)) if loc.has_method("t_compound") else String(loc.call("t", raw))
+	if direct != raw:
+		return direct
+	for pair in [["前往", "To %s"], ["进入", "Enter %s"], ["返回", "Return to %s"], ["离开", "Leave %s"]]:
+		var pfx: String = pair[0]
+		if raw.begins_with(pfx) and raw.length() > pfx.length():
+			var tail := raw.substr(pfx.length()).strip_edges()
+			var tr_tail := String(loc.call("t_compound", tail)) if loc.has_method("t_compound") else String(loc.call("t", tail))
+			return String(pair[1]) % tr_tail
+	return raw
+
+
 func _display_destination() -> String:
 	if destination_name.strip_edges() != "":
-		return destination_name
+		return _localize_destination(destination_name)
 	if exit_label.strip_edges() != "":
-		return exit_label
-	return "前往下一处"
+		return _localize_destination(exit_label)
+	return _localize_destination("前往下一处")
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:

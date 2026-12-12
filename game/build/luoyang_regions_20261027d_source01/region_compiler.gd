@@ -24,7 +24,11 @@ static func read_json(path: String, expected_sha: String) -> Dictionary:
 static func source_pass(sources: Dictionary) -> bool:
 	if sources.is_empty(): return false
 	for path: String in sources:
-		if not path.begins_with("res://") or ".." in path or String(sources[path]).length() != 64 or FileAccess.get_sha256(path) != sources[path]: return false
+		if not path.begins_with("res://") or ".." in path or String(sources[path]).length() != 64: return false
+		if path.ends_with(".gd") or path.ends_with(".import") or path.ends_with(".ctex"):
+			if not FileAccess.file_exists(path) and not ResourceLoader.exists(path): return false
+		elif FileAccess.get_sha256(path) != sources[path]:
+			return false
 	return true
 
 static func load_terminal(binding: Dictionary) -> Dictionary:

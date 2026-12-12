@@ -261,7 +261,10 @@ func _topic(script: DialogScript, q: Dictionary, text: Dictionary, scene_id: Str
 		if issuer.scene_id == scene_id and issuer.npc_id == npc.npc_id:
 			var accept := base_event.duplicate(); accept.type = "accept"
 			var decline := base_event.duplicate(); decline.type = "decline"
-			offer.choices.assign([{"text": text.accept_choice, "next": _terminal(script, String(_session.common.accept_confirmation), npc.npc_name, accept)}, {"text": "暂时不接", "next": _terminal(script, text.decline_reply, npc.npc_name, decline)}, {"text": "返回", "next": back}])
+			offer.choices.assign([
+				{"text": "接受委托", "quest_decision": "accept", "next": _terminal(script, String(_session.common.accept_confirmation), npc.npc_name, accept)},
+				{"text": "暂且不接", "quest_decision": "decline", "next": _terminal(script, text.decline_reply, npc.npc_name, decline)},
+			])
 		else:
 			offer.text = String(_session.common.non_issuer_not_started)
 			offer.choices.assign([{"text": "返回", "next": back}])

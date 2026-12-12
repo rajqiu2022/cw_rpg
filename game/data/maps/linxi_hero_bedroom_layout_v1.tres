@@ -7,53 +7,70 @@ script = ExtResource("1_layout")
 schema_version = 2
 design_size = Vector2i(1536, 1024)
 display_at_native_size = true
-fill_viewport = true
-walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.275, 0.430, 0.715, 0.430, 0.775, 0.785, 0.585, 0.785, 0.585, 0.842, 0.415, 0.842, 0.415, 0.785, 0.225, 0.785, 0.225, 0.600)])
+fill_viewport = false
+walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.175, 0.445, 0.825, 0.445, 0.875, 0.740, 0.574, 0.740, 0.574, 0.895, 0.428, 0.895, 0.428, 0.740, 0.125, 0.740)])
 visual_objects = [
+	{"id": "stage_matte", "texture": "res://build/qingfeng_inn_20261108_runtime01/stage_matte.tres", "pos": Vector2(0.5, 0.5), "render_size_px": Vector2(4096, 2304), "z_index": -900},
+	{"id": "shell_main", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_main.tres", "pos": Vector2(0.0, 0.0), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": -40},
+	{"id": "shell_front_left", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_front_left.tres", "pos": Vector2(0.0, 0.73046875), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 0, "render_layer": "foreground"},
+	{"id": "shell_door_floor", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_door_floor.tres", "pos": Vector2(0.4283854167, 0.73046875), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": -40},
+	{"id": "shell_front_right", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_front_right.tres", "pos": Vector2(0.57421875, 0.73046875), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 0, "render_layer": "foreground"},
+	{"id": "shell_post_left", "texture": "res://art/modules/interiors_modular_20261203/posts/shell_linxi_bedroom_post_left.png", "pos": Vector2(0.3984375, 0.59375), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 1, "render_layer": "foreground"},
+	{"id": "shell_post_right", "texture": "res://art/modules/interiors_modular_20261203/posts/shell_linxi_bedroom_post_right.png", "pos": Vector2(0.572265625, 0.59375), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 1, "render_layer": "foreground"},
+	{"id": "hero_bed_prop", "texture": "res://art/modules/luoyang_assembled_interiors_20261016g/household_bed_v1.png", "pos": Vector2(0.252, 0.540), "render_size_px": Vector2(276.0, 184.0), "sort_by_feet": true, "depth_sort_foot_y": 0.608, "ground_shadow_size_px": Vector2(204,109),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.04624),"modulate":Color(0.98,0.91,0.8,1)},
+	{"id": "hero_screen_prop", "texture": "res://art/modules/luoyang_assembled_interiors_20261016g/folding_screen_v1.png", "pos": Vector2(0.368, 0.450), "render_size_px": Vector2(204.0, 136.0), "sort_by_feet": true, "depth_sort_foot_y": 0.508, "ground_shadow_size_px": Vector2(128,57),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.0447),"modulate":Color(0.98,0.91,0.8,1)},
+	{"id": "hero_desk_prop", "texture": "res://art/modules/luoyang_assembled_interiors_20261016g/writing_desk_v1.png", "pos": Vector2(0.502, 0.442), "render_size_px": Vector2(246.0, 164.0), "sort_by_feet": true, "depth_sort_foot_y": 0.508, "ground_shadow_size_px": Vector2(195,75),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.04675),"modulate":Color(0.98,0.91,0.8,1)},
+	{"id": "hero_weapon_rack_prop", "texture": "res://art/modules/luoyang_assembled_20261016b/weapon_rack_v1.png", "pos": Vector2(0.658, 0.432), "render_size_px": Vector2(208.0, 138.0), "sort_by_feet": true, "depth_sort_foot_y": 0.492, "ground_shadow_size_px": Vector2(166,63),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.0446),"modulate":Color(0.98,0.91,0.8,1)},
+	{"id": "hero_wardrobe_prop", "texture": "res://art/modules/luoyang_assembled_interiors_20261016g/wood_wardrobe_v1.png", "pos": Vector2(0.768, 0.422), "render_size_px": Vector2(228.0, 152.0), "sort_by_feet": true, "depth_sort_foot_y": 0.486, "ground_shadow_size_px": Vector2(99,67),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.0472),"modulate":Color(0.98,0.91,0.8,1)},
+	{"id": "hero_tea_table_prop", "texture": "res://art/modules/interiors_modular_20261203/props/prop_low_tea_table_set_v1.png", "pos": Vector2(0.742, 0.618), "render_size_px": Vector2(194.0, 110.0), "sort_by_feet": true, "depth_sort_foot_y": 0.666, "ground_shadow_size_px": Vector2(164,70),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","collision_offset":Vector2(0,0.03264),"modulate":Color(0.98,0.91,0.8,1)},
 	{
 		"id": "hero_supply_chest_closed",
 		"texture": "res://art/modules/prop/linxi_supply_chest_small_v1.png",
-		"pos": Vector2(0.610, 0.625),
-		"scale": Vector2(0.52, 0.52),
-		"z_index": 14,
-		"collision_size": Vector2(0.055, 0.026),
-		"collision_offset": Vector2(0.0, 0.014),
+		"pos": Vector2(0.628, 0.692),
+		"scale": Vector2(0.46, 0.46),
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.715,
+		"ground_shadow_size_px": Vector2(81,47),
+		"collision_size": Vector2(0.052, 0.028),
+		"collision_offset": Vector2(0,0.014),
 		"interaction_action": "dialog:ch1_hero_bedroom_supply_chest",
 		"interaction_label": "打开师傅留下的木箱",
-		"interaction_size": Vector2(0.130, 0.120),
-		"interaction_offset": Vector2(0.0, 0.010),
-		"prompt_offset": Vector2(-0.070, -0.105),
+		"interaction_size": Vector2(0.125, 0.115),
+		"interaction_offset": Vector2(0.0, 0.008),
+		"prompt_offset": Vector2(-0.045, -0.095),
+		"require_flag": "master_training_done",
 		"hide_flag": "looted_hero_bedroom_supply_chest"
-	}
+	,"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","modulate":Color(0.98,0.91,0.8,1)}
 ]
 blockers = [
-	{"id": "bed", "pos": Vector2(0.285, 0.605), "size": Vector2(0.105, 0.235)},
-	{"id": "writing_desk", "pos": Vector2(0.355, 0.370), "size": Vector2(0.145, 0.095)},
-	{"id": "weapon_rack", "pos": Vector2(0.620, 0.365), "size": Vector2(0.105, 0.145)},
-	{"id": "side_cabinet", "pos": Vector2(0.750, 0.630), "size": Vector2(0.065, 0.180)},
-	{"id": "bedside_table", "pos": Vector2(0.235, 0.715), "size": Vector2(0.070, 0.070)}
+	{"id": "bed", "pos": Vector2(0.252, 0.562), "size": Vector2(0.128, 0.088)},
+	{"id": "folding_screen", "pos": Vector2(0.368, 0.488), "size": Vector2(0.070, 0.038)},
+	{"id": "writing_desk", "pos": Vector2(0.502, 0.478), "size": Vector2(0.118, 0.055)},
+	{"id": "weapon_rack", "pos": Vector2(0.658, 0.472), "size": Vector2(0.100, 0.044)},
+	{"id": "wardrobe", "pos": Vector2(0.768, 0.468), "size": Vector2(0.064, 0.048)},
+	{"id": "tea_table", "pos": Vector2(0.742, 0.642), "size": Vector2(0.106, 0.050)}
 ]
 interactions = [
 	{
 		"id": "hero_bed",
-		"pos": Vector2(0.385, 0.625),
-		"size": Vector2(0.110, 0.170),
+		"pos": Vector2(0.345, 0.610),
+		"size": Vector2(0.105, 0.115),
 		"activation": "interact",
 		"action": "dialog:ch1_hero_bedroom_bed",
 		"label": "查看木床"
 	},
 	{
 		"id": "hero_bedding",
-		"pos": Vector2(0.385, 0.515),
-		"size": Vector2(0.115, 0.105),
+		"pos": Vector2(0.345, 0.545),
+		"size": Vector2(0.095, 0.075),
 		"activation": "interact",
 		"action": "dialog:ch1_hero_bedroom_bedding",
 		"label": "翻看被褥"
 	},
 	{
 		"id": "hero_desk_note",
-		"pos": Vector2(0.390, 0.445),
-		"size": Vector2(0.125, 0.100),
+		"pos": Vector2(0.502, 0.535),
+		"size": Vector2(0.130, 0.075),
 		"activation": "interact",
 		"action": "dialog:ch1_hero_bedroom_note",
 		"label": "查看桌上纸条"
@@ -62,18 +79,20 @@ interactions = [
 portals = [
 	{
 		"id": "return_to_courtyard",
-		"pos": Vector2(0.500, 0.805),
-		"size": Vector2(0.120, 0.070),
+		"pos": Vector2(0.500, 0.840),
+		"size": Vector2(0.125, 0.075),
 		"label": "返回练武场",
 		"target_scene": "linxi_tutorial",
 		"target_pos": Vector2(0.515, 0.370)
 	}
 ]
 walkable_probes = [
-	{"id": "bedroom_center", "pos": Vector2(0.500, 0.610)},
-	{"id": "supply_chest", "pos": Vector2(0.535, 0.625)},
-	{"id": "bedroom_door", "pos": Vector2(0.500, 0.800)}
+	{"id": "bedroom_center", "pos": Vector2(0.500, 0.630)},
+	{"id": "bedroom_wakeup", "pos": Vector2(0.365, 0.635)},
+	{"id": "supply_chest", "pos": Vector2(0.555, 0.692)},
+	{"id": "bedroom_door", "pos": Vector2(0.500, 0.835)}
 ]
 blocked_probes = [
-	{"id": "bed", "pos": Vector2(0.285, 0.605)}
+	{"id": "bed", "pos": Vector2(0.252, 0.562)},
+	{"id": "desk", "pos": Vector2(0.502, 0.478)}
 ]

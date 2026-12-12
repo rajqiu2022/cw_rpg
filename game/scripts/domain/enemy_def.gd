@@ -41,11 +41,20 @@ extends Resource
 @export_category("Battle Traits")
 @export var trait_caption: String = ""
 @export var poison_weapons: bool = false
-## Additional effect on a successful hit from this boss's telegraphed finisher.
+## Additional effect on a successful hit from this boss's finisher.
 @export_enum("none", "venom", "seal") var finisher_affliction: String = "none"
 @export_range(0.0, 0.8, 0.01) var evasion_penalty: float = 0.0
 ## Flat extra defence removed while an armor-break status is active.
 @export var breakable_armor: int = 0
+## The last hit must land during an armor-break window.
+@export var requires_armor_break_to_defeat: bool = false
+## 后期高难 Boss 护体破局特性：
+## - heavy_armor：重甲护身（高外功减伤，先破甲再施外功可触发 +35% 破甲重创）
+## - qi_barrier：罡气护脉（高外功偏斜，先叠内伤再用内功可触发 +30%~50% 震脉内爆）
+## - dual_master：双态宗师（每两回合在重甲与罡气间切换，逼迫切招/队友配合/毒伤持久）
+@export_enum("none", "heavy_armor", "qi_barrier", "dual_master") var defense_stance: String = "none"
+@export_range(0, 75, 1) var external_damage_resist_percent: int = 0
+@export_range(0, 75, 1) var internal_damage_resist_percent: int = 0
 
 @export_category("Party Balance")
 ## Extra companions add actions much faster than they add tactical risk.  Scale
@@ -88,6 +97,8 @@ func to_runtime_stats(extra_allies: int = 0) -> CharacterStats:
 	## 把模板"实例化"成战斗用的 CharacterStats。
 	var capped_extra_allies := clampi(extra_allies, 0, 2)
 	var s: CharacterStats = CharacterStats.new()
+	if requires_armor_break_to_defeat:
+		s.armor_guard_status = {}
 	s.character_id = String(enemy_id)
 	s.display_name = display_name
 	s.portrait_path = portrait_path

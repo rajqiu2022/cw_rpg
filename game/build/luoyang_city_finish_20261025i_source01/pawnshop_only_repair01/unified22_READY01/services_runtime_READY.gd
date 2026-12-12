@@ -3,7 +3,7 @@ extends RefCounted
 const FORMAL_READY := true
 const SELF := "res://build/luoyang_city_finish_20261025i_source01/pawnshop_only_repair01/unified22_READY01/services_runtime_READY.gd"
 const AUTHOR := "res://build/luoyang_pawnshop_repair_20261026a_system01/services_author02_CANDIDATE.json"
-const AUTHOR_SHA := "44053da474186c16863df81e6c266d21e0815c1af2e6d8d4b1a78d0effe1db1e"
+const AUTHOR_SHA := "84fb596d6c9174d0e37fa25403456ad5a492f966e7f962ecdc38cbc25e5c3796"
 const G_PATH := "res://scripts/city/luoyang_assembled_interiors_20261016g.gd"
 const FIELD_PATH := "res://scripts/field/field_walkable_controller.gd"
 const ACTION := "indoor_service25h"

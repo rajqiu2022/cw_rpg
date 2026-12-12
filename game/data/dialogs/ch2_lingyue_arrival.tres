@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogScript" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="DialogScript" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1_dscr"]
 [ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2_dnode"]
@@ -27,6 +27,34 @@ companion_trust_changes = Array[Dictionary]([{"id": "yuewuheng", "delta": 5}])
 bond_events = Array[Dictionary]([{"companion": "yuewuheng", "event": "ch2_verified_evidence_together"}])
 set_flags = Array[Dictionary]([{"key": "chapter2_complete", "value": true}])
 complete_quest = &"q_ch2_main_04_report_lingyue"
+on_end = "next:yue_watch"
+
+[sub_resource type="Resource" id="yue_watch"]
+script = ExtResource("2_dnode")
+node_id = &"yue_watch"
+speaker = "悦无姮"
+text = "山里夜长，我睡前惯听一阵竹声。山门背后有个小石台，只容两个人坐。"
+choices = Array[Dictionary]([{"text":"给我留半块石头吧。我陪你听完。","next":"yue_watch1","personal_answer":{"who":"yuewuheng","moment":"yue_watch","delta":6,"invite":true}},{"text":"明早还要赶路。今晚各自好好歇着。","next":"yue_watch2","personal_answer":{"who":"yuewuheng","moment":"yue_watch","delta":0}},{"text":"好朋友才分得这半块石头，悦姑娘，多谢了。","next":"yue_watch3","personal_answer":{"who":"yuewuheng","moment":"yue_watch","delta":1,"invite":false}}])
+
+[sub_resource type="Resource" id="yue_watch1"]
+script = ExtResource("2_dnode")
+node_id = &"yue_watch1"
+speaker = "悦无姮"
+text = "那你可得早来。风一停，连我都留不住它。"
+on_end = "chapter_end:2"
+
+[sub_resource type="Resource" id="yue_watch2"]
+script = ExtResource("2_dnode")
+node_id = &"yue_watch2"
+speaker = "悦无姮"
+text = "也好。天亮我在山门等你，记得多披件衣裳。"
+on_end = "chapter_end:2"
+
+[sub_resource type="Resource" id="yue_watch3"]
+script = ExtResource("2_dnode")
+node_id = &"yue_watch3"
+speaker = "悦无姮"
+text = "好朋友。那便一言为定，改日谁先到，谁替对方占座。"
 on_end = "chapter_end:2"
 
 [resource]
@@ -34,4 +62,4 @@ script = ExtResource("1_dscr")
 dialog_id = &"ch2_lingyue_arrival"
 required_story_flag = &"chapter1_complete"
 entry_node_id = &"start"
-nodes = Array[Resource]([SubResource("start"), SubResource("n2"), SubResource("n3")])
+nodes = Array[Resource]([SubResource("start"), SubResource("n2"), SubResource("n3"), SubResource("yue_watch"), SubResource("yue_watch1"), SubResource("yue_watch2"), SubResource("yue_watch3")])

@@ -16,17 +16,12 @@ const FULLSCREEN_EFFECTS := {
 		"frame_seconds": 0.28,
 	},
 }
-const INTRO_EFFECTS := {
-	&"canghai_zhenyue_palms": "res://art/battle_vfx/legendary_cinematics/canghai_zhenyue_fullscreen_hd_v2/canghai_zhenyue_intro_palm_4frame_v2.png",
-}
 const MANUAL_CALLIGRAPHY_FONT := preload("res://art/fonts/LXGWWenKaiLite-Regular.ttf")
 const LEGENDARY_TITLE_SFX := "res://art/audio/free/sfx_legendary_title_reveal_v2.wav"
 
 var _active_root: Control = null
 var _mask: ColorRect = null
-var _intro_effect: TextureRect = null
 var _title: Label = null
-var _subtitle: Label = null
 var _additive_material: CanvasItemMaterial = null
 
 
@@ -65,31 +60,11 @@ func play_intro(skill: Skill) -> void:
 	_mask.color = Color(0.01, 0.015, 0.02, 0.0)
 	_active_root.add_child(_mask)
 
-	var intro_sheet := _load_intro_sheet(skill.animation_id)
-	if intro_sheet != null:
-		_intro_effect = TextureRect.new()
-		_intro_effect.name = "CentralGatherEffect"
-		_intro_effect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_intro_effect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_intro_effect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_intro_effect.material = _additive_material
-		var effect_size := minf(view_size.y * 0.62, view_size.x * 0.42)
-		_intro_effect.size = Vector2(effect_size, effect_size)
-		_intro_effect.position = view_size * 0.5 - _intro_effect.size * 0.5
-		_intro_effect.modulate = Color(1.0, 0.92, 0.68, 0.0)
-		_active_root.add_child(_intro_effect)
-
-	_subtitle = _make_center_label("传 世 绝 学", 24, Color(0.76, 0.59, 0.31, 1.0), view_size, 3)
-	_subtitle.position.y = view_size.y * 0.36
-	_subtitle.pivot_offset = _subtitle.size * 0.5
-	_subtitle.scale = Vector2(0.55, 0.55)
-	_subtitle.modulate.a = 0.0
-	_active_root.add_child(_subtitle)
-
-	_title = _make_center_label(skill.display_name, 86, Color(0.93, 0.76, 0.40, 1.0), view_size, 5)
-	_title.position.y = view_size.y * 0.43
+	# Leave the lower battlefield visible for the live cast and footwork.
+	_title = _make_center_label(skill.display_name, 60, Color(0.93, 0.76, 0.40, 1.0), view_size, 5)
+	_title.position.y = view_size.y * 0.13
 	_title.pivot_offset = _title.size * 0.5
-	_title.scale = Vector2(0.18, 0.18)
+	_title.scale = Vector2(1.20, 1.20)
 	_title.modulate.a = 0.0
 	_active_root.add_child(_title)
 	# The title sting is synchronized with the first visible scale-up frame, not
@@ -100,47 +75,21 @@ func play_intro(skill: Skill) -> void:
 
 	var fade_in := create_tween()
 	fade_in.set_parallel(true)
-	fade_in.tween_property(_mask, "color:a", 0.78, 0.18)
-	fade_in.tween_property(_subtitle, "modulate:a", 1.0, 0.24).set_delay(0.08)
-	fade_in.tween_property(_subtitle, "scale", Vector2.ONE, 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_delay(0.08)
-	fade_in.tween_property(_title, "modulate:a", 1.0, 0.18).set_delay(0.12)
-	fade_in.tween_property(_title, "scale", Vector2.ONE, 0.92).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT).set_delay(0.12)
-	if _intro_effect != null:
-		fade_in.tween_property(_intro_effect, "modulate:a", 0.92, 0.24)
-		fade_in.tween_property(_intro_effect, "scale", Vector2(1.12, 1.12), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-
-	if _intro_effect != null and intro_sheet != null:
-		await _play_sheet_frames(_intro_effect, intro_sheet, 0.18)
-	else:
-		await get_tree().create_timer(0.55).timeout
-	# Let the scale tween reach full size and hold briefly before the title fades.
-	await get_tree().create_timer(0.72).timeout
-
-	var title_out := create_tween()
-	title_out.set_parallel(true)
-	title_out.tween_property(_title, "modulate:a", 0.0, 0.28)
-	title_out.tween_property(_subtitle, "modulate:a", 0.0, 0.28)
-	if _intro_effect != null:
-		title_out.tween_property(_intro_effect, "modulate:a", 0.0, 0.28)
-	await title_out.finished
+	fade_in.tween_property(_mask, "color:a", 0.23, 0.14)
+	fade_in.tween_property(_title, "modulate:a", 1.0, 0.12)
+	fade_in.tween_property(_title, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	fade_in.chain().tween_interval(0.17)
+	await fade_in.finished
 
 
 func reveal_battlefield() -> void:
 	if not is_playing():
 		return
-	var reveal := create_tween()
-	reveal.set_parallel(true)
-	if _mask != null:
-		reveal.tween_property(_mask, "color:a", 0.0, 0.16)
-	if _intro_effect != null:
-		reveal.tween_property(_intro_effect, "modulate:a", 0.0, 0.12)
-	if _title != null:
-		reveal.tween_property(_title, "modulate:a", 0.0, 0.12)
-	if _subtitle != null:
-		reveal.tween_property(_subtitle, "modulate:a", 0.0, 0.12)
+	var reveal := create_tween().set_parallel(true)
+	reveal.tween_property(_mask, "color:a", 0.0, 0.11)
+	reveal.tween_property(_title, "modulate:a", 0.0, 0.11)
+	reveal.tween_property(_title, "position:y", _title.position.y - 18.0, 0.11)
 	await reveal.finished
-	# The root intentionally remains alive and transparent so a later
-	# play_fullscreen_effect() can add the authored impact above the battle.
 
 
 func play_fullscreen_effect(skill_id: StringName, impact_sfx_path: String = "") -> void:
@@ -202,43 +151,8 @@ func play_fullscreen_effect(skill_id: StringName, impact_sfx_path: String = "") 
 func finish() -> void:
 	if not is_playing():
 		return
-	var root_to_free := _active_root
-	var fade_out := create_tween()
-	fade_out.set_parallel(true)
-	fade_out.tween_property(root_to_free, "modulate:a", 0.0, 0.46)
-	if _mask != null:
-		fade_out.tween_property(_mask, "color:a", 0.0, 0.46)
-	await fade_out.finished
-	if is_instance_valid(root_to_free):
-		root_to_free.queue_free()
-	_reset_refs()
-
-
-func _load_intro_sheet(animation_id: StringName) -> Texture2D:
-	if INTRO_EFFECTS.has(animation_id):
-		var intro_path := String(INTRO_EFFECTS[animation_id])
-		if ResourceLoader.exists(intro_path):
-			return load(intro_path) as Texture2D
-	var config := BattleVfxPlayer.get_effect_config(animation_id)
-	var path := String(config.get("sheet", ""))
-	if path.is_empty() or not ResourceLoader.exists(path):
-		return null
-	return load(path) as Texture2D
-
-
-func _play_sheet_frames(target: TextureRect, sheet: Texture2D, frame_seconds: float) -> void:
-	var frame_size := Vector2(sheet.get_width() * 0.5, sheet.get_height() * 0.5)
-	for frame_index in range(4):
-		var frame := AtlasTexture.new()
-		frame.atlas = sheet
-		frame.region = Rect2(
-			float(frame_index % 2) * frame_size.x,
-			float(frame_index / 2) * frame_size.y,
-			frame_size.x,
-			frame_size.y
-		)
-		target.texture = frame
-		await get_tree().create_timer(frame_seconds).timeout
+	# Both the title and optional fullscreen layer have already faded.
+	_clear_immediately()
 
 
 func _make_center_label(text_value: String, font_size: int, color: Color, view_size: Vector2, outline_size: int) -> Label:
@@ -269,6 +183,4 @@ func _clear_immediately() -> void:
 func _reset_refs() -> void:
 	_active_root = null
 	_mask = null
-	_intro_effect = null
 	_title = null
-	_subtitle = null

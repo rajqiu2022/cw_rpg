@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"huashan_duty_breath"
+display_name = "守一凝锋诀"
+description = "随师门执事研习的行气口诀。装备后增强本门兵路，与穿隙一剑合用另有加成。"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_inner_breath_v1.png"
+school = "huashan"
+quality = 2
+kind = 2
+target = 4
+is_internal_art = true
+is_passive = true
+required_insight = 5
+equip_weapon_categories = Array[StringName]([&"sword"])
+equip_damage_scaling_bonus = 5
+equip_damage_scaling_growth = 1
+equipped_effect_description = "搭配穿隙一剑，暴击率增加六个百分点。"
+synergy_skill_ids = Array[StringName]([&"huashan_duty_form"])
+synergy_crit_chance_bonus = 0.06

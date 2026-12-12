@@ -37,6 +37,10 @@ static func start(router:Node,id:StringName,requested:Variant,action:String,vers
 	elif current==id and (version==active_version or (version<0 and int(versions.get(String(id),0))==active_version)):
 		var previous:Variant=requested if requested is Vector2 else router.get("_current_field_spawn")
 		if previous is Vector2 and previous.is_finite() and previous.x>=0 and previous.y>=0 and previous.x<=1 and previous.y<=1:foot=previous
+	elif id == &"linxi_village_center" and current in [&"linxi_farmer_cottage", &"linxi_scholar_house"]:
+		# This return is already in the native map's coordinates, including on first visit.
+		var doorway: Array = row.returns[String(current)]
+		foot = (Vector2(doorway[0], doorway[1]) + Vector2(0, 24)) / row.size
 	elif row.returns.has(String(current)):
 		var a:Array=row.returns[String(current)];foot=Vector2(a[0],a[1])/row.size
 	var payload:Dictionary={"scene_id":id,"player_spawn":foot,"three_town_layout_version":active_version}

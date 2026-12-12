@@ -143,7 +143,7 @@ func _on_slot_click(ev: InputEvent, slot_idx: int) -> void:
 	if not (ev is InputEventMouseButton): return
 	var mb := ev as InputEventMouseButton
 	if mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed: return
-	Inventory.unequip(slot_idx)
+	Inventory.unequip(slot_idx, true)
 	_refresh()
 
 

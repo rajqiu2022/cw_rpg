@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="wake"]
+script = ExtResource("2_node")
+node_id = &"wake"
+speaker = "冷孤云"
+portrait_path = "res://art/characters/protagonist_portrait.png"
+text = "……天都亮了？"
+on_end = "next:start"
+
+[sub_resource type="Resource" id="opening"]
+script = ExtResource("2_node")
+node_id = &"start"
+speaker = "冷孤云"
+portrait_path = "res://art/characters/protagonist_portrait.png"
+text = "坏了，又让师父等我了。昨儿那招扫叶式，还欠他一遍呢。走，去院里找师父练剑。"
+on_end = "end"
+
+[resource]
+script = ExtResource("1_script")
+dialog_id = &"ch1_opening_find_master"
+entry_node_id = &"wake"
+nodes = Array[Resource]([SubResource("wake"), SubResource("opening")])
+

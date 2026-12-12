@@ -2,17 +2,18 @@ extends Node
 
 const BUTTON_ART := preload("res://scripts/ui/menu_button_art.gd")
 const INTERFACE_SUITE := preload("res://scripts/ui/lacquer_interface_suite.gd")
+const MOBILE_ICONS := preload("res://scripts/ui/mobile_wuxia_icons.gd")
 const HUD_BUTTON_SHEET := preload("res://art/ui/field_menu_20261112/field_menu.png")
 const HUD_TILE_SIZE := Vector2(504, 150)
-const HUD_BUTTON_SPACING := 62.0
+const HUD_BUTTON_SPACING := 64.0
 const HUD_SCENE := "res://scenes/ui/field_primary_hud.tscn"
 const QUEST_SCENE := "res://scenes/ui/quest_panel.tscn"
-const REWARD_DETAIL_TIP := preload("res://scripts/ui/quest_reward_detail_tip.gd")
 const CHARACTER_SCENE := "res://scenes/ui/character_panel.tscn"
 const MENU := [
-	["BtnEquipment", "角色", "C"],
-	["BtnSkill", "武学", "K"], ["BtnQuest", "任务", "J"],
-	["BtnSystem", "系统", "O"],
+	["BtnEquipment", "角色", "C", &"role"],
+	["BtnSkill", "武学", "K", &"skill"],
+	["BtnQuest", "任务", "J", &"quest"],
+	["BtnSystem", "系统", "O", &"system"],
 ]
 
 func _ready() -> void:
@@ -54,6 +55,8 @@ func _style_inventory_actions(panel: Control) -> void:
 func _style_hud(hud: Control) -> void:
 	if not is_instance_valid(hud) or not hud.is_inside_tree():
 		return
+	preload("res://scripts/ui/field_status_card.gd").install(hud)
+	var is_mobile := PlatformBridge.is_mobile_runtime()
 	for index in MENU.size():
 		var spec: Array = MENU[index]
 		var button := hud.get_node_or_null(spec[0]) as TextureButton
@@ -61,19 +64,114 @@ func _style_hud(hud: Control) -> void:
 			continue
 		var row := index + int(index == 3)
 		button.position.y = 236 + row * HUD_BUTTON_SPACING
-		_style_hud_button(button, row)
-		button.tooltip_text = "%s（%s）" % [spec[1], spec[2]]
-		if spec[0] == "BtnEquipment":
-			button.tooltip_text = "角色与行囊（C）"
+		if is_mobile:
+			_style_mobile_hud_button(button, String(spec[1]), spec[3])
+			button.tooltip_text = "角色与行囊" if spec[0] == "BtnEquipment" else String(spec[1])
+		else:
+			_style_hud_button(button, row)
+			button.tooltip_text = "%s（%s）" % [spec[1], spec[2]]
+			if spec[0] == "BtnEquipment":
+				button.tooltip_text = "角色与行囊（C）"
 		button.show()
 	var life_button := TextureButton.new()
 	life_button.name = "BtnLifeSkills"
 	life_button.position = Vector2(0, HUD_BUTTON_SPACING)
-	life_button.tooltip_text = "生活技能"
-	_style_hud_button(life_button, 3)
+	life_button.tooltip_text = "生活技能" if is_mobile else "生活技能（U）"
+	if is_mobile:
+		_style_mobile_hud_button(life_button, "生活技能", &"life")
+	else:
+		_style_hud_button(life_button, 3)
 	life_button.pressed.connect(func() -> void: get_parent().open_journal())
 	# Follow the existing quest button's slide without introducing a second tween.
 	hud.get_node("BtnQuest").add_child(life_button)
+
+
+func _style_mobile_hud_button(button: TextureButton, title: String, icon_kind: StringName) -> void:
+	# 移动端重做右侧按钮：黑漆雕金铭牌 + 左侧专属古铜金标识图标 + 竖分隔线 + 居中右齐金字
+	button.texture_normal = null
+	button.texture_hover = null
+	button.texture_pressed = null
+	button.texture_disabled = null
+	button.size = Vector2(188.0, 54.0)
+	button.custom_minimum_size = button.size
+	var bg := button.get_node_or_null("MobilePlaque") as Panel
+	if bg == null:
+		bg = Panel.new()
+		bg.name = "MobilePlaque"
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.055, 0.105, 0.125, 0.92)
+		style.border_color = Color("#cfa96a")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(14)
+		style.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
+		style.shadow_size = 5
+		bg.add_theme_stylebox_override("panel", style)
+		button.add_child(bg)
+
+		# 内框细金线修饰
+		var inner := Panel.new()
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.position = Vector2(4.0, 4.0)
+		inner.size = Vector2(180.0, 46.0)
+		var inner_style := StyleBoxFlat.new()
+		inner_style.bg_color = Color(0, 0, 0, 0)
+		inner_style.border_color = Color(0.84, 0.70, 0.45, 0.28)
+		inner_style.set_border_width_all(1)
+		inner_style.set_corner_radius_all(10)
+		inner.add_theme_stylebox_override("panel", inner_style)
+		bg.add_child(inner)
+
+		# 左侧图标槽与专属武侠矢量图标
+		var icon_bg := Panel.new()
+		icon_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_bg.position = Vector2(9.0, 8.0)
+		icon_bg.size = Vector2(38.0, 38.0)
+		var ibg_style := StyleBoxFlat.new()
+		ibg_style.bg_color = Color(0.10, 0.17, 0.19, 0.86)
+		ibg_style.border_color = Color(0.82, 0.68, 0.44, 0.65)
+		ibg_style.set_border_width_all(1)
+		ibg_style.set_corner_radius_all(19)
+		icon_bg.add_theme_stylebox_override("panel", ibg_style)
+		bg.add_child(icon_bg)
+
+		var icon := MOBILE_ICONS.make_icon_control(icon_kind, Vector2(30.0, 30.0))
+		icon.name = "LeftIcon"
+		icon.position = Vector2(4.0, 4.0)
+		icon_bg.add_child(icon)
+
+		# 图标与文字之间的古铜金细分隔线
+		var div := ColorRect.new()
+		div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		div.position = Vector2(54.0, 12.0)
+		div.size = Vector2(1.5, 30.0)
+		div.color = Color(0.82, 0.68, 0.44, 0.35)
+		bg.add_child(div)
+
+		var lbl := Label.new()
+		lbl.name = "Caption"
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.position = Vector2(62.0, 0.0)
+		lbl.size = Vector2(118.0, 54.0)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 22)
+		lbl.add_theme_color_override("font_color", Color("#f6e7c4"))
+		bg.add_child(lbl)
+
+		# 按下反馈高亮
+		button.button_down.connect(func() -> void:
+			style.bg_color = Color(0.20, 0.16, 0.095, 0.96)
+			style.border_color = Color("#fae09f")
+		)
+		button.button_up.connect(func() -> void:
+			style.bg_color = Color(0.055, 0.105, 0.125, 0.92)
+			style.border_color = Color("#cfa96a")
+		)
+	var cap := bg.get_node_or_null("Caption") as Label
+	if cap != null:
+		cap.text = title
 
 func _style_hud_button(button: TextureButton, row: int) -> void:
 	var regions: Array[Rect2] = []
@@ -86,17 +184,6 @@ func _wire_quest(quest_panel: Control) -> void:
 	if not is_instance_valid(quest_panel) or not quest_panel.is_inside_tree():
 		return
 	var track := quest_panel.get_node("%TrackBtn") as TextureButton
-	var old_tip := quest_panel.get("_reward_detail_tip") as Control
-	if is_instance_valid(old_tip):
-		var tip := REWARD_DETAIL_TIP.new()
-		var tip_parent := old_tip.get_parent()
-		tip.position = old_tip.position
-		tip.size = old_tip.size
-		tip_parent.remove_child(old_tip)
-		old_tip.queue_free()
-		tip.name = "RewardItemDetailTip"
-		tip_parent.add_child(tip)
-		quest_panel.set("_reward_detail_tip", tip)
 	var main_button := TextureButton.new()
 	main_button.name = "ViewMainTarget"
 	main_button.position = track.position

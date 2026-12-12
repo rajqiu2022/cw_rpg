@@ -2,10 +2,53 @@
 [ext_resource type="Script" path="res://scripts/domain/walkable_map_layout.gd" id="1"]
 [resource]
 script=ExtResource("1")
-design_size=Vector2i(1536,1024)
-fill_viewport=true
-walkable_regions=Array[PackedVector2Array]([PackedVector2Array(0.31,0.98,0.69,0.98,0.83,0.76,0.82,0.27,0.68,0.16,0.32,0.16,0.18,0.27,0.17,0.76)])
-blockers=Array[Dictionary]([{"id":"left_testimony_alcove","pos":Vector2(0.20,0.55),"size":Vector2(0.17,0.28)},{"id":"right_command_bell","pos":Vector2(0.81,0.51),"size":Vector2(0.18,0.34)},{"id":"rear_archive_dais","pos":Vector2(0.50,0.16),"size":Vector2(0.28,0.10)}])
-portals=Array[Dictionary]([{"id":"return_to_main_hall","pos":Vector2(0.50,0.93),"size":Vector2(0.16,0.10),"label":"返回山庄正厅","target_scene":"ch8_s6_mingwu_main_hall","target_pos":Vector2(0.50,0.33)}])
-walkable_probes=Array[Dictionary]([{"id":"spawn","pos":Vector2(0.50,0.86)},{"id":"confrontation_floor","pos":Vector2(0.50,0.54)},{"id":"testimony_approach","pos":Vector2(0.33,0.52)},{"id":"bell_approach","pos":Vector2(0.67,0.50)},{"id":"final_archive_approach","pos":Vector2(0.50,0.27)}])
-blocked_probes=Array[Dictionary]([{"id":"testimony_desk_blocked","pos":Vector2(0.20,0.55)},{"id":"command_bell_blocked","pos":Vector2(0.81,0.51)},{"id":"archive_dais_blocked","pos":Vector2(0.50,0.16)}])
+design_size = Vector2i(1536, 1024)
+display_at_native_size = true
+fill_viewport = false
+walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.318,0.484, 0.682,0.484, 0.682,0.555, 0.72,0.62, 0.72,0.66, 0.772,0.78, 0.772,0.825, 0.625,0.825, 0.625,0.874, 0.569,0.874, 0.569,0.944, 0.431,0.944, 0.431,0.874, 0.375,0.874, 0.375,0.825, 0.228,0.825, 0.228,0.78, 0.28,0.66, 0.28,0.62, 0.318,0.555)])
+portals=Array[Dictionary]([{"id":"return_to_main_hall","source_spawn_pos":Vector2(0.5,0.745),"pos":Vector2(0.5, 0.887),"size":Vector2(0.16,0.10),"label":"返回山庄正厅","target_scene":"ch8_s6_mingwu_main_hall","target_pos":Vector2(0.5, 0.436)}])
+walkable_probes = [
+	{"id":"spawn","pos":Vector2(0.5,0.745)},
+	{"id":"center_aisle","pos":Vector2(0.5,0.70)},
+	{"id":"confrontation_floor","pos":Vector2(0.5,0.62)},
+	{"id":"testimony_approach","pos":Vector2(0.41,0.66)},
+	{"id":"bell_approach","pos":Vector2(0.57,0.66)},
+	{"id":"final_archive_approach","pos":Vector2(0.5,0.53)},
+	{"id":"south_door","pos":Vector2(0.5,0.887)}
+]
+blocked_probes = [
+	{"id":"archive_screen","pos":Vector2(0.372,0.508)},
+	{"id":"left_testimony_alcove","pos":Vector2(0.365,0.587)},
+	{"id":"right_command_bell","pos":Vector2(0.623,0.523)},
+	{"id":"west_fire","pos":Vector2(0.30,0.697)},
+	{"id":"east_fire","pos":Vector2(0.70,0.697)},
+	{"id":"south_left_wall","pos":Vector2(0.28,0.86)},
+	{"id":"south_right_wall","pos":Vector2(0.72,0.86)},
+	{"id":"north_wall","pos":Vector2(0.5,0.35)},
+	{"id":"outside_west","pos":Vector2(0.08,0.59)},
+	{"id":"outside_east","pos":Vector2(0.92,0.59)}
+]
+visual_objects = [
+	{"id":"southern_threshold","texture":"res://art/modules/scenes_rework_20261206/rear_sanctum_sill.tres","render_layer":"foreground",
+	"pos":Vector2(0.5,0.9736328125),"render_size_px":Vector2(536,54),"blocking":false},
+	{"id":"archive_screen","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/folding_screen_v1.png",
+	"pos":Vector2(0.372,0.438),"render_size_px":Vector2(252,168),"modulate":Color(0.36,0.44,0.45,1),
+	"visual_material":"res://art/modules/scenes_rework_20261206/rear_sanctum_light.tres",
+	"sort_by_feet":true,"depth_sort_foot_y":0.508,"collision_offset":Vector2(0,0.070),"collision_size":Vector2(0.103,0.032),"ground_shadow_size_px":Vector2(218,52)},
+	{"id":"left_testimony_alcove_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/writing_desk_v1.png",
+	"pos":Vector2(0.365,0.546),"render_size_px":Vector2(240,160),"modulate":Color(0.54,0.63,0.64,1),
+	"visual_material":"res://art/modules/scenes_rework_20261206/rear_sanctum_light.tres",
+	"sort_by_feet":true,"depth_sort_foot_y":0.587,"collision_offset":Vector2(0,0.041),"collision_size":Vector2(0.112,0.042),"ground_shadow_size_px":Vector2(246,74)},
+	{"id":"right_command_bell_prop","texture":"res://art/modules/ancient_temple_assembled_20261016/ancient_bell_v1.png",
+	"pos":Vector2(0.623,0.412),"render_size_px":Vector2(286,286),"modulate":Color(0.67,0.78,0.8,1),
+	"visual_material":"res://art/modules/scenes_rework_20261206/rear_sanctum_light.tres",
+	"sort_by_feet":true,"depth_sort_foot_y":0.523,"collision_offset":Vector2(0,0.111),"collision_size":Vector2(0.149,0.046),"ground_shadow_size_px":Vector2(348,92)},
+	{"id":"west_fire","texture":"res://art/modules/interiors_modular_20261203/props/prop_iron_brazier_lit_v1.png",
+	"pos":Vector2(0.3,0.668),"render_size_px":Vector2(74,83),"modulate":Color(0.86,0.8,0.74,1),
+	"visual_material":"res://art/modules/scenes_rework_20261206/rear_sanctum_light.tres",
+	"sort_by_feet":true,"depth_sort_foot_y":0.697,"collision_offset":Vector2(0,0.029),"collision_size":Vector2(0.039,0.032),"ground_shadow_size_px":Vector2(107,38)},
+	{"id":"east_fire","texture":"res://art/modules/interiors_modular_20261203/props/prop_iron_brazier_lit_v1.png",
+	"pos":Vector2(0.7,0.668),"render_size_px":Vector2(74,83),"modulate":Color(0.86,0.8,0.74,1),
+	"visual_material":"res://art/modules/scenes_rework_20261206/rear_sanctum_light.tres",
+	"sort_by_feet":true,"depth_sort_foot_y":0.697,"collision_offset":Vector2(0,0.029),"collision_size":Vector2(0.039,0.032),"ground_shadow_size_px":Vector2(107,38)}
+]

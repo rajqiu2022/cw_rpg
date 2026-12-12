@@ -1,9 +1,11 @@
 extends "res://scripts/drafts/miao_building_variety_20261029h/town_controller.gd"
+const CLICK_MOTION := preload("res://scripts/field/click_walk_motion.gd")
 const Terrain = preload("res://scripts/drafts/miao_terrain_20261029i/terrain.gd")
 var terrain: Node2D
 var return_level := 0
 
 func _ready() -> void:
+	set_meta(CLICK_MOTION.ACTOR_META, true)
 	super._ready()
 	terrain=get_node_or_null("Terrain")
 	if terrain==null:terrain=Terrain.new();terrain.name="Terrain";add_child(terrain)
@@ -15,7 +17,10 @@ func _physics_process(delta: float) -> void:
 	var before: Vector2=actor.global_position
 	if controls_enabled and not show_details:
 		direction=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
-		var velocity: Vector2=direction.normalized()*(600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0)
+		if direction == Vector2.ZERO: direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var requested := CLICK_MOTION.requested_velocity(actor, direction.normalized(), (600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0), delta)
+		direction = requested.normalized()
+		var velocity: Vector2=requested
 		actor.velocity=velocity if in_hall else terrain.before_move(velocity)
 		actor.move_and_slide()
 	else:actor.velocity=Vector2.ZERO

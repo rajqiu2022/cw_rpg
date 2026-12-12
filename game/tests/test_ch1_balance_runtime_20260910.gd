@@ -118,9 +118,10 @@ func sample_enemy_ids(sample: Dictionary) -> Array[StringName]:
 	if sample.has("group_dialog"):
 		var script: DialogScript = load("res://data/dialogs/%s.tres" % sample.group_dialog)
 		for node: DialogNode in script.nodes:
-			if node.on_end.begins_with("battle_group:"):
+			var action := node.on_end.split(":")
+			if action.size() >= 2 and action[0] in ["battle_group", "battle_group_then"]:
 				var ids: Array[StringName] = []
-				for id in node.on_end.trim_prefix("battle_group:").split(","): ids.append(StringName(id))
+				for id in action[1].split(","): ids.append(StringName(id))
 				return router._adapt_authored_group_to_party(ids)
 		check(false, "main group obtained from authored encounter dialogue")
 	if sample.get("solo",false): return [StringName(sample.enemy)]

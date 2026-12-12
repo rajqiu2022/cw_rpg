@@ -5,16 +5,16 @@ const HOME := "res://build/luoyang_quality_20261101b_runtime01/"
 const SELF := HOME + "scene_art_quality_runtime.gd"
 const MANIFEST := HOME + "source_pins_READY.json"
 const FIELD := "res://build/luoyang_regions_20261027d_source01/region_field.gd"
-const FIELD_SHA := "b6a8ce785d74d22a46fa680afcf0c365e15a0e83a887ccd8a40fffab875118cd"
+const FIELD_SHA := "4e62e12cde657ba6caee274460a8a979727ccbe00c532b9e681a8d5cd40d8ccd"
 const REGION_MANIFEST := "res://build/luoyang_regions_20261027d_source01/region_runtime_manifest_BUILD.json"
-const REGION_MANIFEST_SHA := "a3a8de318f0bc5a3fd130cb5248e5110785ea15fca127e883165ccad69a02c79"
+const REGION_MANIFEST_SHA := "bf1d8498037c114791addfce61e8bdd36f7fc35834592a7983ec0d437b110505"
 const GROUND := "res://build/luoyang_quality_20261101b_ground01/ground_visual.gd"
 const SEATED := "res://build/luoyang_quality_20261101b_seated01/live_seated_view.gd"
 const DECOR := "res://build/luoyang_quality_20261101b_decor01/live_decor_view.gd"
 const IDS := ["luoyang_estate_region_27d", "luoyang_civic_market_region_27d", "luoyang_temple_region_27d", "yihongyuan27n_interior"]
 const BIN_SHAS := {
 	"luoyang_estate_region_27d": "42f767179381ee82256c05ad1e248e3447b1cfd77a89c71d5df33aa2bc659cca",
-	"luoyang_civic_market_region_27d": "87490133576f5e664ac3e3f51e07c5c149131f3326710491d2597caf2db1d5c0",
+	"luoyang_civic_market_region_27d": "80f111b4892d5955c2a85158b450d1e71f07654b051824d0c5fc0ddfc24b833f",
 	"luoyang_temple_region_27d": "0e5dce86183a20ead453aa3e5c08907b556540123cb4c25ca2f6d88152c1fb90",
 	"yihongyuan27n_interior": "396aec45e0286687122e9dade5a94f15dd2fd026a5959a6cdbb898ec1fdf02fc",
 }

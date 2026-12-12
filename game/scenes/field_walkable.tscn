@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/field/field_walkable_controller.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://scripts/field/field_sprite_footprints.gd" id="footprints"]
+[ext_resource type="Script" path="res://scripts/field/linxi_opening_presentation.gd" id="linxi_opening"]
 
 [node name="FieldWalkable" type="Control"]
 mouse_filter = 2
@@ -12,6 +13,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ctrl")
+
+[node name="LinxiOpeningPresentation" type="Node" parent="."]
+script = ExtResource("linxi_opening")
 
 [node name="Background" type="TextureRect" parent="."]
 mouse_filter = 2

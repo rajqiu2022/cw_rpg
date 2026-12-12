@@ -1,6 +1,7 @@
 extends "res://build/luoyang_regions_20261027d_source01/base_field_business_snapshot01.gd"
 ## Reuses existing HUD, Player, real DialogPlayer/QuestManager and Shop actions.
 ## It does NOT call the old _setup_scene with an invented legacy Scene identity.
+const FIELD_POINTER_PLAY := preload("res://scripts/field/field_pointer_play.gd")
 const RegionCompiler = preload("res://build/luoyang_regions_20261027d_source01/region_compiler.gd")
 const HallBoundary = preload("res://build/luoyang_hall_boundary_20261029p_system01/hall_boundary.gd")
 const GardenVisual = preload("res://build/luoyang_garden_city_minimap_20261030b_system01/garden_visual.gd")
@@ -12,6 +13,7 @@ const RegionChildren = preload("res://build/luoyang_city_rectification_20261027d
 const RegionActorVisuals = preload("res://build/luoyang_regions_20261027d_source01/region_actor_visuals.gd")
 const YihongLayers = preload("res://build/luoyang_yihongyuan_20261029n_system01/native_layers.gd")
 const YihongDaily = preload("res://build/luoyang_yihongyuan_20261029n_system01/ambient_conversation.gd")
+const LuoyangDetails := preload("res://scripts/city/luoyang_field_details.gd")
 const YIHONG_ROOM_RUNTIME := "res://build/interior_identity_20261107_runtime01/room_runtime.gd"
 const YIHONG_FLOOR_RUNTIME := "res://build/yihongyuan_floors_20261107_runtime01/upper_room.gd"
 const YIHONG_NATIVE_SCENE := "res://build/interior_identity_20261107_runtime01/native_actor.tscn"
@@ -69,6 +71,9 @@ func _ready() -> void:
 	system_btn.pressed.connect(_open_system_menu)
 	_init_m5_panels(); _init_sparring_confirmation(); _init_field_ui_styles()
 	_init_formal_hud(); _apply_formal_hud_mode(); _disable_gameplay_button_focus(self)
+	var pointer_play := FIELD_POINTER_PLAY.new()
+	pointer_play.name = "FieldPointerPlay"
+	add_child(pointer_play)
 	_field_loading_ui_profile = _field_loading_profile_span(started, _field_loading_profile_clock())
 	var payload: Dictionary = SceneRouter.get_field_payload()
 	_current_scene = _load_scene(StringName(payload.get("scene_id", "")))
@@ -117,6 +122,8 @@ func _setup_scene(scene: SceneScript, _spawn: Variant = null, _progressive: bool
 		var body := StaticBody2D.new(); body.collision_layer = 1; body.collision_mask = 0
 		var shape := CollisionPolygon2D.new(); shape.polygon = polygon
 		body.add_child(shape); _collision_layer.add_child(body)
+	if _region.id == LuoyangDetails.MARKET_REGION:
+		LuoyangDetails.add_apothecary_body(_collision_layer)
 	_spawn_map_bounds()
 	if not _draw_region_surfaces(): _region_fail("REGION_SURFACE_SOURCE"); return
 	if not _draw_room_enclosure(): _region_fail("REGION_ROOM_ENCLOSURE"); return
@@ -127,6 +134,8 @@ func _setup_scene(scene: SceneScript, _spawn: Variant = null, _progressive: bool
 	if not _region_owner.finalize(self, scene, _region): _region_fail("REGION_FINAL"); return
 	_spawn_player(_region_entry / _world_size)
 	if not is_instance_valid(_player): _region_fail("REGION_PLAYER"); return
+	if _region.id == LuoyangDetails.MARKET_REGION and LuoyangDetails.APOTHECARY_BACK.grow(17.0).has_point(_player.position):
+		_player.position = Vector2(1000.0, 3706.0)
 	_player.set_visual_scale_multiplier(1.12)
 	_player.set_movement_constraint(_region_motion_constraint)
 	_setup_world_camera()
@@ -325,14 +334,21 @@ func _spawn_region_doors() -> void:
 			# source_spawn_pos. Bind the real NEW owner/feet, not the old local-field
 			# clearance helper. It does not acquire or impersonate an old owner.
 			if not zone.has_method("configure_feet"): _region_fail("REGION_PORTAL_FEET_API"); return
-			zone.call("configure_feet", Rect2(data.pos - data.size * .5, data.size), _region_source_foot_uv, _region_door_clearance)
+			var approach := LuoyangDetails.portal_approach(row)
+			zone.call("configure_feet", Rect2(approach.position / _world_size, approach.size / _world_size), _region_source_foot_uv, _region_door_clearance)
+			var interaction_area := zone.get_node("CollisionShape2D") as CollisionShape2D
+			if interaction_area != null and interaction_area.shape is RectangleShape2D:
+				interaction_area.position = approach.get_center() - row.foot
+				var shape := RectangleShape2D.new()
+				shape.size = approach.size
+				interaction_area.shape = shape
 			_region_portals[zone.get_instance_id()] = row
 
 func _region_source_foot_uv() -> Vector2:
 	return _player.position / _world_size if is_instance_valid(_player) else Vector2(INF, INF)
 
 func _region_door_clearance(uv: Vector2) -> bool:
-	return _region_owner != null and uv.is_finite() and _region_owner.safe_foot(self, _current_scene, uv * _world_size)
+	return _region_owner != null and uv.is_finite() and _region_owner.safe_foot(self, _current_scene, uv * _world_size) and is_click_walk_point_safe(uv * _world_size)
 
 func _spawn_region_interactions() -> bool:
 	var changes: Dictionary = _region_initial_phase.get("interactions", {})
@@ -345,7 +361,7 @@ func _spawn_region_interactions() -> bool:
 		if change.get("active", row.get("default_active", true)) != true: continue
 		var data: Dictionary = row.get("data", row).duplicate(true)
 		data.merge(change, true); data.erase("active")
-		data.pos = row.foot / _world_size
+		data.pos = LuoyangDetails.interaction_foot(row) / _world_size
 		# Preserve source action/flags/activation, but never reinterpret old UV size
 		# against the new region dimensions.
 		data.size = row.get("size_px", Vector2(76, 40)) / _world_size
@@ -366,6 +382,19 @@ func _install_region_trigger(source: Dictionary, data: Dictionary) -> bool:
 	if _trigger_areas.size() != before + 1: return false
 	var area: Area2D = _trigger_areas.back()
 	area.set_meta("region27d_logical_id", source.logical_id)
+	if source.key == LuoyangDetails.NOTE_TRIGGER:
+		# Include the actual scroll at the north edge of the approach in the
+		# click hitbox, and keep the same origin for the interaction owner.
+		var note_shape := area.get_child(0) as CollisionShape2D
+		var note_hitbox := RectangleShape2D.new()
+		note_hitbox.size = Vector2(88, 104)
+		note_shape.shape = note_hitbox
+		note_shape.position.y = -24.0
+		note_shape.disabled = false
+		if area.get_child_count() > 1 and area.get_child(1) is CollisionPolygon2D:
+			area.get_child(1).disabled = true
+		_bind_note_visual(area)
+		return true
 	if data.has("city_v3_interaction_polygon_px"):
 		var polygon: Variant = data.city_v3_interaction_polygon_px
 		if not polygon is PackedVector2Array or polygon.size() < 3: return false
@@ -377,6 +406,48 @@ func _install_region_trigger(source: Dictionary, data: Dictionary) -> bool:
 		for point: Vector2 in polygon: local.append(point - source.foot)
 		shape.polygon = local; area.add_child(shape)
 	return true
+
+func _note_is_within_reach(area: Area2D, origin: Vector2) -> bool:
+	var collider := area.get_child(0) as CollisionShape2D
+	var shape := collider.shape as RectangleShape2D
+	return Rect2(-shape.size * 0.5, shape.size).has_point(collider.to_local(origin))
+
+func _bind_note_visual(area: Area2D) -> void:
+	var sprite := _region_visuals.get(LuoyangDetails.NOTE_VISUAL) as Sprite2D
+	if not is_instance_valid(sprite):
+		return
+	if sprite.material == null:
+		_make_sprite_highlight(sprite)
+	area.set_meta("highlight_node", sprite)
+
+func pointer_resources(field: Node) -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if field != self or not is_instance_valid(_player) or _flag_truthy(String(LuoyangDetails.NOTE_FLAG)):
+		return targets
+	var scroll := _region_visuals.get(LuoyangDetails.NOTE_VISUAL) as Sprite2D
+	if not is_instance_valid(scroll) or not scroll.is_visible_in_tree():
+		return targets
+	for area: Area2D in _trigger_areas:
+		var data: Dictionary = area.get_meta("trigger_data", {})
+		if data.get("id") != LuoyangDetails.NOTE_TRIGGER or area.is_queued_for_deletion():
+			continue
+		var reach := func(origin: Vector2) -> bool:
+			return is_instance_valid(area) and _note_is_within_reach(area, origin)
+		targets.append({
+			"node": area,
+			"sprite": scroll,
+			"reach": reach,
+			"activate": func() -> void:
+				if is_instance_valid(area) and reach.call(_player.global_position):
+					_on_trigger_zone_entered(_player, data),
+		})
+		break
+	return targets
+
+func is_click_walk_point_safe(local: Vector2) -> bool:
+	if _region.id == LuoyangDetails.MARKET_REGION and LuoyangDetails.APOTHECARY_BACK.grow(17.0).has_point(local):
+		return false
+	return RegionCompiler.safe_body(_region, local, Vector2(17, 12))
 
 func _region_motion_constraint(next_origin: Vector2) -> bool:
 	if _region_owner == null or not _region_owner.matches(self, _current_scene) or not is_instance_valid(_player): return false
@@ -397,7 +468,10 @@ func _refresh_region_chunks(force: bool) -> void:
 	for row: Dictionary in _region.render:
 		var key: String = row.key
 		var texture_size: Vector2 = row.get("texture_size_px", Vector2.ZERO)
-		var top: Vector2 = row.position_px - texture_size * row.scale * (0.5 if row.get("centered", true) else 0.0)
+		var position_px: Vector2 = row.position_px
+		if key == LuoyangDetails.NOTE_VISUAL:
+			position_px += LuoyangDetails.NOTE_FOOT - row.foot_px
+		var top: Vector2 = position_px - texture_size * row.scale * (0.5 if row.get("centered", true) else 0.0)
 		var area := Rect2(top, texture_size * row.scale)
 		if area.intersects(visible):
 			if not _region_visuals.has(key):
@@ -405,14 +479,23 @@ func _refresh_region_chunks(force: bool) -> void:
 				if not _region_sources.has(path): _region_fail("UNDECLARED_TEXTURE:" + path); return
 				var sprite := Sprite2D.new(); sprite.texture = load(path) as Texture2D
 				if sprite.texture == null: _region_fail("TEXTURE:" + path); return
-				sprite.position = row.position_px; sprite.scale = row.scale; sprite.centered = bool(row.get("centered", true))
+				sprite.position = position_px; sprite.scale = row.scale; sprite.centered = bool(row.get("centered", true))
 				var original: Dictionary = row.get("source_row", {})
 				sprite.z_index = clampi(floori(row.foot_px.y / 8.0), 0, 4095) if original.get("sort_by_feet", true) else int(original.get("z_index", 0))
 				if original.get("modulate") is Color: sprite.modulate = original.modulate
 				_visual_layer.add_child(sprite); _region_visuals[key] = sprite
 				if not RegionChildren.install(self, _region_owner, row, sprite): _region_fail("SOURCE_DOOR_DEPTH_CHILD:" + key); return
 				if not YihongLayers.install(self, _region_owner, row, sprite): _region_fail("YIHONG_NATIVE_DEPTH:" + key); return
+				if row.id == LuoyangDetails.STAIR:
+					LuoyangDetails.fit_stair(sprite, row.foot_px)
+				if key == LuoyangDetails.NOTE_VISUAL:
+					for trigger: Area2D in _trigger_areas:
+						if trigger.get_meta("trigger_data", {}).get("id") == LuoyangDetails.NOTE_TRIGGER:
+							_bind_note_visual(trigger)
+							break
 				if _region_visual_state.has(key): sprite.visible = _region_visual_state[key]
+			if key == LuoyangDetails.NOTE_VISUAL:
+				_region_visuals[key].visible = not _flag_truthy(String(LuoyangDetails.NOTE_FLAG))
 		elif _region_visuals.has(key):
 			_region_visuals[key].queue_free(); _region_visuals.erase(key)
 	# Phase one only unloads visual props. NPCs and all bodies remain resident.
@@ -464,12 +547,13 @@ func _on_weather_changed(_weather_id: StringName, _strength: float) -> void:
 func _on_exit_triggered(target_scene: String, target_pos: Vector2, source_portal_spawn: Vector2) -> void:
 	if not is_instance_valid(_player): return
 	var foot: Vector2 = source_portal_spawn * _world_size
-	var matches: Array = _region.portals.filter(func(row: Dictionary) -> bool: return row.foot == foot and row.get("data", row).get("target_scene", "") == target_scene)
+	var matches: Array = _region.portals.filter(func(row: Dictionary) -> bool: return row.foot.is_equal_approx(foot) and row.get("data", row).get("target_scene", "") == target_scene)
 	if matches.size() != 1: _region_fail("UNIQUE_EXTERNAL_DOOR"); return
 	var door: Dictionary = matches[0]
 	if not RegionCompiler.safe_body(_region, _player.position, Vector2(17, 12)): return
 	_publish_region_navigation()
-	SceneRouter.call("go_from_region27d_portal", door.logical_id, String(door.id), target_scene, target_pos, door.legacy_source_uv)
+	if not SceneRouter.go_from_region27d_portal(door.logical_id, String(door.id), target_scene, target_pos, door.legacy_source_uv):
+		_show_toast("这处入口暂时无法通行。" if LocalizationManager.is_chinese_locale() else "This entrance is currently inaccessible.")
 
 func _refresh_scene_preserving_player() -> void:
 	# Dialog/Quest changes update declared dynamic rows, never static terrain.
@@ -546,7 +630,7 @@ func _apply_region_phase() -> void:
 			if change.get("active", source.get("default_active", true)) != true: continue
 			var data: Dictionary = source.get("data", source).duplicate(true)
 			data.merge(change, true); data.erase("active")
-			data.pos = source.foot / _world_size; data.size = source.get("size_px", Vector2(76, 40)) / _world_size; data.id = source.key
+			data.pos = LuoyangDetails.interaction_foot(source) / _world_size; data.size = source.get("size_px", Vector2(76, 40)) / _world_size; data.id = source.key
 			if not _install_region_trigger(source, data): _region_fail("DYNAMIC_INTERACTION_POLYGON"); return
 	for key: String in projected.get("dynamic_visual_state", {}):
 		if _region.render.filter(func(row: Dictionary) -> bool: return row.key == key).size() != 1: _region_fail("DYNAMIC_UNKNOWN_VISUAL"); return
@@ -667,7 +751,9 @@ func _on_player_interacted() -> void:
 	if not DialogPlayer.is_playing() and is_instance_valid(_player):
 		for area: Area2D in _trigger_areas:
 			var data: Dictionary = area.get_meta("trigger_data", {})
-			if data.get("action") == "dialog:ch4_case_clue" and area.overlaps_body(_player):
+			var at_note: bool = data.get("id") == LuoyangDetails.NOTE_TRIGGER and not _flag_truthy(String(LuoyangDetails.NOTE_FLAG)) and _note_is_within_reach(area, _player.global_position)
+			var at_case_board: bool = data.get("action") == "dialog:ch4_case_clue" and area.overlaps_body(_player)
+			if at_note or at_case_board:
 				_on_trigger_zone_entered(_player, data)
 				return
 	super._on_player_interacted()
@@ -678,7 +764,22 @@ func _on_trigger_zone_entered(body: Node2D, data: Dictionary) -> void:
 	if matches.size() != 1: _region_fail("REGION_INTERACTION_INSTANCE"); return
 	var result: Dictionary = _region_logic.call("interaction", matches[0], String(data.get("action", "")))
 	if result.get("ok") != true: _region_fail("REGION_INTERACTION_SOURCE"); return
-	if result.get("matched") != true: super._on_trigger_zone_entered(body, data)
+	if data.get("id") == LuoyangDetails.NOTE_TRIGGER:
+		_pick_up_armory_note(String(data.get("action", "")))
+	elif result.get("matched") != true:
+		super._on_trigger_zone_entered(body, data)
+
+func _pick_up_armory_note(action: String) -> void:
+	if DialogPlayer.is_playing() or _flag_truthy(String(LuoyangDetails.NOTE_FLAG)):
+		return
+	var item_id := &"xuantong_scale_weave_note"
+	if not Inventory.has_item(item_id) and not Inventory.add_item(item_id):
+		_show_toast("背包已满，腾出一格再拿札记。" if LocalizationManager.is_chinese_locale() else "Inventory full. Free a slot to take the note.")
+		return
+	var scroll := _region_visuals.get(LuoyangDetails.NOTE_VISUAL) as Sprite2D
+	if is_instance_valid(scroll):
+		scroll.hide()
+	_resolve_field_action(action)
 
 func _exit_tree() -> void:
 	if _region_logic != null: _region_logic.call("abort", "field_exit")

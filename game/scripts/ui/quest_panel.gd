@@ -7,7 +7,7 @@ const ART_DIR := "res://art/ui/quest/runtime_v1/"
 const ITEM_FALLBACK := preload("res://art/ui/inventory/icons/icon_scroll_sm.png")
 const TITLE_ART_PATH := "res://art/ui/title/title_quest_log_v1.png"
 const FORMAL_CHOICE_SCENE := preload("res://scenes/ui/formal_choice_menu.tscn")
-const ITEM_DETAIL_TIP := preload("res://scripts/ui/item_detail_tip.gd")
+const REWARD_DETAIL_TIP := preload("res://scripts/ui/quest_reward_detail_tip.gd")
 const REWARD_GOLD_ICON := "res://art/ui/quest/reward_gold_icon_v1.png"
 const REWARD_EXP_ICON := "res://art/ui/quest/reward_exp_icon_v1.png"
 const REWARD_FRAME_NORMAL := "res://art/ui/inventory/cells/cell_default.png"
@@ -40,7 +40,8 @@ var _selected_qid: StringName = &""
 var _status_btns: Dictionary = {}
 var _kind_btns: Dictionary = {}
 var _chapter_menu: FormalChoiceMenu
-var _reward_detail_tip
+var _reward_detail_tip: REWARD_DETAIL_TIP
+var _reward_tip_source: TextureButton
 
 
 func _ready() -> void:
@@ -66,8 +67,7 @@ func open() -> void:
 
 
 func close() -> void:
-	if _reward_detail_tip != null:
-		_reward_detail_tip.hide_tip()
+	_hide_reward_detail()
 	visible = false
 	emit_signal("closed")
 
@@ -76,7 +76,7 @@ func _setup_close_button() -> void:
 	close_btn.texture_normal = load("res://art/ui/inventory/buttons/btn_x_normal.png")
 	close_btn.texture_hover = load("res://art/ui/inventory/buttons/btn_x_hover.png")
 	close_btn.texture_pressed = load("res://art/ui/inventory/buttons/btn_x_pressed.png")
-	close_btn.tooltip_text = "关闭 (Esc)"
+	close_btn.tooltip_text = "关闭" if PlatformBridge.is_mobile_runtime() else "关闭 (Esc)"
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close_btn.pressed.connect(close)
 
@@ -139,6 +139,7 @@ func _setup_text() -> void:
 		$Panel.add_child(title_art)
 		title.visible = false
 	else:
+		title.text = "Quest Journal" if _is_en() else "任务卷宗"
 		UI_THEME.style_label(title, 31, UI_THEME.GOLD_LIGHT)
 	detail_text.add_theme_font_size_override("normal_font_size", 17)
 	detail_text.add_theme_color_override("default_color", Color(0.84, 0.91, 0.93, 1.0))
@@ -148,12 +149,11 @@ func _setup_text() -> void:
 
 
 func _setup_reward_detail_tip() -> void:
-	_reward_detail_tip = ITEM_DETAIL_TIP.new()
+	_reward_detail_tip = REWARD_DETAIL_TIP.new()
 	_reward_detail_tip.name = "RewardItemDetailTip"
-	_reward_detail_tip.position = Vector2(650, 370)
-	_reward_detail_tip.size = Vector2(390, 166)
-	_reward_detail_tip.z_index = 80
 	$Panel.add_child(_reward_detail_tip)
+	_reward_detail_tip.use_as_hover_tip()
+	_reward_detail_tip.resized.connect(_position_reward_detail)
 
 
 func _setup_button(button: Button, texture_prefix: String, caption: String, font_size: int) -> void:
@@ -265,6 +265,9 @@ func _update_tab_states() -> void:
 
 
 func _set_primary_tab_state(button: TextureButton, selected: bool) -> void:
+	if button.has_meta(&"_lacquer_tab_hover_hooked"):
+		preload("res://scripts/ui/lacquer_ui.gd").style_tab(button, selected, false)
+		return
 	var caption := button.get_node_or_null("Caption") as Label
 	if caption != null:
 		caption.add_theme_color_override("font_color", UI_THEME.JADE if selected else Color(0.84, 0.90, 0.93, 1.0))
@@ -273,6 +276,9 @@ func _set_primary_tab_state(button: TextureButton, selected: bool) -> void:
 
 
 func _set_tab_state(button: TextureButton, prefix: String, selected: bool) -> void:
+	if button.has_meta(&"_lacquer_tab_hover_hooked"):
+		preload("res://scripts/ui/lacquer_ui.gd").style_tab(button, selected, true)
+		return
 	button.texture_normal = _texture("%s_%s.png" % [prefix, "selected" if selected else "normal"])
 	button.texture_hover = _texture("%s_%s.png" % [prefix, "selected" if selected else "hover"])
 	button.texture_pressed = _texture("%s_pressed.png" % prefix)
@@ -329,7 +335,18 @@ func _make_quest_row(qid: StringName, quest: QuestDef, _status: int) -> TextureB
 	row.stretch_mode = TextureButton.STRETCH_SCALE
 	row.tooltip_text = quest.title
 	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_add_row_text(row, _trim(quest.title, 16), _map_text(quest))
+	_add_row_text(row, _trim(quest.title, 14 if quest.is_high_difficulty else 16), _map_text(quest))
+	if quest.is_high_difficulty:
+		var flag_icon := TextureRect.new()
+		flag_icon.name = "HighDiffFlag"
+		flag_icon.texture = load("res://art/ui/quest/icon_high_diff_pennant.png") as Texture2D
+		flag_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		flag_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		flag_icon.position = Vector2(236, 15)
+		flag_icon.size = Vector2(28, 36)
+		flag_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(flag_icon)
+		row.tooltip_text = "%s · 高难委托" % quest.title
 	row.pressed.connect(func(): _select_quest(qid))
 	return row
 
@@ -360,6 +377,22 @@ func _select_quest(qid: StringName) -> void:
 	_refresh()
 
 
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr(text: String) -> String:
+	if text.is_empty():
+		return ""
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text
+
+
 func _show_selected() -> void:
 	var quest: QuestDef = QuestManager.load_def(_selected_qid)
 	if quest == null:
@@ -367,58 +400,81 @@ func _show_selected() -> void:
 		return
 	var status := QuestManager.get_status(_selected_qid)
 	var chapter := _extract_chapter(quest.quest_id)
-	var chapter_name: String = CHAPTER_NAMES.get(chapter, "")
-	detail_text.text = "[font_size=24][color=#e7eef0]%s[/color][/font_size]\n[color=#9fd3d0]%s · %s · %s[/color]\n\n[color=#7fc4c1]任务描述[/color]\n%s" % [
-		quest.title, chapter_name, _kind_text(quest), _status_text(status), quest.get_description(status),
+	var chapter_name: String = _tr(CHAPTER_NAMES.get(chapter, ""))
+	var desc_heading := "Quest Description" if _is_en() else "任务描述"
+	var desc_body := _tr(quest.get_description(status))
+	var diff_badge := ""
+	if quest.is_high_difficulty:
+		var rec_text := (" · 建议 %d 级+" % quest.recommended_level) if quest.recommended_level > 0 else ""
+		diff_badge = "  [img=20x25]res://art/ui/quest/icon_high_diff_pennant.png[/img] [font_size=15][color=#f06b60][b]高难委托%s[/b][/color][/font_size]" % rec_text
+	detail_text.text = "[font_size=24][color=#e7eef0]%s[/color][/font_size]%s\n[color=#9fd3d0]%s · %s · %s[/color]\n\n[color=#7fc4c1]%s[/color]\n%s" % [
+		_tr(quest.title), diff_badge, chapter_name, _kind_text(quest), _status_text(status), desc_heading, desc_body,
 	]
 	var clue_records := QuestManager.get_progress_record_texts(_selected_qid)
 	if not quest.progress_records.is_empty():
-		detail_text.text += "\n\n[color=#7fc4c1]线索记录[/color]\n"
-		detail_text.text += "[color=#82949c]尚未记录新线索[/color]" if clue_records.is_empty() else "\n".join(clue_records.map(func(text: String): return "• %s" % text))
+		var clues_heading := "Clue Records" if _is_en() else "线索记录"
+		var no_clues := "No new clues recorded yet" if _is_en() else "尚未记录新线索"
+		detail_text.text += "\n\n[color=#7fc4c1]%s[/color]\n" % clues_heading
+		detail_text.text += "[color=#82949c]%s[/color]" % no_clues if clue_records.is_empty() else "\n".join(clue_records.map(func(text: String): return "• %s" % _tr(text)))
 	_populate_rewards(quest)
 	track_btn.disabled = status != QuestDef.Status.IN_PROGRESS or quest.kind != QuestDef.Kind.SIDE
-	_set_caption(track_btn, "取消追踪" if QuestManager.tracked_side_quest_id == _selected_qid else "追踪")
+	var untrack_lbl := "Untrack" if _is_en() else "取消追踪"
+	var track_lbl := "Track Quest" if _is_en() else "追踪"
+	_set_caption(track_btn, untrack_lbl if QuestManager.tracked_side_quest_id == _selected_qid else track_lbl)
 
 
 func _show_empty() -> void:
-	detail_text.text = "[font_size=24][color=#e7eef0]任务卷宗[/color][/font_size]\n\n当前分类下暂无任务。"
-	for child in reward_list.get_children():
-		child.queue_free()
+	if _is_en():
+		detail_text.text = "[font_size=24][color=#e7eef0]Quest Journal[/color][/font_size]\n\nNo quests in this category."
+	else:
+		detail_text.text = "[font_size=24][color=#e7eef0]任务卷宗[/color][/font_size]\n\n当前分类下暂无任务。"
+	_clear_reward_slots()
 	reward_text.text = ""
 	reward_text.visible = false
 	track_btn.disabled = true
-	_set_caption(track_btn, "追踪")
+	_set_caption(track_btn, "Track Quest" if _is_en() else "追踪")
 
 
 func _populate_rewards(quest: QuestDef) -> void:
-	if _reward_detail_tip != null:
-		_reward_detail_tip.hide_tip()
-	for child in reward_list.get_children():
-		child.queue_free()
+	_clear_reward_slots()
 	for entry in quest.reward_items:
 		var item_id: StringName = StringName(entry.get("item_id", entry.get("id", "")))
 		var count: int = int(entry.get("count", 1))
 		reward_list.add_child(_make_reward_slot(item_id, count))
 	if quest.reward_gold > 0:
-		reward_list.add_child(_make_value_reward_slot(REWARD_GOLD_ICON, "金钱 +%d" % quest.reward_gold, Color("e5c06b")))
+		var gold_lbl := ("Gold +%d" if _is_en() else "金钱 +%d") % quest.reward_gold
+		var gold_tip := "Silver taels used for purchasing items and services." if _is_en() else "银两可用于购买物品和支付服务费用。"
+		reward_list.add_child(_make_value_reward_slot(
+			REWARD_GOLD_ICON, gold_lbl, gold_tip, Color("e5c06b")
+		))
 	if quest.reward_exp > 0:
-		reward_list.add_child(_make_value_reward_slot(REWARD_EXP_ICON, "经验 +%d" % quest.reward_exp, Color("72d2c9")))
+		var exp_lbl := ("EXP +%d" if _is_en() else "经验 +%d") % quest.reward_exp
+		var exp_tip := ("EXP raises your level. Also grants %d Mastery Points for learning martial arts." % quest.reward_exp) if _is_en() else ("经验用于提升等级。同时获得 %d 点阅历，可用于研习武学。" % quest.reward_exp)
+		reward_list.add_child(_make_value_reward_slot(
+			REWARD_EXP_ICON, exp_lbl, exp_tip, Color("72d2c9")
+		))
 	reward_text.text = ""
 	reward_text.visible = false
 	if reward_list.get_child_count() == 0:
 		var none := Label.new()
-		none.text = "无道具奖励"
+		none.text = "No item rewards" if _is_en() else "无道具奖励"
 		none.add_theme_color_override("font_color", Color(0.62, 0.70, 0.72, 1.0))
 		reward_list.add_child(none)
 
 
+func _clear_reward_slots() -> void:
+	_hide_reward_detail()
+	for child in reward_list.get_children():
+		reward_list.remove_child(child)
+		child.queue_free()
+
+
 func _make_reward_slot(item_id: StringName, count: int) -> VBoxContainer:
 	var item := Inventory.load_item_by_id(item_id)
-	var name := item.display_name if item != null else String(item_id)
 	var entry := VBoxContainer.new()
 	entry.custom_minimum_size = Vector2(92, 92)
 	entry.alignment = BoxContainer.ALIGNMENT_CENTER
-	var button := _make_reward_base("点击查看%s详情" % name)
+	var button := _make_reward_base()
 	var icon := TextureRect.new()
 	icon.texture = _item_icon(item)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -428,12 +484,15 @@ func _make_reward_slot(item_id: StringName, count: int) -> VBoxContainer:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(icon)
 	_add_reward_count(button, "×%d" % count)
-	button.pressed.connect(_show_reward_item_detail.bind(item, count, button))
+	if item != null:
+		_bind_reward_detail(button, _show_reward_item_detail.bind(item, count, button))
+	else:
+		button.tooltip_text = "%s ×%d" % [String(item_id), count]
 	entry.add_child(button)
 	return entry
 
 
-func _make_reward_base(tooltip: String) -> TextureButton:
+func _make_reward_base() -> TextureButton:
 	var button := TextureButton.new()
 	button.custom_minimum_size = Vector2(82, 82)
 	button.size = Vector2(82, 82)
@@ -442,16 +501,16 @@ func _make_reward_base(tooltip: String) -> TextureButton:
 	button.texture_pressed = load(REWARD_FRAME_HOVER) as Texture2D
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
-	button.tooltip_text = tooltip
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return button
 
 
-func _make_value_reward_slot(icon_path: String, caption: String, color: Color) -> VBoxContainer:
+func _make_value_reward_slot(icon_path: String, caption: String, description: String, color: Color) -> VBoxContainer:
 	var entry := VBoxContainer.new()
 	entry.custom_minimum_size = Vector2(92, 92)
 	entry.alignment = BoxContainer.ALIGNMENT_CENTER
-	var base := _make_reward_base(caption)
+	var base := _make_reward_base()
+	_bind_reward_detail(base, _show_reward_summary.bind(caption, description, color, base))
 	var icon := TextureRect.new()
 	icon.texture = load(icon_path) as Texture2D if ResourceLoader.exists(icon_path) else ITEM_FALLBACK
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -474,25 +533,43 @@ func _make_value_reward_slot(icon_path: String, caption: String, color: Color) -
 	return entry
 
 
-func _show_reward_item_detail(item: Item, count: int, source_button: Control) -> void:
-	if item == null or source_button == null or _reward_detail_tip == null:
+func _bind_reward_detail(button: TextureButton, show_detail: Callable) -> void:
+	button.mouse_entered.connect(show_detail)
+	button.mouse_exited.connect(_hide_reward_detail.bind(button))
+	button.pressed.connect(show_detail)
+
+
+func _show_reward_item_detail(item: Item, count: int, source_button: TextureButton) -> void:
+	_reward_tip_source = source_button
+	_reward_detail_tip.show_item(item, count)
+	_position_reward_detail()
+
+
+func _show_reward_summary(caption: String, description: String, color: Color, source_button: TextureButton) -> void:
+	_reward_tip_source = source_button
+	_reward_detail_tip.show_summary(caption, description, color)
+	_position_reward_detail()
+
+
+func _hide_reward_detail(source_button: TextureButton = null) -> void:
+	if source_button != null and source_button != _reward_tip_source:
+		return
+	_reward_tip_source = null
+	_reward_detail_tip.hide_tip()
+
+
+func _position_reward_detail() -> void:
+	if not is_instance_valid(_reward_tip_source):
 		return
 	var panel := $Panel as Control
-	if panel == null:
-		return
-	# Control has no Node2D.to_local(). Convert both controls through the canvas
-	# transform so this remains correct under the centered panel and safe-area UI
-	# scaling used by desktop and WeChat layouts.
-	var panel_canvas := panel.get_global_transform_with_canvas()
-	var source_canvas := source_button.get_global_transform_with_canvas()
-	var anchor: Vector2 = panel_canvas.affine_inverse() * source_canvas.origin
-	if _reward_detail_tip != null:
-		var max_x: float = panel.size.x - _reward_detail_tip.size.x - 54.0
-		_reward_detail_tip.position = Vector2(
-			clampf(anchor.x + source_button.size.x + 14.0, 430.0, max_x),
-			clampf(anchor.y - 88.0, 315.0, 470.0)
-		)
-		_reward_detail_tip.show_item(item, count)
+	var source_canvas := _reward_tip_source.get_global_transform_with_canvas()
+	var anchor := panel.get_global_transform_with_canvas().affine_inverse() * source_canvas.origin
+	var inset := 24.0
+	var tip_size := _reward_detail_tip.size
+	_reward_detail_tip.position = Vector2(
+		clampf(anchor.x, inset, maxf(inset, panel.size.x - tip_size.x - inset)),
+		clampf(anchor.y - tip_size.y - 10.0, inset, maxf(inset, panel.size.y - tip_size.y - inset))
+	)
 
 
 func _add_reward_count(button: TextureButton, text: String) -> void:
@@ -540,8 +617,8 @@ func _extract_chapter(qid: StringName) -> String:
 
 
 func _map_text(quest: QuestDef) -> String:
-	var place: String = CHAPTER_NAMES.get(_extract_chapter(quest.quest_id), "江湖")
-	return ("主线" if quest.kind == QuestDef.Kind.MAIN else "支线") + " · " + place
+	var place: String = _tr(CHAPTER_NAMES.get(_extract_chapter(quest.quest_id), "江湖"))
+	return _kind_text(quest) + " · " + place
 
 
 func _trim(text: String, length: int) -> String:
@@ -549,10 +626,14 @@ func _trim(text: String, length: int) -> String:
 
 
 func _kind_text(quest: QuestDef) -> String:
+	if _is_en():
+		return "Main" if quest.kind == QuestDef.Kind.MAIN else "Side"
 	return "主线" if quest.kind == QuestDef.Kind.MAIN else "支线"
 
 
 func _status_text(status: int) -> String:
+	if _is_en():
+		return "In Progress" if status == QuestDef.Status.IN_PROGRESS else "Completed"
 	return "进行中" if status == QuestDef.Status.IN_PROGRESS else "已完成"
 
 

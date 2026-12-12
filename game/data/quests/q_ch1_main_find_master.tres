@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_quest"]
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = &"q_ch1_main_find_master"
+title = "找师父练功"
+kind = 0
+desc_in_progress = "去师徒院落找刑樊天，把昨天的剑法再练一遍。"
+desc_completed = "冷孤云在院里练过剑，师父让他去铁匠铺取佩剑。"
+tracker_hint = "师徒院落 · 与刑樊天交谈"
+completion_triggers = Array[String](["flag_set:master_farewell_done"])
+metadata/field_objective = {"scene":"linxi_tutorial", "npc_id":"xingfantian"}
+

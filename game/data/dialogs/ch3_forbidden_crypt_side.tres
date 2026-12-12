@@ -5,9 +5,9 @@
 
 [sub_resource type="Resource" id="start"]
 script = ExtResource("2")
-node_id = &"start"
+node_id = &"crypt_papers"
 speaker = "旁白"
-text = "偏室石门后没有天书，只有一方无名灵位与几片被刮去落款的旧纸。"
+text = "偏室石门后只有一方无名灵位。灵位前几片旧纸被刮去了落款。"
 accept_quest = &"q_ch3_side_04_forbidden_tomb"
 on_end = "next:clue"
 
@@ -30,5 +30,5 @@ on_end = "end"
 [resource]
 script = ExtResource("1")
 dialog_id = &"ch3_forbidden_crypt_side"
-entry_node_id = &"start"
+entry_node_id = &"crypt_papers"
 nodes = Array[Resource]([SubResource("start"), SubResource("clue"), SubResource("end")])

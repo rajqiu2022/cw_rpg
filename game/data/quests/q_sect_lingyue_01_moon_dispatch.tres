@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_lingyue_01_moon_dispatch"
+title = "凌月门派·月夜追密信"
+kind = 1
+is_high_difficulty = false
+recommended_level = 14
+desc_not_started = "凌月阁送往洛阳的加急密信中途失联，阁主命你沿驿道追截。"
+desc_in_progress = "截杀暗桩截信首领，夺回凌月暗码密信。"
+desc_completed = "密信已全数追回，证实有人伪造凌月印鉴向各派散布假讯。"
+tracker_hint = "凌月课业 · 暗桩追索"
+completion_triggers = Array[String](["flag_set:sect_lingyue_q1_done"])
+starts_in_chapter = 5
+completes_in_chapter = 6
+reward_gold = 150
+reward_exp = 230
+reward_items = Array[Dictionary]([])

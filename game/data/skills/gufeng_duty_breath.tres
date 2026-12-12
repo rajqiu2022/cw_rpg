@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"gufeng_duty_breath"
+display_name = "沉肩伏岳功"
+description = "随师门执事研习的行气口诀。装备后增强本门兵路，与卸甲斜劈合用另有加成。"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_inner_breath_v1.png"
+school = "gufeng"
+quality = 2
+kind = 2
+target = 4
+is_internal_art = true
+is_passive = true
+required_insight = 5
+equip_weapon_categories = Array[StringName]([&"blade"])
+equip_damage_scaling_bonus = 5
+equip_damage_scaling_growth = 1
+equipped_effect_description = "搭配卸甲斜劈，出刀时可穿透部分防御。"
+synergy_skill_ids = Array[StringName]([&"gufeng_duty_form"])
+synergy_defense_pierce_bonus = 8

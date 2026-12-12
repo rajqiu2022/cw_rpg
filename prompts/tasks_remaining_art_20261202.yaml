@@ -1,0 +1,92 @@
+# 《云影侠传》存量美术补齐规格单（2026-12-02）
+# 可直接交给 Codex / GPT Image 2 流水线（scripts/gen_assets.py + postprocess.py）按批生产与接入。
+# 统一画风锚点：
+#   - 战斗精灵：写实七头身武侠 2.5D 淡彩工笔水墨，自然低饱和色调，原生透明底 PNG，站立有效人高 >= 140px，受击与倒地必须独立出图（严禁同图复用）。
+#   - 建筑立面：写实半厚涂 2.5D 45° 俯视（对齐 bg_zhuwei_riverbank_20261116.png，无粗黑漫画线），门净高必须 >= 1.25× 成人角色高度（冷孤云 ~90px -> 门净高 >= 112px）。
+
+meta:
+  project: 云影侠传
+  created: "2026-12-02"
+  source_audits:
+    - docs/audits/story-squad-remaining-20261121.md
+    - docs/audits/building-scale-20261127.md
+  style_constraints:
+    no_spiders: true
+    transparent_png: true
+    distinct_hit_and_defeat: true
+    door_clearance_ratio_min: 1.25
+
+# ==============================================================================
+# 第一批（P0 最高优先）：6 处建筑与成人比例失调修复（先修同套白墙民居母版 + 2 处独立重排）
+# ==============================================================================
+building_scale_fixes:
+  - id: white_wall_residence_hd_rescaled
+    priority: P0
+    affected_scenes:
+      - ch1_s2_qingfeng        # 竹尾村·主街 Home0 & BackHouse4（含晨市）
+      - cangpu_water_post      # 沧浦城·东侧住屋 east_houses
+      - openworld_xiangzhou_city # 襄州城·民巷 home_back_a & 府署后排 office_rear_w
+      - openworld_qinghe_town  # 清河镇·北岸 north_mid_home
+      - openworld_jinling_city # 金陵城·北岸 north_home_mid & silk_back_w
+    issue: "白墙民居门扇仅约 50-55px（成人冷孤云 ~90px，门仅成人六成高）。"
+    spec: "重绘/重标定一套标准宋明青瓦白墙成人民居模块，门净高 >= 115px，保持原占地宽与水岸/巷道通路，重核台阶、遮挡与返程脚。"
+
+  - id: mingwu_inner_court_architecture
+    priority: P0
+    affected_scenes:
+      - ch7_s6_mingwu_inner_court # inner_archive & witness_teahouse
+    issue: "右侧档房连屋顶只比主角略高，左侧两层茶屋被压成小布景。"
+    spec: "独立重绘茗雾内院档房与二层茶屋，保持与同框大门楼协调体量，保住中轴路与证人接触点。"
+
+  - id: tea_ridge_stone_house
+    priority: P1
+    affected_scenes:
+      - east_tea_ridge # stone_house
+    issue: "茶岭村石屋门扇约 55-60px，明显矮于成人主角。"
+    spec: "重绘山村青石瓦顶民居，按成人民居净门 >= 112px 统一入口视觉。"
+
+# ==============================================================================
+# 第二批（P1 战斗体验）：18 名野外/缉捕/精英可战斗 NPC 补齐专属动作帧（出招/受击/落败）
+# ==============================================================================
+combat_npc_missing_actions:
+  bounty_targets_6:
+    missing: [attack_4f, hit_4f, defeat_1f]
+    targets:
+      - { name: "墨手温迟", weapon: "暗器/袖毒", palette: "玄墨灰布衫" }
+      - { name: "赤疤彭六", weapon: "重刀", palette: "赭红粗麻短打" }
+      - { name: "盗印客柳三", weapon: "短刃", palette: "深青夜行短袄" }
+      - { name: "水鬼阮无舟", weapon: "分水刺/短叉", palette: "湿濡深蓝水靠" }
+      - { name: "夜鹞梁九", weapon: "飞镖/弯刀", palette: "鸦黑紧身劲装" }
+      - { name: "断指裴安", weapon: "长剑", palette: "枯褐旧侠袍" }
+
+  field_regulars_3:
+    missing: [attack_4f, hit_4f, defeat_1f]
+    targets:
+      - { name: "黑风探子", weapon: "短刀", palette: "灰黑轻装" }
+      - { name: "水泽刺客", weapon: "短剑", palette: "暗苇绿水靠" }
+      - { name: "芦荡私枭", weapon: "朴刀", palette: "土褐麻衣" }
+
+  field_elites_6:
+    missing: [attack_4f, hit_4f, defeat_1f]
+    targets:
+      - { name: "机关廊精锐监守", weapon: "长枪/机括盾", palette: "深青铁甲" }
+      - { name: "芦荡私船首领", weapon: "大环刀", palette: "深褐披风劲装" }
+      - { name: "茗雾截盟统领", weapon: "长剑/毒针", palette: "雾青暗纹袍" }
+      - { name: "黑风游哨首领", weapon: "鬼头刀", palette: "黑褐皮甲" }
+      - { name: "古寺截路头目", weapon: "齐眉棍", palette: "灰褐布袍" }
+      - { name: "北林蒙面哨长", weapon: "双短刃", palette: "墨灰蒙面劲装" }
+
+  separate_hit_and_defeat_3:
+    missing: [defeat_prone_1f_distinct_from_hit]
+    targets:
+      - { name: "白水截证首领", note: "受击站立与伏地落败分离" }
+      - { name: "烈云封渡队正", note: "受击站立与伏地落败分离" }
+      - { name: "蒙面杀手首领 (masked_killer_leader)", note: "已有出招与受击，单补伏地落败" }
+
+# ==============================================================================
+# 第三批（P2 锦上添花）：11 份非主线直引的通用散兵动作替换
+# ==============================================================================
+generic_soldier_replacements_11:
+  - { group: "山寨与古峰烈云", names: ["山寨大王", "古峰山贼", "古峰精英守卫", "烈云盟守卫"] }
+  - { group: "茗雾外围守卫", names: ["茗雾暗卫", "茗雾外围守卫", "茗雾围困兵"] }
+  - { group: "兼容与终局备用定义", names: ["上古魔将", "苏雾笙·千年伪装者", "薛影·暗影", "薛影手下"] }

@@ -1,0 +1,30 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type canvas_item;
+
+uniform vec3 bounce;
+uniform float haze;
+uniform float falloff;
+varying vec4 tint;
+
+void vertex() {
+    tint = COLOR;
+}
+
+void fragment() {
+    // Average the downscaled cutout in premultiplied space to keep fine edges clean.
+    vec2 spacing = fwidth(UV) / 3.0;
+    vec4 sum = vec4(0.0);
+    for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+            vec4 tap = texture(TEXTURE, UV + vec2(float(x), float(y)) * spacing);
+            sum += vec4(tap.rgb * tap.a, tap.a);
+        }
+    }
+    vec3 wood = sum.rgb / max(sum.a, 0.001) * tint.rgb;
+    float moonlight = 1.0 - smoothstep(0.28, 0.94, UV.y);
+    vec3 lit = mix(wood, bounce, haze * moonlight);
+    lit *= mix(1.0, falloff, smoothstep(0.68, 0.98, UV.y));
+    COLOR = vec4(lit, sum.a / 9.0 * tint.a);
+}"

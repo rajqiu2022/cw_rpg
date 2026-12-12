@@ -8,6 +8,8 @@ extends Node
 signal pack_progress(pack_id: StringName, downloaded_bytes: int, total_bytes: int)
 signal pack_ready(pack_id: StringName)
 signal pack_failed(pack_id: StringName, message: String)
+signal dlc_mounted(dlc_id: String, manifest: Dictionary)
+signal patch_mounted(patch_id: String, path: String)
 
 const MANIFEST_PATH := "res://config/wechat_content_packs.json"
 const CACHE_FOLDER := "wechat_content_packs"
@@ -17,6 +19,8 @@ const UI_FONT_PATH := "res://art/fonts/LXGWWenKaiLite-Regular.ttf"
 
 var _manifest: Dictionary = {}
 var _mounted: Dictionary = {&"common": true}
+var _mounted_dlcs: Dictionary = {}
+var _mounted_patches: Array[Dictionary] = []
 var _callbacks: Dictionary = {}
 var _request: HTTPRequest = null
 var _active_pack: StringName = &""
@@ -35,6 +39,96 @@ func _ready() -> void:
 	if not _uses_remote_packs():
 		for pack_id in [&"chapter1_start", &"chapter1_late", &"chapter2", &"chapter3"]:
 			_mounted[pack_id] = true
+		mount_desktop_layers()
+
+
+func get_mounted_dlcs() -> Dictionary:
+	return _mounted_dlcs.duplicate(true)
+
+
+func get_mounted_patches() -> Array[Dictionary]:
+	return _mounted_patches.duplicate(true)
+
+
+func mount_desktop_layers() -> Dictionary:
+	## 桌面端分层资源挂载管线：base.pck -> dlc/*.pck -> patches/*.pck（后者支持 replace_files=true 覆盖主包）。
+	if OS.has_feature("web"):
+		return {"dlcs": 0, "patches": 0}
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	var user_dir := ProjectSettings.globalize_path("user://")
+	var dlc_dirs: Array[String] = [exe_dir.path_join("dlc"), user_dir.path_join("dlc")]
+	var patch_dirs: Array[String] = [exe_dir.path_join("patches"), user_dir.path_join("patches")]
+
+	var dlc_count := 0
+	for dir_path in dlc_dirs:
+		dlc_count += _scan_and_mount_dir(dir_path, "dlc")
+
+	var patch_count := 0
+	for dir_path in patch_dirs:
+		patch_count += _scan_and_mount_dir(dir_path, "patch")
+
+	if dlc_count > 0 or patch_count > 0:
+		var loc := get_node_or_null("/root/LocalizationManager")
+		if loc != null and loc.has_method("reload_tables"):
+			loc.call("reload_tables")
+		print("[ContentPackManager] Desktop layers mounted: dlcs=%d patches=%d" % [dlc_count, patch_count])
+	return {"dlcs": dlc_count, "patches": patch_count}
+
+
+func _scan_and_mount_dir(dir_path: String, kind: String) -> int:
+	if dir_path.is_empty() or not DirAccess.dir_exists_absolute(dir_path):
+		return 0
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return 0
+	var pcks: Array[String] = []
+	dir.list_dir_begin()
+	var fname := dir.get_next()
+	while not fname.is_empty():
+		if not dir.current_is_dir() and fname.to_lower().ends_with(".pck"):
+			pcks.append(fname)
+		fname = dir.get_next()
+	dir.list_dir_end()
+	pcks.sort()
+
+	var mounted_here := 0
+	for pck_name in pcks:
+		var full_path := dir_path.path_join(pck_name)
+		var pack_id := pck_name.get_basename()
+		var manifest_path := dir_path.path_join(pack_id + ".manifest.json")
+		var meta: Dictionary = {}
+		if FileAccess.file_exists(manifest_path):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+			if parsed is Dictionary:
+				meta = parsed
+			var expected_sha := String(meta.get("sha256", "")).strip_edges().to_lower()
+			if expected_sha.length() == 64:
+				var actual_sha := FileAccess.get_sha256(full_path).to_lower()
+				if actual_sha != expected_sha:
+					push_warning("[ContentPackManager] SHA-256 mismatch, skipping %s" % full_path)
+					continue
+			var expected_bytes := int(meta.get("bytes", 0))
+			if expected_bytes > 0 and _file_size(full_path) != expected_bytes:
+				push_warning("[ContentPackManager] Size mismatch, skipping %s" % full_path)
+				continue
+			if kind == "dlc":
+				var steam_dlc_id := int(meta.get("steam_dlc_app_id", 0))
+				if steam_dlc_id > 0 and not OS.is_debug_build():
+					var steam_node := get_node_or_null("/root/SteamAchievements")
+					if steam_node != null and steam_node.has_method("is_dlc_installed") and not bool(steam_node.call("is_dlc_installed", steam_dlc_id)):
+						continue
+		# replace_files = true：允许 DLC 与热更补丁按优先级覆盖基础包资源
+		if ProjectSettings.load_resource_pack(full_path, true):
+			mounted_here += 1
+			if kind == "dlc":
+				_mounted_dlcs[pack_id] = meta
+				dlc_mounted.emit(pack_id, meta)
+			else:
+				_mounted_patches.append({"id": pack_id, "path": full_path, "meta": meta})
+				patch_mounted.emit(pack_id, full_path)
+		else:
+			push_warning("[ContentPackManager] Failed to mount %s: %s" % [kind, full_path])
+	return mounted_here
 
 
 func _process(_delta: float) -> void:
@@ -147,9 +241,14 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
 		_fail_active("下载失败（网络%s / HTTP %s）。" % [result, response_code])
 		return
-	var expected_bytes := int(_pack_entry(_active_pack).get("bytes", 0))
+	var entry := _pack_entry(_active_pack)
+	var expected_bytes := int(entry.get("bytes", 0))
+	var expected_sha := String(entry.get("sha256", "")).strip_edges().to_lower()
 	if expected_bytes <= 0 or _file_size(_active_temp_path) != expected_bytes:
 		_fail_active("章节资源大小校验失败，请重试。")
+		return
+	if expected_sha.length() == 64 and FileAccess.get_sha256(_active_temp_path).to_lower() != expected_sha:
+		_fail_active("章节资源 SHA-256 校验失败，请重试。")
 		return
 	if FileAccess.file_exists(_active_final_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_active_final_path))

@@ -1,11 +1,5 @@
 extends RefCounted
 ## Presentation only: one native strike signal per action, no damage or RNG changes.
-const AUDIO := {
-	"slash": "res://art/audio/free/sfx_blade_light_wuxia_v2.wav",
-	"blade": "res://art/audio/free/sfx_blade_whoosh_wuxia_v2.wav",
-	"staff": "res://art/audio/free/sfx_staff_whoosh_wuxia_v2.wav",
-	"palm": "res://art/audio/free/sfx_palm_burst_wuxia_v2.wav",
-}
 const SINGLE := {"slash": "fast_slash", "blade": "fast_blade_chop", "staff": "fast_staff", "palm": "fast_palm", "hidden": "fast_hidden_single"}
 const GROUP := {"slash": "fast_sword_group", "blade": "fast_blade_group", "staff": "fast_staff_group", "palm": "fast_palm_group", "hidden": "fast_hidden_group"}
 const SWORD_THRUSTS := [&"linxi_basic_sword_one", &"huashan_yijian", &"qinghe_swallow_sword", &"shadow_swallow_piercing_sword", &"huashan_poyun", &"huashan_jianduan_qianshan"]
@@ -39,7 +33,7 @@ static func cast(actor: Control) -> void:
 	await actor.get_tree().create_timer(0.065).timeout
 	actor.combat_clip = ""
 	actor._manual_animation = false
-	actor._set_visual_state(actor.ready_frames, 0.16)
+	actor.show_ready_pose()
 
 static func kind(actor: Control) -> String:
 	if actor.action_pose in ["attack_fist", "attack_palm"]:
@@ -174,15 +168,36 @@ static func _blade_swing(actor: Control, contact: Vector2, play_default_sfx: boo
 	_show(actor, "fast_blade_group" if sweep else "fast_blade_chop", 1)
 	if play_default_sfx:
 		actor.sound_requested.emit(&"attack")
-	else:
-		_sfx(actor, "blade", -7.0 if heavy else -9.0)
 	actor.strike_reached.emit()
 	# Let this pose render before the battle controller starts hit feedback.
 	await actor.get_tree().process_frame
 
+static func _legendary_entry(actor: Control, start: Vector2, contact: Vector2, clip: String, order: Array, leap: bool) -> void:
+	# A gathering step, then a single committed movement. The flip and the
+	# grounded rush deliberately share the same landing mark and strike event.
+	var direction: float = actor._attack_direction
+	var low := start + Vector2(-direction * 29.0, 5.0)
+	var blade := kind(actor) == "blade"
+	_show(actor, clip, order[0])
+	var load_step := actor.create_tween()
+	load_step.tween_property(actor, "position", low, 0.115).set_trans(Tween.TRANS_SINE)
+	await load_step.finished
+	var rise := 115.0 if leap else (39.0 if blade else 17.0)
+	var launch := actor.create_tween()
+	launch.tween_method(func(t: float):
+		actor.position = low.lerp(contact, t) - Vector2(0, sin(t * PI) * rise)
+		if leap:
+			_show(actor, "fast_leap", mini(3, int(t * 4.0)))
+		elif not blade and order.size() > 2 and t > 0.52:
+			_show(actor, clip, order[1])
+	, 0.0, 1.0, 0.39 if leap else 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await launch.finished
+	actor.position = contact
+	_show(actor, clip, order[0])
+	await actor.get_tree().create_timer(0.055).timeout
+
 static func approach(actor: Control, target: Control, is_skill: bool) -> void:
 	actor._capture_home()
-	actor._adopt_contact_depth(target)
 	actor._attack_direction = signf(target.get_global_rect().get_center().x - actor.get_global_rect().get_center().x)
 	if is_zero_approx(actor._attack_direction):
 		actor._attack_direction = 1.0
@@ -201,6 +216,15 @@ static func approach(actor: Control, target: Control, is_skill: bool) -> void:
 	var profile := _profile(actor, clip, clips[clip].frames.size())
 	if _is_group(actor):
 		contact = start.lerp(contact, 0.50 if style in ["slash", "blade", "staff"] else 0.34)
+	if actor.legendary_choreography:
+		await _legendary_entry(actor, start, contact, clip, profile.order, leap)
+		if _blade_sequence(actor, clips):
+			await _blade_swing(actor, contact, not is_skill, true)
+		else:
+			await strike(actor, not is_skill)
+		if motion in [Skill.MotionStyle.DASH_THROUGH, Skill.MotionStyle.SHADOW_FLURRY] and not leap:
+			await _pass_target(actor, target, motion == Skill.MotionStyle.SHADOW_FLURRY)
+		return
 	if _blade_sequence(actor, clips):
 		_show(actor, "ready_blade", 1)
 		await actor.get_tree().create_timer(0.055).timeout
@@ -231,8 +255,6 @@ static func approach(actor: Control, target: Control, is_skill: bool) -> void:
 		actor.combat_frame = 0
 		await actor.get_tree().create_timer(0.26 if _is_group(actor) else 0.18).timeout
 	start = actor.position
-	if not kaishan:
-		_sfx(actor, "staff" if leap else style, -10.0)
 	var travel := actor.create_tween()
 	var travel_seconds: float = 0.32 if leap else (0.27 if kaishan else profile.travel)
 	var arc := 64.0 if leap else (22.0 if profile.circular else 5.0)
@@ -254,7 +276,7 @@ static func approach(actor: Control, target: Control, is_skill: bool) -> void:
 static func _settle_guard(actor: Control) -> void:
 	actor.combat_clip = ""
 	actor._manual_animation = false
-	actor._set_visual_state(actor.ready_frames, 0.16)
+	actor.show_ready_pose()
 
 static func _pass_target(actor: Control, target: Control, flurry: bool) -> void:
 	if target == null:
@@ -282,6 +304,13 @@ static func stationary(actor: Control, play_default_sfx: bool) -> void:
 	var profile := _profile(actor, clip, clips[clip].frames.size())
 	actor._manual_animation = true
 	actor._reset_idle_motion()
+	if actor.legendary_choreography:
+		_show(actor, clip, profile.order[0])
+		var gather := actor.create_tween()
+		var behind := Vector2(-actor._attack_direction * 22.0, 5.0)
+		gather.tween_property(actor, "position", actor.position + behind, 0.135).set_trans(Tween.TRANS_SINE)
+		gather.tween_property(actor, "position", actor.position - behind * 0.65, 0.085).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await gather.finished
 	if _blade_sequence(actor, clips):
 		await _blade_swing(actor, actor.position, play_default_sfx, false)
 		actor.combat_clip = ""
@@ -290,6 +319,10 @@ static func stationary(actor: Control, play_default_sfx: bool) -> void:
 	_show(actor, clip, profile.order[0])
 	await actor.get_tree().create_timer(profile.windup).timeout
 	await strike(actor, play_default_sfx)
+	if actor.legendary_choreography:
+		var settle := actor.create_tween()
+		settle.tween_property(actor, "position", actor._home_position, 0.105).set_trans(Tween.TRANS_SINE)
+		await settle.finished
 	actor.combat_clip = ""
 	actor._manual_animation = false
 
@@ -300,7 +333,6 @@ static func strike(actor: Control, play_default_sfx: bool) -> void:
 		actor.combat_clip = "fast_blade_group" if _is_group(actor) else "fast_blade_chop"
 		actor.combat_frame = 1
 		actor.position.x += actor._attack_direction * (22.0 if _is_group(actor) else 12.0)
-		_sfx(actor, "blade", -7.0)
 		actor.strike_reached.emit()
 		# Carry the landed pose into the impact and hit reaction until recovery.
 		await actor.get_tree().create_timer(0.14).timeout
@@ -325,8 +357,6 @@ static func strike(actor: Control, play_default_sfx: bool) -> void:
 			release.tween_property(actor, "position", contact + lead, 0.030).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			if play_default_sfx:
 				actor.sound_requested.emit(&"attack")
-			elif style != "hidden":
-				_sfx(actor, style, -8.0)
 			actor.strike_reached.emit()
 			await release.finished
 			if rooted:
@@ -373,11 +403,5 @@ static func recover(actor: Control) -> void:
 	actor.modulate = Color.WHITE
 	actor.combat_clip = ""
 	actor._manual_animation = false
-	actor._restore_formation_depth()
 	actor._visual_direction = actor._idle_direction
-	actor._set_visual_state(actor.ready_frames, 0.16)
-
-static func _sfx(actor: Control, style: String, gain: float) -> void:
-	var bus := actor.get_node_or_null("/root/EventBus")
-	if bus != null:
-		bus.sfx_requested.emit(AUDIO.get(style, AUDIO.slash), gain)
+	actor.show_ready_pose()

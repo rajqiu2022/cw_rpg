@@ -448,6 +448,7 @@ func _show_empty() -> void:
 
 func _show_skill(skill: Skill) -> void:
 	var mastery := GameState.get_skill_mastery(skill.skill_id)
+	var shown_cap := _visible_mastery_cap(skill, mastery)
 	var is_mind := _runtime_is_mind(skill)
 	var total_scaling := _skill_attack_scaling(skill, mastery)
 	var atk := _player_effective_attack(skill)
@@ -472,17 +473,17 @@ func _show_skill(skill: Skill) -> void:
 		var insight_ok := GameState.get_effective_insight() >= required
 		var self_cap := GameState.get_skill_practice_limit(skill)
 		_practice_btn.disabled = mastery >= self_cap or not insight_ok or GameState.training_points_available < cost
-		_set_button_caption(_practice_btn, _practice_lock_text(skill) if mastery < skill.get_max_mastery() and mastery >= self_cap else ("研读完成" if mastery >= self_cap else "研读%s · %d 阅历" % ["心法" if is_mind else "招式", cost]))
+		_set_button_caption(_practice_btn, _practice_lock_text(skill) if mastery < shown_cap and mastery >= self_cap else ("研读完成" if mastery >= shown_cap else "研读%s · %d 阅历" % ["心法" if is_mind else "招式", cost]))
 	var quality_hex := QUALITY_COLORS[clampi(skill.quality, 0, QUALITY_COLORS.size() - 1)].to_html(false)
 	if is_mind:
 		detail.text = "[color=#%s]%s[/color]\n[color=#9fd3d0]心法 · 境界 %d/%d[/color]\n悟性要求：%d（当前 %d） · 下次研读：%s\n\n常驻功效\n%s\n\n主动运功\n%s\n\n心法说明\n%s" % [
 			quality_hex,
 			skill.display_name,
 			skill.get_display_level(mastery),
-			skill.max_level,
+			shown_cap + 1,
 			skill.get_required_insight(),
 			GameState.get_effective_insight(),
-			"已完成" if mastery >= skill.get_max_mastery() else (_practice_lock_text(skill) if mastery >= GameState.get_skill_practice_limit(skill) else "%d 阅历" % GameState.get_skill_practice_cost(skill.skill_id)),
+			"已完成" if mastery >= shown_cap else (_practice_lock_text(skill) if mastery >= GameState.get_skill_practice_limit(skill) else "%d 阅历" % GameState.get_skill_practice_cost(skill.skill_id)),
 			_passive_effect_text(skill, mastery),
 			_active_effect_text(skill, mastery),
 			skill.description,
@@ -494,10 +495,10 @@ func _show_skill(skill: Skill) -> void:
 		_kind_text(skill.kind),
 		_quick_text(skill),
 		skill.get_display_level(mastery),
-		skill.max_level,
+		shown_cap + 1,
 		skill.get_required_insight(),
 		GameState.get_effective_insight(),
-		"已完成" if mastery >= skill.get_max_mastery() else (_practice_lock_text(skill) if mastery >= GameState.get_skill_practice_limit(skill) else "%d 阅历" % GameState.get_skill_practice_cost(skill.skill_id)),
+		"已完成" if mastery >= shown_cap else (_practice_lock_text(skill) if mastery >= GameState.get_skill_practice_limit(skill) else "%d 阅历" % GameState.get_skill_practice_cost(skill.skill_id)),
 		combat_line,
 		_target_text(skill.target),
 		skill.mp_cost,
@@ -695,7 +696,7 @@ func _quick_text(skill: Skill) -> String:
 
 func _advice_text(skill: Skill) -> String:
 	if _is_defense_skill(skill):
-		return "适合在强敌蓄势或气血较低时使用，稳住战线。"
+		return "适合在气血较低、需要扛住下一击时使用。"
 	if skill.kind == Skill.Kind.ATTACK and skill.mp_cost > 0:
 		return "适合在内力充足时打出爆发，优先用于关键敌人。"
 	if skill.kind == Skill.Kind.ATTACK:
@@ -1129,10 +1130,14 @@ func _refresh_runtime_v2() -> void:
 	_runtime_count_label.text = "已习得  %d 门武学" % visible_skills.size()
 	for index in range(_runtime_primary_buttons.size()):
 		var primary_active := (_runtime_group == "move" and index == 0) or (_runtime_group == "mind" and index == 1)
-		_runtime_primary_buttons[index].add_theme_stylebox_override("normal", _runtime_stylebox(_runtime_texture("primary_tab_selected.png" if primary_active else "primary_tab_normal.png")))
-		_runtime_primary_buttons[index].add_theme_stylebox_override("hover", _runtime_stylebox(_runtime_texture("primary_tab_selected.png" if primary_active else "primary_tab_normal.png")))
+		var pb := _runtime_primary_buttons[index]
+		if pb.has_meta(&"_lacquer_tab_hover_hooked"):
+			preload("res://scripts/ui/lacquer_ui.gd").style_tab(pb, primary_active, false)
+		else:
+			pb.add_theme_stylebox_override("normal", _runtime_stylebox(_runtime_texture("primary_tab_selected.png" if primary_active else "primary_tab_normal.png")))
+			pb.add_theme_stylebox_override("hover", _runtime_stylebox(_runtime_texture("primary_tab_selected.png" if primary_active else "primary_tab_normal.png")))
 		_runtime_primary_text_images[index].modulate = Color(1.0, 1.0, 1.0, 1.0) if primary_active else Color(0.48, 0.58, 0.60, 1.0)
-		var mark := _runtime_primary_buttons[index].get_node_or_null("SelectedMark") as ColorRect
+		var mark := pb.get_node_or_null("SelectedMark") as ColorRect
 		if mark != null:
 			mark.visible = primary_active
 	for index in range(_runtime_category_buttons.size()):
@@ -1140,8 +1145,11 @@ func _refresh_runtime_v2() -> void:
 		_runtime_category_buttons[index].text = "通用" if _runtime_group == "mind" and index == 0 else ("全部" if _runtime_group == "move" and index == 0 else ["剑", "刀", "棍", "掌", "暗器"][index - 1] if index > 0 else "")
 		var category_active := active_route == _runtime_route
 		_runtime_category_buttons[index].disabled = false
-		_runtime_category_buttons[index].add_theme_color_override("font_color", UI_THEME.GOLD_LIGHT if category_active else UI_THEME.MUTED)
-		_runtime_category_buttons[index].add_theme_color_override("font_hover_color", UI_THEME.GOLD_LIGHT)
+		if _runtime_category_buttons[index].has_meta(&"_lacquer_tab_hover_hooked"):
+			preload("res://scripts/ui/lacquer_ui.gd").style_tab(_runtime_category_buttons[index], category_active, true)
+		else:
+			_runtime_category_buttons[index].add_theme_color_override("font_color", UI_THEME.GOLD_LIGHT if category_active else UI_THEME.MUTED)
+			_runtime_category_buttons[index].add_theme_color_override("font_hover_color", UI_THEME.GOLD_LIGHT)
 	if visible_skills.is_empty():
 		_runtime_detail.text = "当前分类下暂无已习得武学。"
 		_runtime_equip_btn.visible = false
@@ -1211,7 +1219,8 @@ func _runtime_show_selected() -> void:
 	var effect_line := ""
 	var quality := QUALITY_COLORS[clampi(skill.quality, 0, QUALITY_COLORS.size() - 1)]
 	var quality_hex := quality.to_html(false)
-	var next_mastery := mastery + 1 if mastery < skill.get_max_mastery() else -1
+	var shown_cap := _visible_mastery_cap(skill, mastery)
+	var next_mastery := mastery + 1 if mastery < shown_cap else -1
 	var preview_hex := quality.darkened(0.22).to_html(false) if next_mastery >= 0 else ""
 	var next_legend := "" if next_mastery < 0 else "  [color=#%s]→ 下一级 Lv.%d[/color]" % [preview_hex, skill.get_display_level(next_mastery)]
 	if is_mind:
@@ -1313,8 +1322,8 @@ func _runtime_show_selected() -> void:
 			_runtime_upgrade_btn.disabled = not meets_insight or GameState.training_points_available < trial_cost
 			return
 		_runtime_detail.text += "\n\n" + note
-	if mastery >= skill.get_max_mastery():
-		_runtime_cost_label.text = "已达%d重圆满" % skill.max_level
+	if mastery >= shown_cap:
+		_runtime_cost_label.text = "已达%d重圆满" % (shown_cap + 1)
 	elif mastery >= self_cap:
 		_runtime_cost_label.text = _practice_lock_text(skill)
 	elif not meets_insight:
@@ -1328,6 +1337,13 @@ func _attribute_progress(skill: Skill) -> String:
 	return "%s %d / %d" % [skill.breakthrough_attribute_label(), GameState.get_breakthrough_base_attribute(skill), skill.breakthrough_attribute_min]
 
 
+func _visible_mastery_cap(skill: Skill, mastery: int) -> int:
+	if skill.breakthrough_attribute != "none" or skill.breakthrough_quest != &"" or skill.breakthrough_internal_art != &"" or not skill.breakthrough_hint.is_empty():
+		return skill.get_max_mastery()
+	# Hidden story evolutions don't advertise a rank that cannot be practiced.
+	return maxi(mastery, GameState.get_skill_practice_limit(skill))
+
+
 func _practice_lock_text(skill: Skill) -> String:
 	if skill.breakthrough_attribute != "none":
 		return _attribute_progress(skill)
@@ -1335,7 +1351,7 @@ func _practice_lock_text(skill: Skill) -> String:
 		return "九重已成 · 循手记寻访"
 	if skill.breakthrough_internal_art != &"":
 		return "九重已成 · 参看行功手记"
-	return "九重已成 · 返回师门突破"
+	return "已达当前最高重"
 
 
 func _skill_origin_text(skill: Skill) -> String:

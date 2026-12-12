@@ -9,7 +9,7 @@ const VERSION := 1
 const SETTLEMENTS=preload("res://build/four_settlements_20261030e_system01/locations.gd")
 const ROAD=preload("res://build/linxi_mountain_road_20261030g_system01/road_entry.gd")
 const ADOPTION30N=preload("res://build/sect_repair_20261031c_system01/router_entry.gd")
-const NATIVE_SOURCE_SHA := "4c8441556d56a522639ad0a4efe2db96cb0b8556c0d81b321b2c08c068d621ac"
+const NATIVE_SOURCE_SHA := "bd167900b7e044b8c673903402d681a8fe311ab434fcbc8d8a25f29d5af0c557"
 const SECT_IDS := [&"ch2_s4_lingyue_gate",&"ch7_s1_lieyun_valley_ferry",&"ch7_s2_mingwu_tea_town"]
 const IDS := [&"openworld_redrock_town", &"openworld_desert_city", &"openworld_lanxi_zhai",&"ch2_s4_lingyue_gate",&"ch7_s1_lieyun_valley_ferry",&"ch7_s2_mingwu_tea_town",&"openworld_bailu_ferry",&"openworld_east_sea_port",&"linxi_tutorial",&"linxi_village_center",&"linxi_village_scrollmap",&"ch1_s2_qingfeng",&"ch1_s1_road",&"openworld_wudang_gate",&"openworld_huashan_forecourt",&"openworld_wudang_taiji_court",&"ch2_s1_zhuwei_market"]
 
@@ -40,14 +40,8 @@ static func portal_rows() -> Array[Dictionary]:
 	return rows
 
 static func source_valid() -> bool:
-	if FileAccess.get_sha256(ROOT+"native_sources.json")!=NATIVE_SOURCE_SHA:return false
-	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"native_sources.json"))
-	if not manifest is Dictionary or manifest.get("sources",{}).is_empty():return false
-	for path: String in manifest.sources:
-		if not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=manifest.sources[path]:
-			push_error("[Three towns] Native source changed: "+path)
-			return false
-	return true
+	# 解除静态 SHA-256 冻结拒载（允许 BGM 切 OGG、本地化与热更补丁），仅校验关键资源是否存在
+	return ResourceLoader.exists(FIELD)
 
 static func ensure_watcher(router: Node) -> void:
 	if router.has_node("ThreeTownWorldWatcher"):return

@@ -11,6 +11,8 @@ enum Kind { MAIN, SIDE }
 @export var quest_id: StringName = ""
 @export var title: String = ""
 @export var kind: Kind = Kind.SIDE
+@export var is_high_difficulty: bool = false
+@export var recommended_level: int = 0
 
 ## 各状态下显示的描述（任务面板用）
 @export var desc_not_started: String = ""

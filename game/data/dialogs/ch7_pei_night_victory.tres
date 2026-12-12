@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("2")
+node_id = &"start"
+speaker = "裴照"
+text = "交接簿在这里。我已抄下票号和第二道命令，让府衙与行义帮各留一份。去决定怎么公示旧案，会盟还有一份更要紧的原件。"
+set_flags = Array[Dictionary]([{"key":"ch7_pei_night_done","value":true}])
+add_evidence = Array[StringName]([&"ev_ch7_imperial_second_order"])
+verify_evidence = Array[StringName]([&"ev_ch7_imperial_second_order"])
+complete_quest = &"q_ch7_main_pei_night_transfer"
+on_end = "dialog:ch7_disclosure_strategy_choice"
+
+[resource]
+script = ExtResource("1")
+dialog_id = &"ch7_pei_night_victory"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start")])

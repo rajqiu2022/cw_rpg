@@ -21,6 +21,8 @@ var textures: Dictionary={}
 var actors: Dictionary={}
 var clock:=0.0
 var load_failed:=false
+var _field_assets_loaded := false
+var _battle_assets_loaded := false
 var ghost_shader: Shader
 
 func _ready() -> void:
@@ -54,38 +56,69 @@ func _register(id: int) -> void:
 	if (n is Player or (n is BattleActor and (n.unit_id==&"player" or n.name==&"PlayerActor"))) and not actors.has(id):
 		actors[id]={"ref":weakref(n),"active":false}
 
-func _load_assets() -> bool:
-	if not textures.is_empty(): return true
+func create_field_weapon_pose(appearance: String, clip_names: Array[String]) -> Node2D:
+	if not _load_assets(true) or load_failed:
+		return null
+	var clips := {}
+	for clip in clip_names:
+		if not manifest.clips.has(clip):
+			if clip.begins_with("ready_"):
+				CombatPose.install_ready(clip, manifest.clips, textures)
+			else:
+				FastCombat.install_rows(FastCombat.ROOT, {clip: FastCombat.ROWS[clip]}, manifest.clips, textures, true)
+		if not manifest.clips.has(clip):
+			return null
+		clips[clip] = manifest.clips[clip]
+	var pose := Pose.new()
+	pose.configure({"clips": clips, "weapons": manifest.weapons}, textures, false)
+	pose.current_weapon = appearance
+	return pose
+
+func _load_assets(field := false) -> bool:
+	if _battle_assets_loaded or (field and _field_assets_loaded): return true
 	if load_failed: return false
-	manifest=Manifest.DATA.duplicate(true)
-	manifest.textures["carry_atlas"]=Carry.ATLAS_PATH
-	manifest.sha256["carry_atlas"]=Carry.ATLAS_SHA
-	manifest.textures["field_sheaths"]=Carry.SHEATHS_PATH
-	manifest.sha256["field_sheaths"]=Carry.SHEATHS_SHA
-	for id: String in Legendary.SOURCES:
-		manifest.textures[id]=Legendary.ART+id+".png"
-		manifest.sha256[id]=Legendary.SOURCES[id]
+	if manifest.is_empty():
+		manifest=Manifest.DATA.duplicate(true)
+		manifest.textures["carry_atlas"]=Carry.ATLAS_PATH
+		manifest.sha256["carry_atlas"]=Carry.ATLAS_SHA
+		manifest.textures["field_sheaths"]=Carry.SHEATHS_PATH
+		manifest.sha256["field_sheaths"]=Carry.SHEATHS_SHA
+		for id: String in Legendary.SOURCES:
+			manifest.textures[id]=Legendary.ART+id+".png"
+			manifest.sha256[id]=Legendary.SOURCES[id]
+	var battle_only := {}
+	if field:
+		for clip_id: String in manifest.clips:
+			if clip_id not in Pose.FIELD_CLIPS:
+				for frame: Dictionary in manifest.clips[clip_id].frames:
+					battle_only[frame.texture] = true
+		for clip_id: String in Pose.FIELD_CLIPS:
+			for frame: Dictionary in manifest.clips[clip_id].frames:
+				battle_only.erase(frame.texture)
 	var pending: Dictionary={}
 	for key: String in manifest.textures:
+		if textures.has(key) or battle_only.has(key): continue
 		var path: String=manifest.textures[key]
 		var source: Image
-		if FileAccess.file_exists(path):
-			if FileAccess.get_sha256(path)!=manifest.sha256[key]:
-				push_error("Layered appearance source rejected: "+path)
-				load_failed=true
-				return false
-			source=Image.load_from_file(path)
-		elif ResourceLoader.exists(path):
+		if FileAccess.file_exists(path) and FileAccess.get_sha256(path)!=manifest.sha256[key]:
+			push_error("Layered appearance source rejected: "+path)
+			load_failed=true
+			return false
+		if ResourceLoader.exists(path):
 			var imported:=load(path) as Texture2D
 			if imported!=null:
 				source=imported.get_image()
+		elif FileAccess.file_exists(path):
+			source=Image.load_from_file(path)
 		if source==null or source.is_empty() or (source.is_compressed() and source.decompress()!=OK):
 			load_failed=true
 			return false
 		if not source.has_mipmaps():
 			source.generate_mipmaps()
 		pending[key]=ImageTexture.create_from_image(source)
-	textures=pending
+	textures.merge(pending)
+	_field_assets_loaded = true
+	if field: return true
 	# The new clip is optional so a missing victory asset cannot disable the hero.
 	var victory := load(VictoryPose.TEXTURE) as Texture2D if ResourceLoader.exists(VictoryPose.TEXTURE) else null
 	if victory!=null and victory.get_size()==Vector2(4*VictoryPose.CELL_WIDTH,VictoryPose.CELL_HEIGHT) and (not FileAccess.file_exists(VictoryPose.TEXTURE) or FileAccess.get_sha256(VictoryPose.TEXTURE)==VictoryPose.SHA256):
@@ -94,6 +127,7 @@ func _load_assets() -> bool:
 	CombatPose.install(manifest.clips, textures)
 	FastCombat.install(manifest.clips, textures)
 	FastCombat.install_rows(CombatForms.ROOT, CombatForms.DATA, manifest.clips, textures, true)
+	_battle_assets_loaded = true
 	return true
 
 func _process(delta: float) -> void:
@@ -109,7 +143,7 @@ func _process(delta: float) -> void:
 		var eligible: bool=source!=null and (field or actor.unit_id==&"player" or actor.victory_frame>=0)
 		if eligible and field:
 			eligible=source.texture!=null and source.texture.resource_path.begins_with(Player.FIELD_VARIANT_ROOT) and source.hframes in [4,8] and not source.region_enabled and source.material==null
-		if not eligible or not _load_assets(): _release(r); continue
+		if not eligible or not _load_assets(field): _release(r); continue
 		if not r.has("view"): _create(r,actor,source)
 		var fallback: StringName=actor._weapon_style if field else &""
 		var appearance:=Carry.equipment_appearance(equipped,fallback)
@@ -118,8 +152,8 @@ func _process(delta: float) -> void:
 
 func _create(r: Dictionary, actor: Node, source: CanvasItem) -> void:
 	var vp:=SubViewport.new(); vp.name="LayeredAppearanceCanvas"; vp.size=CANVAS; vp.transparent_bg=true; vp.disable_3d=true; vp.world_2d=World2D.new()
-	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS; actor.add_child(vp)
-	var pose:=Pose.new(); vp.add_child(pose); pose.position=ORIGIN; pose.configure(manifest,textures)
+	vp.render_target_update_mode=SubViewport.UPDATE_ONCE; actor.add_child(vp)
+	var pose:=Pose.new(); vp.add_child(pose); pose.position=ORIGIN; pose.configure(manifest,textures,actor is Player)
 	var view:=Sprite2D.new(); view.name="LayeredNamedWeapon"; view.centered=false; view.texture=vp.get_texture(); view.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	source.add_child(view)
 	r.merge({"viewport":vp,"pose":pose,"view":view,"source":source,"base_color":source.self_modulate,"active":false})
@@ -142,11 +176,15 @@ func _create(r: Dictionary, actor: Node, source: CanvasItem) -> void:
 				overlay.add_child(town_view)
 				r.merge({"town_overlay": overlay, "town_view": town_view, "town_color": overlay.self_modulate})
 
-func _activate(r: Dictionary, foot: Vector2, ratio: float) -> void:
-	if not r.active:
+func _activate(r: Dictionary, foot: Vector2, ratio: float, pose_key: String = "") -> void:
+	var just_activated: bool = not bool(r.get("active", false))
+	if just_activated:
 		r.base_color=r.source.self_modulate
 		if r.has("ghost"): r.ghost_color=r.ghost.self_modulate
-	r.active=true; r.view.visible=true; r.viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	r.active=true; r.view.visible=true
+	if just_activated or pose_key.is_empty() or r.get("last_pose_key", "") != pose_key:
+		r["last_pose_key"] = pose_key
+		r.viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 	r.source.self_modulate=Color(r.base_color.r,r.base_color.g,r.base_color.b,0)
 	r.view.scale=Vector2.ONE*ratio; r.view.position=foot-ORIGIN*ratio
 
@@ -169,11 +207,15 @@ func _field_pose(r: Dictionary, actor: Player, id: String) -> void:
 	var dir: String=actor._direction
 	var clip:= "walk" if sprite.hframes==8 else "idle"
 	if dir in ["up","down"]: clip+="_"+dir
-	r.pose.show_pose(id,clip,sprite.frame,-1 if dir=="left" else 1,clock,not Carry.sheath_for(id).is_empty(),Carry.carries_on_back(id))
+	var sheathed := not Carry.sheath_for(id).is_empty()
+	var back_carried := Carry.carries_on_back(id)
+	var facing := -1 if dir=="left" else 1
+	r.pose.show_pose(id,clip,sprite.frame,facing,clock,sheathed,back_carried)
 	var router := get_node_or_null("/root/SceneRouter")
 	var world_travel: bool = router!=null and router.is_world_map_scene(router.get_current_field_id())
 	var standing_height := WORLD_STANDING_HEIGHT if world_travel else LOCAL_STANDING_HEIGHT
-	_activate(r,Vector2(0,sprite.texture.get_height()*0.45),standing_height/SOURCE_STANDING_HEIGHT)
+	var pose_key := "f|%s|%s|%d|%d|%d|%d" % [id, clip, sprite.frame, facing, int(sheathed), int(back_carried)]
+	_activate(r,Vector2(0,sprite.texture.get_height()*0.45),standing_height/SOURCE_STANDING_HEIGHT,pose_key)
 	r.ghost.self_modulate=Color(r.ghost_color.r,r.ghost_color.g,r.ghost_color.b,0)
 	if r.has("town_overlay") and is_instance_valid(r.town_overlay):
 		var town_blocked: bool = r.town_overlay.is_visible_in_tree()
@@ -206,6 +248,11 @@ func _field_pose(r: Dictionary, actor: Player, id: String) -> void:
 	mat.set_shader_parameter("mode",mode)
 
 func _battle_pose(r: Dictionary, actor: BattleActor, id: String) -> void:
+	# Defeat uses the actor's complete, grounded animation. The layered
+	# fallback ends in a crouch and would cover the authored prone frame.
+	if actor._defeated:
+		_release(r)
+		return
 	var clip: String=""
 	var frame:=0
 	if actor.victory_frame>=0 and manifest.clips.has("victory"):
@@ -215,19 +262,18 @@ func _battle_pose(r: Dictionary, actor: BattleActor, id: String) -> void:
 		clip=actor.combat_clip
 		frame=actor.combat_frame
 	elif actor.unit_id==&"player":
-		for pair in [["idle",actor.ready_frames],["walk",actor.move_frames],["attack",actor.attack_frames],["hit",actor.hit_frames],["defeat",actor.defeat_frames]]:
+		for pair in [["idle",actor.ready_frames],["walk",actor.move_frames],["attack",actor.attack_frames],["hit",actor.hit_frames]]:
 			var found: int=pair[1].find(actor.artwork.texture)
 			if found>=0: clip=pair[0]; frame=found; break
-	if clip.is_empty(): _release(r); return
-	if clip=="idle":
+	if clip.is_empty():
+		_release(r)
+		return
+	if clip=="idle" and actor._idle_visual_active and not actor._manual_animation:
 		var ready_clip := CombatPose.ready_clip(id)
 		if manifest.clips.has(ready_clip):
 			clip = ready_clip
 			if manifest.clips[clip].frames.size() == 4:
-				if r.get("ready_clip", "") != clip:
-					r.ready_clip = clip
-					r.ready_started = clock
-				frame = READY_CYCLE[int((clock - float(r.ready_started)) * 6.0) % READY_CYCLE.size()]
+				frame = READY_CYCLE[actor.ready_cycle_step(READY_CYCLE.size())]
 	elif clip=="walk":
 		frame=frame*2+int(actor._visual_clock>=actor._visual_frame_duration*0.5)
 	elif clip=="attack":
@@ -243,18 +289,18 @@ func _battle_pose(r: Dictionary, actor: BattleActor, id: String) -> void:
 				frame = authored_impact
 			else:
 				frame = authored_count - 1
-		# Preserve explicitly authored non-palm special-skill art.
+		# Preserve explicitly authored non-palm special-skill art (e.g. sword_arc).
 		elif not actor.default_attack_frames.has(actor.artwork.texture):
 			_release(r)
 			return
 		elif id in ["jinhe_duanyue_blade","plain_blade"] or Legendary.WEAPONS.get(id,{}).get("heavy",false):
 			clip="attack_dao"
-	if not clip.begins_with("ready_"):
-		r.erase("ready_clip")
 	frame=clampi(frame,0,manifest.clips[clip].frames.size()-1)
-	r.pose.show_pose(id,clip,frame,-1 if actor._visual_direction<0 else 1,clock)
+	var facing := -1 if actor._visual_direction<0 else 1
+	r.pose.show_pose(id,clip,frame,facing,clock)
 	var fit:=minf(actor.artwork.size.x/512.0,actor.artwork.size.y/384.0)
-	_activate(r,actor.artwork.size*0.5+Vector2(0,180)*fit,300.0/690.0*fit)
+	var pose_key := "b|%s|%s|%d|%d" % [id, clip, frame, facing]
+	_activate(r,actor.artwork.size*0.5+Vector2(0,180)*fit,300.0/690.0*fit,pose_key)
 
 func _afterimage(id: int) -> void:
 	var node=instance_from_id(id)
@@ -264,10 +310,11 @@ func _afterimage(id: int) -> void:
 		var actor=r.ref.get_ref()
 		if not actor is BattleActor or not r.get("active",false) or actor.get_parent()!=node.get_parent() or node.texture!=actor.artwork.texture: continue
 		if node.size!=actor.artwork.size or node.z_index!=actor.z_index-1: continue
-		var vp:=SubViewport.new(); vp.size=CANVAS; vp.transparent_bg=true; vp.disable_3d=true; vp.world_2d=World2D.new(); vp.render_target_update_mode=SubViewport.UPDATE_ONCE; node.add_child(vp)
-		var pose:=Pose.new(); vp.add_child(pose); pose.position=ORIGIN; pose.configure(manifest,textures)
-		pose.show_pose(r.pose.current_weapon,r.pose.current_clip,r.pose.current_frame,r.pose.current_facing,r.pose.fx_clock,r.pose.current_sheathed,r.pose.current_back_carried)
-		var view:=Sprite2D.new(); view.centered=false; view.texture=vp.get_texture(); view.scale=r.view.scale; view.position=r.view.position; node.add_child(view)
+		# 直接复用当前已渲染离屏纹理快照，避免每个残影新建 1536x1280 SubViewport
+		var vp_tex: Texture2D = r.viewport.get_texture()
+		var snapshot_img: Image = vp_tex.get_image() if vp_tex != null else null
+		var snap_tex: Texture2D = ImageTexture.create_from_image(snapshot_img) if snapshot_img != null and not snapshot_img.is_empty() else vp_tex
+		var view:=Sprite2D.new(); view.centered=false; view.texture=snap_tex; view.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR; view.scale=r.view.scale; view.position=r.view.position; node.add_child(view)
 		node.self_modulate.a=0
 		return
 

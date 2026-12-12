@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"bounty_thousand_faces"
+display_name = "千面画皮·柳无相"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/warrant_jinling_night_kite_ready.png"
+battle_actor_scale = 0.86
+level = 19
+max_hp = 2050
+max_mp = 240
+attack = 152
+defense = 40
+speed = 28
+defense_stance = "qi_barrier"
+external_damage_resist_percent = 0
+internal_damage_resist_percent = 0
+breakable_armor = 0
+poison_weapons = true
+skill_ids = Array[StringName]([&"basic_attack", &"mingwu_wuyin_sanshi", &"toxic_needle"])
+aggression = 0.85
+drop_gold_min = 185
+drop_gold_max = 260
+drop_exp = 360
+drop_items = Array[StringName]([&"healing_pill_major"])

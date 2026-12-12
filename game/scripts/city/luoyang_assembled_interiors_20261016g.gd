@@ -42,7 +42,7 @@ static func _market_space_runtime() -> Variant:
 const HALL_FIXED=preload("res://build/luoyang_hall_portal_fix_20261024a_system01/parent_successor02/mainhall_fixed_columns_ActorLayer_CANDIDATE.gd")
 const INDEX="res://scripts/city/luoyang_layout_room_index_20261018t.gd"
 const SERVICE_PATH="res://build/luoyang_city_finish_20261025i_source01/pawnshop_only_repair01/unified22_READY01/services_runtime_READY.gd"
-const SERVICE_SHA="4c8371436aac631ea36523626a2696e1871f0a29e9db5fb5e1a64116fcb706e8"
+const SERVICE_SHA="aabdd1b66a84e366a81185ff80cc3cf5afc56b4fb8bbe036cc2c676385a6ee75"
 const SERVICE_ROOMS=["luoyang_market_inn_interior_20261015","luoyang_functional_pawnshop_candidate_20261016","luoyang_market_market_northeast_rear_frontage_interior_20261015","luoyang_market_shop_interior_20261015"]
 const ROOT="res://data/maps/luoyang_layout_rooms_20261018t/"
 const ESTATE=preload("res://scripts/city/luoyang_estate_family_20261021am.gd")
@@ -278,7 +278,10 @@ static func room_path(id: StringName) -> String:
 	var row: Dictionary=catalogue().get("rooms",{}).get(String(id),{})
 	if row.is_empty(): return ""
 	for path: String in row.source_sha256:
-		if FileAccess.get_sha256(path)!=row.source_sha256[path] and not _ap_approved(path,String(row.source_sha256[path])): return ""
+		var expected := String(row.source_sha256[path])
+		if FileAccess.get_sha256(path) == expected: continue
+		if preload("res://scripts/city/luoyang_room_actor_revision.gd").matches(path, expected): continue
+		if not _ap_approved(path, expected): return ""
 	return row.scene_path
 static func return_binding(id: StringName) -> Dictionary:
 	var parent: Dictionary=_original_return_binding_finish25i(id)
@@ -343,7 +346,19 @@ static func project_objects(scene: SceneScript,world_size: Vector2) -> Array:
 	var rows: Array=[]
 	for item: Dictionary in _sessions[scene.get_instance_id()].author.furniture:
 		var ratio: float=float(item.render_scale)
-		rows.append({"id":item.id,"texture":item.texture,"centered":false,"pos":(OLD.GEOMETRY._v(item.placement_foot_px)-OLD.GEOMETRY._v(item.source_ground_anchor_px)*ratio)/SIZE,"render_size_px":OLD.GEOMETRY._v(item.source_size_px)*ratio*(world_size/SIZE),"sort_by_feet":true,"depth_sort_foot_y":float(item.depth_foot_y)/1024.0,"assembled_furniture":true})
+		var anchor: Vector2 = OLD.GEOMETRY._v(item.source_ground_anchor_px) * ratio
+		var size: Vector2 = OLD.GEOMETRY._v(item.source_size_px) * ratio * (world_size / SIZE)
+		var lamplit := String(scene.scene_id).contains("_inn_") or String(scene.scene_id).contains("_warehouse_")
+		var light := "interior_lamplight" if lamplit else "interior_daylight"
+		rows.append({
+			"id": item.id, "texture": item.texture, "centered": false,
+			"pos": (OLD.GEOMETRY._v(item.placement_foot_px) - anchor) / SIZE,
+			"render_size_px": size, "sort_by_feet": true, "assembled_furniture": true,
+			"depth_sort_foot_y": float(item.depth_foot_y) / 1024.0,
+			"visual_material": "res://art/modules/scenes_rework_20261206/" + light + ".tres",
+			"collision_offset": anchor / SIZE,
+			"ground_shadow_size_px": Vector2(size.x * 0.8, clampf(size.y * 0.32, 30, 82)),
+		})
 	return rows
 static func prop_ids(scene: SceneScript=null) -> Array:
 	if not requested(): return OLD.prop_ids(scene)

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogScript" load_steps=16 format=3]
+[gd_resource type="Resource" script_class="DialogScript" load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1_dscr"]
 [ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2_dnode"]
@@ -20,7 +20,7 @@ on_end = "next:n2"
 [sub_resource type="Resource" id="node_2"]
 script = ExtResource("2_dnode")
 node_id = &"n2"
-speaker = ""
+speaker = "旁白"
 portrait_path = ""
 text = "[i]（你抽出木剑，摆开起手式。师傅站在三步外，双臂抱胸，下巴微抬。）[/i]"
 choices = []
@@ -62,7 +62,7 @@ on_end = "next:n5"
 [sub_resource type="Resource" id="node_5"]
 script = ExtResource("2_dnode")
 node_id = &"n5"
-speaker = ""
+speaker = "旁白"
 portrait_path = ""
 text = "[i]（刑樊天的动作停了一瞬。很短的停顿，但你注意到了。）[/i]"
 choices = []
@@ -124,7 +124,7 @@ on_end = "next:ask2"
 script = ExtResource("2_dnode")
 node_id = &"ask2"
 speaker = "冷孤云"
-portrait_path = "res://art/characters/protagonist_portrait.png"
+portrait_path = "res://art/characters/hero_dialogue/lend_hand.png"
 text = "五个大派的大弟子……同一个月？"
 choices = []
 give_items = Array[Dictionary]([])
@@ -152,7 +152,7 @@ on_end = "next:ask3_narr"
 [sub_resource type="Resource" id="node_ask3_narr"]
 script = ExtResource("2_dnode")
 node_id = &"ask3_narr"
-speaker = ""
+speaker = "旁白"
 portrait_path = ""
 text = "[i]（他的语气很平，但你知道——师傅从不“传言”任何事。他说出来的，都是确认过的。）[/i]"
 choices = []
@@ -180,7 +180,7 @@ on_end = "next:ask5"
 [sub_resource type="Resource" id="node_ask5"]
 script = ExtResource("2_dnode")
 node_id = &"ask5"
-speaker = ""
+speaker = "旁白"
 portrait_path = ""
 text = "[i]（刑樊天没有回答。他转身望向竹林深处，背对着你。那个背影，你看了二十年——今天第一次觉得他像是在藏什么东西。）[/i]"
 choices = []
@@ -189,12 +189,12 @@ give_gold = 0
 set_flags = Array[Dictionary]([])
 accept_quest = &""
 complete_quest = &""
-on_end = "next:merge"
+on_end = "next:master_sigh"
 
 [sub_resource type="Resource" id="node_train"]
 script = ExtResource("2_dnode")
 node_id = &"train"
-speaker = ""
+speaker = "旁白"
 portrait_path = ""
 text = "[i]（你凝神静气，将“林西基础剑法”从头到尾舞了一遍。刑樊天一言不发地看着你，目光从你的手腕扫到你的脚后跟——每一个细节都被他盯过了。）[/i]"
 choices = []
@@ -210,7 +210,7 @@ script = ExtResource("2_dnode")
 node_id = &"train2"
 speaker = "刑樊天"
 portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "……嗯。勉强及格。你那招“扫叶”还是多了半圈，不过——\n（他顿了顿）\n今天不纠了。"
+text = "……嗯。勉强及格。你那招“扫叶”还是多了半圈，不过——\n（他顿了顿）\n今天不纠了。\n（你刚想收剑，他拿剑鞘往你脑门上轻轻一点。）"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
@@ -223,7 +223,7 @@ on_end = "next:train3"
 script = ExtResource("2_dnode")
 node_id = &"train3"
 speaker = "冷孤云"
-portrait_path = "res://art/characters/protagonist_portrait.png"
+portrait_path = "res://art/characters/hero_dialogue/sheepish.png"
 text = "师傅，你今天不对劲。平时你至少让我重走五遍。"
 choices = []
 give_items = Array[Dictionary]([])
@@ -231,14 +231,14 @@ give_gold = 0
 set_flags = Array[Dictionary]([])
 accept_quest = &""
 complete_quest = &""
-on_end = "next:merge"
+on_end = "next:master_sigh"
 
 [sub_resource type="Resource" id="node_merge"]
 script = ExtResource("2_dnode")
-node_id = &"merge"
+node_id = &"master_sigh"
 speaker = "刑樊天"
 portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "（长叹一声）……孤云。你今年二十了。"
+text = "哎……孤云。你今年二十了。"
 voice_emotion = "weary"
 choices = []
 give_items = Array[Dictionary]([])
@@ -260,14 +260,14 @@ give_gold = 0
 set_flags = Array[Dictionary]([])
 accept_quest = &""
 complete_quest = &""
-on_end = "next:merge3"
+on_end = "next:send_to_backhill"
 
 [sub_resource type="Resource" id="node_merge3"]
 script = ExtResource("2_dnode")
-node_id = &"merge3"
+node_id = &"send_to_backhill"
 speaker = "刑樊天"
 portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "我知道你想下山。你从小就想——每次有货郎进村，你都追着问外面的消息。今天，我不拦你。"
+text = "天没亮，我听见有人骑马进了后山。打那以后，连守山的狗都没再叫一声。你去看看。只查脚印和动静，见了人先回来报我。"
 voice_emotion = "concerned"
 choices = []
 give_items = Array[Dictionary]([])
@@ -289,57 +289,28 @@ give_gold = 0
 set_flags = Array[Dictionary]([])
 accept_quest = &""
 complete_quest = &""
-on_end = "next:merge5"
-
-[sub_resource type="Resource" id="node_merge5"]
-script = ExtResource("2_dnode")
-node_id = &"merge5"
-speaker = "刑樊天"
-portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "（刑樊天打断你的话，从怀中掏出一个青色酒葫芦，递到你手中。）\n不是突然。是时候了。带着——林西的酒，你在外面喝不到。"
-voice_emotion = "solemn"
-choices = []
-give_items = Array[Dictionary]([])
-give_gold = 0
-set_flags = Array[Dictionary]([])
-accept_quest = &""
-complete_quest = &""
-on_end = "next:merge6"
-
-[sub_resource type="Resource" id="node_merge6"]
-script = ExtResource("2_dnode")
-node_id = &"merge6"
-speaker = ""
-portrait_path = ""
-text = "[i]（你接过酒葫芦。葫芦沉甸甸的，比一壶酒应该有的分量重得多——壶底似乎有夹层。你不知道里面是什么，师傅也不打算告诉你。）[/i]"
-choices = []
-give_items = Array[Dictionary]([{"id": "linxi_jiu", "count": 1}])
-give_gold = 0
-set_flags = Array[Dictionary]([{"key": "got_linxi_jiu", "value": true}])
-accept_quest = &""
-complete_quest = &""
-on_end = "next:merge7"
+on_end = "next:promise_to_report"
 
 [sub_resource type="Resource" id="node_merge7"]
 script = ExtResource("2_dnode")
-node_id = &"merge7"
+node_id = &"promise_to_report"
 speaker = "冷孤云"
 portrait_path = "res://art/characters/protagonist_portrait.png"
-text = "师傅，下山之前，我该知道什么？"
+text = "好。我绕后山走一圈。要是看见不对劲，我先回来找你。"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
 set_flags = Array[Dictionary]([])
 accept_quest = &""
 complete_quest = &""
-on_end = "next:merge8"
+on_end = "next:collect_sword_first"
 
 [sub_resource type="Resource" id="node_merge8"]
 script = ExtResource("2_dnode")
-node_id = &"merge8"
+node_id = &"collect_sword_first"
 speaker = "刑樊天"
 portrait_path = "res://art/characters/portrait_xingfantian_master.png"
-text = "（一字一顿）江湖上，不是每个对你笑的人都可信。不是每个骂你的人都是敌人。酒可以多喝，但话要少说。\n（他转过身去，不再看你）先去铁匠铺拿你的剑。杜青衫已经等了两天了。"
+text = "先去铁匠铺拿你的剑。杜青衫等了两天了。记着，查到什么就回来，别沿山道追下去。"
 voice_emotion = "solemn"
 choices = []
 give_items = Array[Dictionary]([])
@@ -353,4 +324,4 @@ on_end = "end"
 script = ExtResource("1_dscr")
 dialog_id = &"ch1_tutorial_xingfantian"
 entry_node_id = &"start"
-nodes = Array[Resource]([SubResource("node_start"), SubResource("node_2"), SubResource("node_3"), SubResource("node_4"), SubResource("node_5"), SubResource("node_6"), SubResource("node_6_choice"), SubResource("node_ask"), SubResource("node_ask2"), SubResource("node_ask3"), SubResource("node_ask3_narr"), SubResource("node_ask4"), SubResource("node_ask5"), SubResource("node_train"), SubResource("node_train2"), SubResource("node_train3"), SubResource("node_merge"), SubResource("node_merge2"), SubResource("node_merge3"), SubResource("node_merge4"), SubResource("node_merge5"), SubResource("node_merge6"), SubResource("node_merge7"), SubResource("node_merge8")])
+nodes = Array[Resource]([SubResource("node_start"), SubResource("node_2"), SubResource("node_3"), SubResource("node_4"), SubResource("node_5"), SubResource("node_6"), SubResource("node_6_choice"), SubResource("node_ask"), SubResource("node_ask2"), SubResource("node_ask3"), SubResource("node_ask3_narr"), SubResource("node_ask4"), SubResource("node_ask5"), SubResource("node_train"), SubResource("node_train2"), SubResource("node_train3"), SubResource("node_merge"), SubResource("node_merge2"), SubResource("node_merge3"), SubResource("node_merge4"), SubResource("node_merge7"), SubResource("node_merge8")])

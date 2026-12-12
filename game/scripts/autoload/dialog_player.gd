@@ -16,11 +16,32 @@ const SPEAKER_PORTRAITS := {
 	"冷孤云": "res://art/characters/protagonist_portrait.png",
 }
 
+const STORY_CINEMATICS := preload("res://scripts/data/story_cinematic_catalog.gd")
+const DRY_VOICE_ROOT := "res://art/audio/voices/dry_v20261209"
+## New text has no matching recording. Do not play the old script over it.
+const REWRITTEN_TEXT_ONLY := [
+	"ch1_s3_ruin_boss", "ch1_s3_ruin_after_boss", "ch1_s3_ruin_after_escape",
+	"ch1_s2_patrol_scout", "ch1_s2_patrol_scout_waiting", "ch1_s2_patrol_scout_turnin",
+	"ch1_s3_ruin_watch_roster", "ch1_env_ruin_drying_rack",
+]
+const DRY_VOICE_ACTORS := {
+	"linxi_center_granny": "晒药婆婆",
+	"interior_inn_traveler_chatter": "行脚客",
+	"ch1_s2_vegetable_vendor": "卖菜大婶",
+	"ch1_s2_vegetable_vendor_waiting": "卖菜大婶",
+	"ch1_s2_vegetable_vendor_turnin": "卖菜大婶",
+	"ch1_s2_vegetable_vendor_done": "卖菜大婶",
+	"ch1_s2_crying_woman": "焦急妇人",
+	"ch1_s2_crying_woman_waiting": "焦急妇人",
+	"ch1_s2_crying_woman_turnin": "焦急妇人",
+	"ch1_s2_crying_woman_done": "焦急妇人",
+}
 var _current_script: DialogScript = null
 var _current_node: DialogNode = null
 var _is_playing: bool = false
 var _default_portrait: String = ""
 var _default_speaker: String = ""
+var _current_raw_speaker: String = ""
 var _voice_sequence_id: int = 0
 var _applied_node_effects: Dictionary = {}
 var _pending_side_offer_id: StringName = &""
@@ -51,6 +72,10 @@ func set_default_speaker(npc_name: String) -> void:
 	_default_speaker = npc_name
 
 
+func get_current_raw_speaker() -> String:
+	return _current_raw_speaker
+
+
 func play(script: DialogScript) -> void:
 	if script == null:
 		push_warning("[DialogPlayer] null script")
@@ -58,6 +83,17 @@ func play(script: DialogScript) -> void:
 	if not can_play_script(script):
 		play(_early_visit_dialog(script))
 		return
+	var pre_cin: StringName = STORY_CINEMATICS.get_pre_dialog_cinematic(script.dialog_id)
+	if pre_cin != &"":
+		var seen_key := "cinematic_seen_" + String(pre_cin)
+		if not bool(GameState.get_flag(seen_key, false)):
+			GameState.set_flag(seen_key, true)
+			if SceneRouter.has_method("play_cinematic") and SceneRouter.play_cinematic(pre_cin, func() -> void: _start_play_script(script)):
+				return
+	_start_play_script(script)
+
+
+func _start_play_script(script: DialogScript) -> void:
 	_current_script = script
 	_is_playing = true
 	_applied_node_effects.clear()
@@ -101,7 +137,7 @@ func play_at(script: DialogScript, node_id: StringName) -> void:
 func can_play_script(script: DialogScript) -> bool:
 	if script == null:
 		return false
-	if script.required_free_inventory_slots > 0 and Inventory.slots.size() + script.required_free_inventory_slots > Inventory.MAX_SLOTS:
+	if script.required_free_inventory_slots > 0 and Inventory.bag_slot_count() + script.required_free_inventory_slots > Inventory.MAX_SLOTS:
 		return false
 	if script.blocked_story_flag != &"" and bool(GameState.flags.get(String(script.blocked_story_flag), false)):
 		return false
@@ -125,7 +161,7 @@ func _early_visit_dialog(blocked_script: DialogScript) -> DialogScript:
 	var line := DialogNode.new()
 	line.node_id = &"start"
 	line.text = "眼下这里并无与你有关的新消息。可以先在附近游历、拜访江湖同道，待有确切线索再来。"
-	if blocked_script.required_free_inventory_slots > 0 and Inventory.slots.size() + blocked_script.required_free_inventory_slots > Inventory.MAX_SLOTS:
+	if blocked_script.required_free_inventory_slots > 0 and Inventory.bag_slot_count() + blocked_script.required_free_inventory_slots > Inventory.MAX_SLOTS:
 		line.text = "行囊已经放不下了。先腾出一个空位，再来取走箱中物品；东西会留在原处。"
 	if blocked_script.blocked_story_flag != &"" and bool(GameState.flags.get(String(blocked_script.blocked_story_flag), false)):
 		line.text = "这里的事情已经办妥，所得也已收好。不妨继续到别处游历。"
@@ -220,16 +256,28 @@ func _show_node(node: DialogNode) -> void:
 			{"text": "接受委托", "next": "", "accept_quest": side_offer.quest_id},
 			{"text": "暂且不接", "next": "end", "decline_quest": side_offer.quest_id},
 		]
+	var loc := get_node_or_null("/root/LocalizationManager")
+	_current_raw_speaker = spk
+	var out_spk := String(loc.call("t_compound", spk)) if loc != null and loc.has_method("t_compound") else (String(loc.call("t", spk)) if loc != null and loc.has_method("t") else spk)
+	var out_text := String(loc.call("t", displayed_text)) if loc != null and loc.has_method("t") else displayed_text
 	text_displayed.emit(
-		spk,
-		displayed_text,
+		out_spk,
+		out_text,
 		node.has_choices() or not offer_choices.is_empty(),
 		pp
 	)
-	if not offer_choices.is_empty():
-		choices_displayed.emit(offer_choices)
-	elif node.has_choices():
-		choices_displayed.emit(node.choices)
+	var raw_choices: Array = offer_choices if not offer_choices.is_empty() else (node.choices if node.has_choices() else [])
+	if not raw_choices.is_empty():
+		var out_choices: Array = []
+		for ch in raw_choices:
+			if ch is Dictionary:
+				var copy: Dictionary = ch.duplicate(false)
+				if loc != null and loc.has_method("t") and copy.has("text"):
+					copy["text"] = String(loc.call("t", String(copy["text"])))
+				out_choices.append(copy)
+			else:
+				out_choices.append(ch)
+		choices_displayed.emit(out_choices)
 
 
 func _apply_node_side_effects_once(node: DialogNode, skip_side_offer: bool = false) -> void:
@@ -254,8 +302,13 @@ func _apply_node_side_effects(node: DialogNode, skip_side_offer: bool = false) -
 	for entry in node.give_items:
 		var iid: StringName = StringName(entry.get("id", ""))
 		var cnt: int = int(entry.get("count", 1))
-		if String(iid) != "":
-			Inventory.add_item(iid, cnt)
+		if iid == &"":
+			continue
+		var receipt := StringName(entry.get("once_flag", ""))
+		if receipt != &"" and bool(GameState.get_flag(receipt)):
+			continue
+		if Inventory.add_item(iid, cnt) and receipt != &"":
+			_set_dialog_flag(receipt, true)
 
 	if node.give_gold > 0:
 		GameState.add_gold(node.give_gold)
@@ -303,12 +356,16 @@ func _side_offer_for(node: DialogNode) -> QuestDef:
 
 
 func _build_side_offer_brief(npc_text: String, quest: QuestDef) -> String:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	var tr_fn := func(s: String) -> String:
+		return String(loc.call("t", s)) if loc != null and loc.has_method("t") else s
 	var premise := quest.desc_not_started.strip_edges()
 	if premise.is_empty():
 		premise = quest.desc_in_progress.strip_edges()
 	if premise.is_empty():
-		return npc_text
-	return "%s\n\n[i]（对方略作迟疑，才把事情的原委说得更明白。）[/i]\n%s" % [npc_text, premise]
+		return tr_fn.call(npc_text)
+	var connector: String = String(tr_fn.call("[i]（对方略作迟疑，才把事情的原委说得更明白。）[/i]"))
+	return "%s\n\n%s\n%s" % [String(tr_fn.call(npc_text)), connector, String(tr_fn.call(premise))]
 
 
 func _apply_choice_investigation_effects(choice: Dictionary) -> void:
@@ -414,9 +471,13 @@ func _resolve_action(action: String) -> void:
 func _play_node_voice(speaker: String, node_id: String, sequence_id: int) -> void:
 	if _current_script == null: return
 	var dialog_id: String = String(_current_script.dialog_id)
-	if dialog_id == "": return
+	if dialog_id == "" or dialog_id in REWRITTEN_TEXT_ONLY: return
 	var ch: String = dialog_id.substr(0, 3)
 	var effective_speaker: String = speaker if not speaker.is_empty() else "旁白"
+	var dry := _dry_voice_path(dialog_id, effective_speaker, node_id)
+	if not dry.is_empty():
+		AudioManager.play_dialog_voice(dry)
+		return
 	var safe_spk: String = effective_speaker.replace("/", "_").replace("\\", "_")
 	var emotion: String = _node_emotion(_current_node)
 	var segment_kinds: Array[String] = _speech_segment_kinds(String(_current_node.text), effective_speaker)
@@ -456,6 +517,13 @@ func _play_node_voice(speaker: String, node_id: String, sequence_id: int) -> voi
 		await _play_narration_after(narr_path, sequence_id)
 
 
+func _dry_voice_path(dialog_id: String, speaker: String, node_id: String) -> String:
+	if DRY_VOICE_ACTORS.get(dialog_id, "") != speaker:
+		return ""
+	var path := "%s/%s/%s.mp3" % [DRY_VOICE_ROOT, dialog_id, node_id]
+	return path if _has_playable_voice(path) else ""
+
+
 func _has_playable_voice(path: String) -> bool:
 	if not ResourceLoader.exists(path, "AudioStream"):
 		return false
@@ -487,7 +555,8 @@ func _speech_segment_kinds(text: String, speaker: String) -> Array[String]:
 		if close_index < 0:
 			kinds.append("dialog")
 			break
-		kinds.append("narr")
+		var cue := text.substr(open_index + 1, close_index - open_index - 1).strip_edges()
+		kinds.append("reaction" if cue in ["呵", "呵呵", "呵……"] else "narr")
 		cursor = close_index + 1
 	return kinds
 
@@ -551,7 +620,7 @@ func _play_dialog_after_narration(dialog_path: String, sequence_id: int) -> void
 		await get_tree().process_frame
 		if sequence_id != _voice_sequence_id or not _is_playing:
 			return
-	if ResourceLoader.exists(dialog_path):
+	if sequence_id == _voice_sequence_id and _is_playing and ResourceLoader.exists(dialog_path):
 		AudioManager.play_dialog_voice(dialog_path)
 
 
@@ -597,6 +666,10 @@ func _prewarm_voices() -> void:
 		var spk: String = node.speaker if node.speaker != "" else _default_speaker
 		if spk.is_empty():
 			spk = "旁白"
+		var dry := _dry_voice_path(dialog_id, spk, String(node.node_id))
+		if not dry.is_empty():
+			AudioManager.preload_audio(dry)
+			continue
 		var safe_spk: String = spk.replace("/", "_").replace("\\", "_")
 		var emotion: String = _node_emotion(node)
 		var path: String = "res://art/audio/voices/%s/%s/%s_%s_e%s.mp3" % [ch, dialog_id, safe_spk, String(node.node_id), emotion]
@@ -622,6 +695,7 @@ func _end_dialog() -> void:
 
 	_current_script = null
 	_current_node = null
+	_current_raw_speaker = ""
 	_is_playing = false
 	_applied_node_effects.clear()
 	_pending_side_offer_id = &""
@@ -631,3 +705,10 @@ func _end_dialog() -> void:
 	_default_speaker = ""
 	dialog_ended.emit(id)
 	EventBus.dialog_ended.emit(id)
+	var post_cin: StringName = STORY_CINEMATICS.get_post_dialog_cinematic(id)
+	if post_cin != &"":
+		var seen_key := "cinematic_seen_" + String(post_cin)
+		if not bool(GameState.get_flag(seen_key, false)):
+			GameState.set_flag(seen_key, true)
+			if SceneRouter.has_method("play_cinematic"):
+				SceneRouter.call_deferred("play_cinematic", post_cin)

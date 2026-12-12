@@ -1,4 +1,5 @@
 extends "res://scripts/drafts/redrock_city_life_20261029a/town_controller.gd"
+const REDROCK_CLICK_MOTION := preload("res://scripts/field/click_walk_motion.gd")
 const Terrain=preload("res://scripts/drafts/town_layout_20261029r/redrock_terrain.gd")
 const Ghost=preload("res://scripts/drafts/town_layout_20261029r/actor_ghost.gd")
 var terrain:Node2D
@@ -10,6 +11,7 @@ var layout:Dictionary={"terrain":{
 	"ramps":[{"id":"LaneStairs","label":"下街—民巷高台","low":0,"high":1,"top":[3700,1945],"bottom":[3700,2045],"rise":240,"ground_run":100},{"id":"LookoutStairs","label":"民巷—望关台","low":1,"high":2,"top":[3700,1230],"bottom":[3700,1325],"rise":90,"ground_run":95},{"id":"WestLaneStairs","label":"民巷—西台","low":1,"high":2,"top":[1300,1155],"bottom":[1300,1250],"rise":90,"ground_run":95}]}}
 func foot_depth(y:float)->int:return clampi(roundi(y/4.0),-4000,4000)
 func _ready()->void:
+	set_meta(REDROCK_CLICK_MOTION.ACTOR_META, true)
 	super._ready()
 	terrain=Terrain.new();terrain.name="RaisedTerrain";add_child(terrain);terrain.setup(self)
 	ghost=Ghost.new();ghost.name="OccludedActor";add_child(ghost);ghost.setup(self)
@@ -20,7 +22,10 @@ func _physics_process(delta:float)->void:
 	var direction:=Vector2.ZERO;var before:=actor.global_position
 	if controls_enabled and not show_details:
 		direction=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
-		actor.velocity=terrain.before_move(direction.normalized()*(600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0));actor.move_and_slide()
+		if direction == Vector2.ZERO: direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var requested := REDROCK_CLICK_MOTION.requested_velocity(actor, direction.normalized(), (600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0), delta)
+		direction = requested.normalized()
+		actor.velocity=terrain.before_move(requested);actor.move_and_slide()
 	else:actor.velocity=Vector2.ZERO
 	terrain.after_move();actor.animate_preview(direction,actor.global_position.distance_squared_to(before)>.001,delta)
 	last_foot=actor.global_position;update_view()

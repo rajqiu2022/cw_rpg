@@ -10,7 +10,33 @@ display_at_native_size = true
 walkable_regions = Array[PackedVector2Array]([
 	PackedVector2Array(0.08658854, 0.20507812, 0.15559896, 0.20312500, 0.18424479, 0.24609375, 0.23437500, 0.27539062, 0.27473958, 0.31835938, 0.31380208, 0.33984375, 0.52669271, 0.33984375, 0.57942708, 0.30175781, 0.61979167, 0.30468750, 0.69270833, 0.34179688, 0.73828125, 0.38574219, 0.73567708, 0.43066406, 0.68684896, 0.50292969, 0.65104167, 0.54589844, 0.63671875, 0.59863281, 0.66471354, 0.63964844, 0.70377604, 0.66796875, 0.78385417, 0.70410156, 0.84895833, 0.75292969, 0.88671875, 0.77148438, 0.94986979, 0.79980469, 0.93750000, 0.83789062, 0.89518229, 0.85839844, 0.83658854, 0.84960938, 0.77083333, 0.81054688, 0.72786458, 0.75781250, 0.67578125, 0.71777344, 0.62109375, 0.67968750, 0.57161458, 0.65527344, 0.53385417, 0.60937500, 0.55924479, 0.56445312, 0.59830729, 0.51171875, 0.64062500, 0.46484375, 0.64192708, 0.43359375, 0.59830729, 0.41308594, 0.54427083, 0.39648438, 0.32421875, 0.38964844, 0.25130208, 0.40332031, 0.19270833, 0.39453125, 0.14518229, 0.36523438, 0.12955729, 0.32226562, 0.10807292, 0.27929688, 0.08593750, 0.25195312)
 ])
-visual_objects = []
+visual_objects = [
+	{"id":"walkable_terrain_left","texture":"res://art/modules/huashan_map_20261029m/granite_ground.png","pos":Vector2(-0.5,-0.125),"centered":false,"render_size_px":Vector2(768,1280),"z_index":-999,"modulate":Color(0.76,0.78,0.80,1)},
+	{"id":"walkable_terrain","texture":"res://art/modules/huashan_map_20261029m/granite_ground.png","pos":Vector2(0,-0.125),"centered":false,"render_size_px":Vector2(1536,1280),"z_index":-999},
+	{"id":"walkable_terrain_right","texture":"res://art/modules/huashan_map_20261029m/granite_ground.png","pos":Vector2(1.0,-0.125),"centered":false,"render_size_px":Vector2(768,1280),"z_index":-999,"modulate":Color(0.76,0.78,0.80,1)},
+	{"id":"rock_face_0","texture":"res://art/modules/huashan_map_20261029m/granite_crag.png","pos":Vector2(-0.029551,0.199087),"render_size_px":Vector2(437.424,218.909),"sort_by_feet":true,"depth_sort_foot_y":0.28000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_1","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.260197,0.112201),"render_size_px":Vector2(438.355,146.118),"sort_by_feet":true,"depth_sort_foot_y":0.18000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_2","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.760162,0.244308),"render_size_px":Vector2(360.077,120.026),"sort_by_feet":true,"depth_sort_foot_y":0.30000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_3","texture":"res://art/modules/huashan_map_20261029m/granite_crag.png","pos":Vector2(0.850571,0.457020),"render_size_px":Vector2(556.722,278.612),"sort_by_feet":true,"depth_sort_foot_y":0.56000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_4","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.220176,0.579465),"render_size_px":Vector2(391.388,130.463),"sort_by_feet":true,"depth_sort_foot_y":0.64000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_5","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.410113,0.771258),"render_size_px":Vector2(250.488,83.496),"sort_by_feet":true,"depth_sort_foot_y":0.81000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_6","texture":"res://art/modules/huashan_map_20261029m/granite_crag.png","pos":Vector2(0.040490,0.691732),"render_size_px":Vector2(477.190,238.810),"sort_by_feet":true,"depth_sort_foot_y":0.78000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_7","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.690176,0.929465),"render_size_px":Vector2(391.388,130.463),"sort_by_feet":true,"depth_sort_foot_y":0.99000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"chamber_shelf_0","texture":"res://art/modules/ancient_temple_assembled_20261016/reuse_boulder0.png","pos":Vector2(0.050000,0.105941),"render_size_px":Vector2(319.415,273.456),"sort_by_feet":true,"depth_sort_foot_y":0.22600,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_1","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.250141,0.244572),"render_size_px":Vector2(313.110,104.370),"sort_by_feet":true,"depth_sort_foot_y":0.29300,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_2","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.340092,0.283522),"render_size_px":Vector2(203.522,67.841),"sort_by_feet":true,"depth_sort_foot_y":0.31500,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_3","texture":"res://art/modules/ancient_temple_assembled_20261016/reuse_boulder0.png","pos":Vector2(0.575000,0.187941),"render_size_px":Vector2(319.415,273.456),"sort_by_feet":true,"depth_sort_foot_y":0.30800,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_4","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.660084,0.286943),"render_size_px":Vector2(187.866,62.622),"sort_by_feet":true,"depth_sort_foot_y":0.31600,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_5","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.782099,0.361100),"render_size_px":Vector2(219.177,73.059),"sort_by_feet":true,"depth_sort_foot_y":0.39500,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_6","texture":"res://art/modules/ancient_temple_assembled_20261016/reuse_boulder0.png","pos":Vector2(0.791000,0.408260),"render_size_px":Vector2(302.604,259.064),"sort_by_feet":true,"depth_sort_foot_y":0.52200,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_7","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.600106,0.669679),"render_size_px":Vector2(234.833,78.278),"sort_by_feet":true,"depth_sort_foot_y":0.70600,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_8","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.503127,0.650415),"render_size_px":Vector2(281.799,93.933),"sort_by_feet":true,"depth_sort_foot_y":0.69400,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_9","texture":"res://art/modules/ancient_temple_assembled_20261016/reuse_boulder0.png","pos":Vector2(0.190000,0.339260),"render_size_px":Vector2(302.604,259.064),"sort_by_feet":true,"depth_sort_foot_y":0.45300,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_10","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.105106,0.365679),"render_size_px":Vector2(234.833,78.278),"sort_by_feet":true,"depth_sort_foot_y":0.40200,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"deep_tunnel","texture":"res://art/modules/linxi_mountain_road_20261030g/cave_mouth.png","pos":Vector2(0.124000,0.181771),"render_size_px":Vector2(293.210,209.436),"sort_by_feet":true,"depth_sort_foot_y":0.25000,"modulate":Color(0.69,0.75,0.79,1)},
+	{"id":"camp_tunnel","texture":"res://art/modules/linxi_mountain_road_20261030g/cave_mouth.png","pos":Vector2(0.900000,0.744564),"render_size_px":Vector2(238.233,170.167),"sort_by_feet":true,"depth_sort_foot_y":0.80000,"modulate":Color(0.70,0.75,0.78,1)},
+	{"id":"miner_crossing","texture":"res://art/modules/four_settlements_20261030e/wood_pier.png","pos":Vector2(0.422958,0.366535),"render_size_px":Vector2(317.899,126.211),"z_index":-125}
+]
 blockers = []
 interactions = [
 	{"id": "cave_water_cache", "pos": Vector2(0.720, 0.690), "size": Vector2(0.105, 0.086), "activation": "interact", "label": "检查油布药包", "action": "dialog:ch1_zhuwei_cave_water_cache", "visual_texture": "res://art/modules/zhuwei_waterway_20261113/oilcloth_parcel.png", "visual_render_size_px": Vector2(80, 53.333333), "visual_z_index": -1, "clickable": true, "hide_flag": "looted_zhuwei_cave_water_cache"}
@@ -31,3 +57,9 @@ blocked_probes = [
 	{"id": "water_upper_void", "pos": Vector2(0.500, 0.010)},
 	{"id": "water_lower_void", "pos": Vector2(0.500, 0.990)}
 ]
+
+metadata/terrain = "cave"
+
+metadata/watercourses = [{"id":"underground_stream","type":"underground","direction":Vector2(0,1),
+ "banks":[PackedVector2Array(0.4,0,0.42,0.1,0.405,0.19,0.39,0.28,0.376,0.35,0.377,0.43,0.34,0.53,0.31,0.6,0.326,0.72,0.29,0.86,0.25,1),
+PackedVector2Array(0.4,1,0.43,0.865,0.453,0.7,0.432,0.61,0.453,0.52,0.479,0.43,0.47,0.345,0.476,0.27,0.498,0.19,0.51,0.1,0.515,0)],"boundary":PackedVector2Array()}]

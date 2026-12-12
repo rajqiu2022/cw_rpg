@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"wanderer_shatter_palm"
+display_name = "伏魔碎碑掌"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_palm_wave_v1.png"
+description = "散修奇人「古碑盲僧·觉尘」所传群攻内功绝学，不限兵器。对全体敌人造成固定 38 + 内劲攻击 × 135% 内功伤害，并直接震伤经脉（附加高额内伤），专克真气护体 Boss。"
+origin = "觉尘禅师掌印透石三寸，劲力隔空贯脉。散修以此破敌内息，再接内功爆发可触发震脉内爆。"
+kind = 0
+target = 1
+delivery = 2
+mp_cost = 24
+quality = 4
+fixed_damage = 38
+attack_scaling = 135
+effect_value = 32
+hit_count = 1
+animation_id = &"wanderer_shatter_palm"
+required_weapon_type = &""
+martial_category = &""
+damage_type = 1
+base_hit_chance = 0.96
+required_insight = 13
+max_level = 10
+school = "wanderer"
+is_internal_art = false
+inflicted_status = &"internal_injury"
+status_chance = 1.0
+status_duration = 3
+complemented_by = "wanderer_vajra_mind"
+complement_bonus_scaling = 20
+complement_bonus_desc = "配合金刚不动意时提升 20% 攻击系数"

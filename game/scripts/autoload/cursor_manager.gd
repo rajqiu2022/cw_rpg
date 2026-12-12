@@ -15,6 +15,14 @@ func _ready() -> void:
 	apply_cursors()
 
 
+func _exit_tree() -> void:
+	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND, Input.CURSOR_WAIT]:
+		Input.set_custom_mouse_cursor(null, shape)
+	_arrow = null
+	_hand = null
+	_wait = null
+
+
 func _load_cursors() -> void:
 	if ResourceLoader.exists(CURSOR_ARROW_PATH):
 		_arrow = load(CURSOR_ARROW_PATH)

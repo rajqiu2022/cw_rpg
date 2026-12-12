@@ -7,13 +7,18 @@ const CURSOR := preload("res://scripts/field/altar_dialogue.gd").CURSOR
 const ACTION := "battle_group_then:ch8_false_order_courier,ch8_false_order_escort:ch8_false_order_victory"
 const TENSION := preload("res://scripts/audio/music_catalog.gd")
 const DELEGATE := preload("res://art/characters/npc_identity_20261117/wudang_disciple_idle.png")
-const LIEYUN := preload("res://art/characters/luoyang_soldier_diversity_20261019y/npc_escort_guard_luoyang_squad_leader_idle_down_1f_y1_runtime.png")
-const OFFICER := preload("res://art/characters/luoyang_soldier_diversity_20261019y/npc_escort_guard_luoyang_young_gate_sentry_idle_down_1f_y1_runtime.png")
-const SCRIBE := preload("res://art/modules/luoyang_docks_office_20261016h/npc_docks_booking_clerk_idle_down_1f_v1_runtime.png")
+const LIEYUN := preload("res://art/characters/npc_zhuwei_escort_idle_down_25d_4f.png")
+const OFFICER := preload("res://art/characters/street_expansion_v1/npc_escort_guard_idle_down_4f_v2_runtime.png")
+const SCRIBE := preload("res://art/characters/npc_identity_20261117/assembly_registrar_idle.png")
 const TEACHER := preload("res://art/characters/npc_zhuwei_innkeeper_v1_idle_down_25d_4f.png")
-const COURIER := preload("res://art/sprites/battle/story_duels_20261121/courier/field_ready.tres")
-const ESCORT := preload("res://art/sprites/battle/story_duels_20261121/escort/field_ready.tres")
-const DRAWN := preload("res://art/sprites/battle/story_duels_20261121/escort/field_drawn.tres")
+const COURIER := preload("res://data/enemies/ch8_false_order_courier.tres")
+const ESCORT := preload("res://data/enemies/ch8_false_order_escort.tres")
+const ORDER_GESTURE := [
+	preload("res://art/sprites/battle/story_duels_20261121/courier/needle/signature_01.tres"),
+	preload("res://art/sprites/battle/story_duels_20261121/courier/needle/signature_02.tres"),
+	preload("res://art/sprites/battle/story_duels_20261121/courier/needle/signature_03.tres"),
+	preload("res://art/sprites/battle/story_duels_20261121/courier/needle/signature_04.tres"),
+]
 
 var field: Node
 var courier: NPCNode
@@ -97,16 +102,16 @@ func _ready() -> void:
 		teacher = Vector2(-105,-58)
 		watch = Vector2(-278,28)
 		guard_name = "烈云明哨"
-	actor("scribe", "内院录事", SCRIBE, 1, scribe)
+	actor("scribe", "内院录事", SCRIBE, 4, scribe)
 	actor("teacher", "茗雾旧教习", TEACHER, 4, teacher)
-	actor("watch", guard_name, guard_art, 1, watch)
+	actor("watch", guard_name, guard_art, 4, watch)
 	if witness_plan == "split":
-		actor("helper", "行义帮护送人", OFFICER, 1, scribe + Vector2(-66,71))
+		actor("helper", "行义帮护送人", OFFICER, 4, scribe + Vector2(-66,71))
 		actors.watch.position = teacher + Vector2(52, 67)
 	actor("delegate", "五派代表", DELEGATE, 4, Vector2(-345,123))
-	actor("lieyun", "烈云护使", LIEYUN, 1, Vector2(-342,-40))
-	actor("courier", "茗雾假令传使", COURIER, 1, Vector2(240,-35))
-	actor("escort", "茗雾护令客", ESCORT, 1, Vector2(373,72))
+	actor("lieyun", "烈云护使", LIEYUN, 4, Vector2(-342,-40))
+	enemy_actor("courier", COURIER, Vector2(240,-35))
+	enemy_actor("escort", ESCORT, Vector2(373,72))
 	var layer := CanvasLayer.new()
 	layer.layer = 110
 	add_child(layer)
@@ -115,11 +120,12 @@ func _ready() -> void:
 	bar.position = Vector2(22, 18)
 	bar.add_theme_constant_override("separation", 16)
 	hint = Label.new()
-	hint.text = "F5 存档"
+	hint.text = "" if PlatformBridge.is_mobile_runtime() else "F5 存档"
+	hint.visible = not PlatformBridge.is_mobile_runtime()
 	hint.add_theme_constant_override("outline_size", 5)
 	bar.add_child(hint)
 	skip = Button.new()
-	skip.text = "跳过演出（Esc）"
+	skip.text = "跳过演出" if PlatformBridge.is_mobile_runtime() else "跳过演出（Esc）"
 	skip.focus_mode = Control.FOCUS_NONE
 	bar.add_child(skip)
 	skip.pressed.connect(request_skip)
@@ -127,18 +133,53 @@ func _ready() -> void:
 	EventBus.field_cutscene_requested.connect(_finish_requested)
 
 func actor(key: String, title: String, tex: Texture2D, frames: int, at: Vector2) -> void:
+	var frameset := SpriteFrames.new()
+	for i in frames:
+		var cell := AtlasTexture.new()
+		cell.atlas = tex
+		cell.region = Rect2(i * tex.get_width() / frames, 0, tex.get_width() / frames, tex.get_height())
+		cell.filter_clip = true
+		frameset.add_frame(&"default", cell)
+	place_actor(key, title, frameset, at, tex.get_height(), false)
+
+func enemy_actor(key: String, definition: EnemyDef, at: Vector2) -> void:
+	var frameset := SpriteFrames.new()
+	for path in definition.ready_frame_paths:
+		frameset.add_frame(&"default", load(path))
+	frameset.add_animation(&"gesture")
+	if key == "courier":
+		for texture in ORDER_GESTURE:
+			frameset.add_frame(&"gesture", texture)
+	else:
+		for path in definition.move_frame_paths + definition.attack_frame_paths:
+			frameset.add_frame(&"gesture", load(path))
+	frameset.set_animation_speed(&"gesture", 5.0)
+	frameset.set_animation_loop(&"gesture", false)
+	place_actor(key, definition.display_name, frameset, at, 408, true)
+
+func place_actor(key: String, title: String, frameset: SpriteFrames, at: Vector2, height: int, enemy: bool) -> void:
 	var root := Node2D.new()
 	add_child(root)
 	root.position = at
 	root.name = key
 	actors[key] = root
-	var sprite := Sprite2D.new()
+	var sprite := AnimatedSprite2D.new()
 	sprite.name = "Body"
-	sprite.texture = tex
-	sprite.hframes = frames
-	sprite.scale = Vector2.ONE * 145.0 / tex.get_height()
-	sprite.position.y = -69
+	sprite.sprite_frames = frameset
+	frameset.set_animation_speed(&"default", 2.0)
+	sprite.scale = Vector2.ONE * (190.0 if enemy else 145.0) / height
+	sprite.position.y = -70
 	root.add_child(sprite)
+	if enemy:
+		var update_facing := func() -> void:
+			var tex := frameset.get_frame_texture(sprite.animation, sprite.frame)
+			sprite.flip_h = BattleSpriteFacing.faces_right(tex, false)
+		sprite.frame_changed.connect(update_facing)
+		sprite.animation_changed.connect(update_facing)
+		sprite.animation_finished.connect(sprite.play.bind(&"default"))
+		update_facing.call()
+	sprite.play(&"default")
+	sprite.frame = absi(hash(key)) % frameset.get_frame_count(&"default")
 	var caption := Label.new()
 	caption.text = title
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -165,14 +206,15 @@ func _line(_speaker: String, _text: String, _choices: bool, _portrait: String) -
 		actors.delegate.position = Vector2(-98,76)
 	if beat == &"shield":
 		actors.escort.position = Vector2(61,75)
-		actors.escort.get_node("Body").texture = DRAWN
 	motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
 	match beat:
 		&"assembly": move_actor(actors.delegate, Vector2(-167,108), 0.78)
-		&"declare": move_actor(actors.courier, Vector2(140,-18), 0.64)
+		&"declare":
+			actors.courier.get_node("Body").play(&"gesture")
+			move_actor(actors.courier, Vector2(140,-18), 0.64)
 		&"challenge": move_actor(actors.delegate, Vector2(-98,76), 0.54)
 		&"draw":
-			actors.escort.get_node("Body").texture = DRAWN
+			actors.escort.get_node("Body").play(&"gesture")
 			move_actor(actors.escort, Vector2(61,75), 0.70)
 		&"shield":
 			# Use the real hero and respect the same walkable map as ordinary movement.
@@ -209,9 +251,6 @@ func _motion_finished() -> void:
 func _process(_delta: float) -> void:
 	for who: Node2D in actors.values():
 		field._update_actor_depth(who)
-		var sprite := who.get_node("Body") as Sprite2D
-		if sprite.hframes > 1:
-			sprite.frame = int(Time.get_ticks_msec() / 190) % sprite.hframes
 
 func _input(event: InputEvent) -> void:
 	if dispatched:

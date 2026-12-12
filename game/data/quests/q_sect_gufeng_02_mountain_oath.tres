@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_gufeng_02_mountain_oath"
+title = "古峰门派·断崖立盟誓"
+kind = 1
+is_high_difficulty = true
+recommended_level = 17
+desc_not_started = "古峰堡主让你携信物与烈云旧部验明当年火并旧账，避免两派再中离间计。"
+desc_in_progress = "击退蓄意挑起血斗的暗桩杀手，稳住古峰与烈云旧部的停火盟约。"
+desc_completed = "旧怨得解，古峰堡与烈云正统约定共讨幕后真凶。"
+tracker_hint = "古峰课业 · 烈云旧渡"
+completion_triggers = Array[String](["flag_set:sect_gufeng_q2_done"])
+starts_in_chapter = 6
+completes_in_chapter = 7
+reward_gold = 210
+reward_exp = 320
+reward_items = Array[Dictionary]([])

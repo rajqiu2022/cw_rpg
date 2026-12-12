@@ -7,8 +7,11 @@ const ENCHANTMENT=preload("res://scripts/appearance/seven_star_enchantment.gdsha
 const StarParticles=preload("res://scripts/appearance/seven_star_particles.gd")
 const CombatPose=preload("res://art/characters/battle_stances_20261109/combat_pose_data.gd")
 const Gauntlets=preload("res://scripts/appearance/enchanted_gauntlets.gd")
+const HeroSkin = preload("res://art/characters/hero_sprite_c/hero_skin.gd")
+const FIELD_CLIPS := ["idle", "idle_up", "idle_down", "walk", "walk_up", "walk_down"]
 var data: Dictionary
 var textures: Dictionary
+var use_field_skin := true
 var body := Sprite2D.new()
 var hand := Sprite2D.new()
 var carry_arm := Polygon2D.new()
@@ -31,8 +34,9 @@ var enchantment: ShaderMaterial
 var star_particles: Node2D
 var gauntlets: Node2D
 
-func configure(manifest: Dictionary, loaded: Dictionary) -> void:
+func configure(manifest: Dictionary, loaded: Dictionary, field_skin := true) -> void:
 	data=manifest; textures=loaded
+	use_field_skin=field_skin
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	body.centered=false; body.z_index=1; add_child(body)
 	add_child(socket); weapon.centered=false; socket.add_child(weapon)
@@ -68,6 +72,8 @@ func configure(manifest: Dictionary, loaded: Dictionary) -> void:
 			hilt.filter_clip=true
 			front_hilt_textures[key]=hilt
 	for clip_id: String in data.clips:
+		if use_field_skin and clip_id not in FIELD_CLIPS:
+			continue
 		var clip: Dictionary=data.clips[clip_id]
 		var frames: Array=[]
 		for p: Dictionary in clip.frames:
@@ -123,6 +129,9 @@ func show_pose(id: String, clip_id: String, index: int, face: int, clock: float,
 	var layers: Array=atlases[clip_id][index]
 	body.texture=layers[0]; body.position=-foot
 	body.scale=Vector2.ONE*float(p.get("source_scale",1.0))
+	var spar_salute := clip_id == "victory" and not str(SceneRouter.get_battle_payload().get("spar_id", "")).is_empty()
+	if use_field_skin or spar_salute:
+		HeroSkin.apply_to(body, "spar_salute" if spar_salute else clip_id, index, foot, float(p.get("source_scale", 1.0)), face)
 	hand.texture=atlases[clip_id][index][1]; hand.position=Vector2(p.hand_center[0]-23,p.hand_center[1]-23)-foot
 	var arm_points: PackedVector2Array=atlases[clip_id][index][2]
 	carry_arm.visible=sheathed and not arm_points.is_empty()
@@ -142,7 +151,9 @@ func show_pose(id: String, clip_id: String, index: int, face: int, clock: float,
 	var ready_stance := clip_id.begins_with("ready_")
 	var legacy_ready := clip_id=="idle" and not sheathed and not back_carried and not concealed and id not in ["unarmed","immortal_gauntlets"]
 	var wearing_gauntlets:=id=="immortal_gauntlets"
-	socket.visible=id!="unarmed" and not wearing_gauntlets and not hand_action and (reveal_dart if throwing else (not concealed or clip_id=="attack"))
+	socket.visible=not spar_salute and id!="unarmed" and not wearing_gauntlets and not hand_action and (reveal_dart if throwing else (not concealed or clip_id=="attack"))
+	if use_field_skin and sheathed and face < 0 and direction == "side":
+		socket.hide()
 	var grip_overlay := socket.visible and (legacy_ready or ready_stance or clip_id.begins_with("fast_"))
 	_show_grip(ready_fingers,layers[4],textures[p.texture],foot,grip_overlay)
 	_show_grip(far_ready_fingers,layers[5],textures[p.texture],foot,grip_overlay)
@@ -156,7 +167,7 @@ func show_pose(id: String, clip_id: String, index: int, face: int, clock: float,
 			gauntlets.setup(textures)
 		gauntlets.show_hands(p,foot,clock)
 	if gauntlets!=null:
-		gauntlets.visible=wearing_gauntlets
+		gauntlets.visible=wearing_gauntlets and not spar_salute
 	if not socket.visible:
 		return
 
@@ -210,13 +221,14 @@ func show_pose(id: String, clip_id: String, index: int, face: int, clock: float,
 	elif id=="buddha_subduing_staff" and ready_stance:
 		angle = 107.0
 
-	# The exposed cutting edge is on the inner side of the source art.
-	# Reflect the whole drawn assembly around the grip before rotating the swing.
-	if id=="jinhe_duanyue_blade" and not sheathed:
-		var drawn_scale:=socket.scale
-		socket.transform=Transform2D(deg_to_rad(angle),Vector2(-drawn_scale.x,drawn_scale.y),0.0,socket.position)
-	else:
-		socket.rotation=deg_to_rad(angle)
+	# Source blades do not all put the bevel on the same side. Normalize the
+	# blade around its grip before the authored swing, then mirror the complete
+	# actor for left-facing combat. Sheaths retain their own authored mount.
+	# Construct afresh: Node2D decomposes negative X scales as a 180° rotation
+	# and negative Y, so reusing a prior decomposition can invert a later frame.
+	var drawn_scale := socket.scale.abs()
+	var edge_axis := 1.0 if sheathed else Carry.drawn_cross_axis(id)
+	socket.transform = Transform2D(deg_to_rad(angle), Vector2(drawn_scale.x * edge_axis, drawn_scale.y), 0.0, socket.position)
 	weapon.position=-grip
 	weapon.material=enchantment if enchanted else null
 	if enchanted:

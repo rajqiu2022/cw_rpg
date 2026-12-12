@@ -24,6 +24,7 @@ SHEETS = {
     "women": ("siying", "chu", "wantang", "worried_woman"),
     "road": ("he", "elder_clerk", "peddler", "edict_bearer"),
     "mist": ("scout", "mask_captain", "burner", "poisoner"),
+    "market_shopper": ("market_shopper",),
 }
 CAST = {
     "hero": "冷孤云", "master": "刑樊天", "du": "杜青衫", "smith": "铁匠刘 铁匠师傅",
@@ -34,15 +35,19 @@ CAST = {
     "you": "游天鸿 观瀑老者", "elder_clerk": "府衙老吏 旧渡记档人 棋叟",
     "peddler": "走村货郎 中原行商", "woman_clerk": "诗会执事",
     "apprentice": "药铺学徒 林西送药人 布庄伙计", "farmer": "候见乡民 旧案幸存者",
-    "merchant": "范掌柜 神秘商人 铁算盘任敖", "innkeeper": "客栈老板",
+    "merchant": "西栈掌灯人 范掌柜 神秘商人 铁算盘任敖", "innkeeper": "客栈老板",
     "herbalist": "药师苏伯 沈伯 参农沈伯 外院老药工 药铺掌柜",
     "hunter": "旧猎户", "taoist": "清虚道长 玄真道长", "monk": "岳闻钟",
     "papermaker": "老纸匠", "constable": "捕快韩策", "swordswoman": "凌霜",
     "swordsman": "左明远 寒岭守藏人 白额鹿侯七", "enforcer": "古疆雷 上古魔将 山寨大王 白水截证首领 破封卢循",
     "ferryman": "船夫赵大江 老漕卒 翻舟许五", "bandit": "洛阳地痞 墨手温迟",
-    "guard": "机关廊精锐监守 守村人 聚义厅引路人", "scholar": "大会乐师 茶镇经手人",
+    "vegetable_vendor": "晒盐村民", "market_shopper": "采买妇人 采购妇人",
+    "zhuwei_worried_woman": "焦急妇人",
+    "xue_wanguan": "薛万贯",
+    "lu_xiuniang": "陆绣娘",
+    "guard": "古峰受伤弟子 候值军士 巡城军士 巡街军士 机关廊精锐监守 守村人 聚义厅引路人", "scholar": "大会乐师 茶镇经手人",
     "mist_envoy": "茗雾截盟使", "disciple": "薛影手下",
-    "archivist": "茗雾内署护档使", "flag_captain": "伪旗统领 负伤的伪旗统领 假烈云盟首领 伪烈云盟首领",
+    "archivist": "茗雾内署护档使", "flag_captain": "扣驿甲头 伪旗统领 负伤的伪旗统领 假烈云盟首领 伪烈云盟首领",
     "edict_bearer": "茗雾假令传使", "mask_captain": "蒙面杀手精英 蒙面头领 蒙面杀手首领",
     "scout": "蒙面杀手甲 茗雾密探", "assassin": "蒙面杀手乙 黑衣人 蒙面人",
     "poisoner": "茗雾销卷使 茗雾点烽手", "burner": "茗雾焚册客 茗雾焚令手",
@@ -58,8 +63,8 @@ RULES = [
     ("assassin", "蒙面|刺客|杀手|灭口|断卷|茗雾|黑风"), ("lieyun_officer", "烈云|校尉|守备"),
     ("bandit", "山贼|匪|劫|私枭|芦荡私|赤疤|灰手|水鬼|夜鹞|黑狼|飞索|盗印|割囊|矿豺|游盗|断指"),
     ("enforcer", "头目|刀头|统领|突袭|伏杀|封渡队正"),
-    ("constable", "巡捕|都头|捕快|巡村老兵|总管|队正"),
-    ("guard", "巡|守卫|守山|守望|兵|哨|镖|护卫|护院|追兵|看守|门吏"),
+    ("constable", "巡捕|都头|捕快|巡村老兵|总管|队正|军官|校官"),
+    ("guard", "巡|守卫|守山|守望|兵|哨|镖|护卫|护院|追兵|看守|门吏|军士|军卒|甲士|卫卒|卫士|营卒"),
     ("instructor", "教头|教习|考官|考校|练家子|师兄|力士"), ("disciple", "弟子|试炼|剑士"),
     ("swordsman", "刀客|剑客|侠客|五派代表"), ("magistrate", "府尹|县令|知府"),
     ("elder_clerk", "老吏|老账|老先生"), ("scholar", "账|簿|书|录|执笔|官|文|棋|诗|记事|秤|案卷|村塾|驿丞|执事"),
@@ -126,6 +131,13 @@ def main():
                 if min(w, h) < 500:
                     raise ValueError(f"Dialogue bust too small: {uri}")
                 regions[key] = [uri, left, top, w, h]
+    for key, actor in {"qinghe": "shen_qinghe", "yue": "yuewuheng", "siying": "zhao_siying", "qi": "qi_yunsheng"}.items():
+        regions[key] = [f"res://art/characters/companion_dialogue/{actor}/portrait.png"]
+    portrait = ART + "zhuwei_worried_woman.png"
+    with Image.open(GAME / portrait.removeprefix("res://")) as art:
+        regions["zhuwei_worried_woman"] = [portrait, 0, 0, art.width, art.height]
+    for actor in ("xue_wanguan", "lu_xiuniang"):
+        regions[actor] = [f"res://art/characters/demo_luoyang_rescue_20261201/{actor}_portrait.png"]
     names, paths = enumerate_bindings()
     ids = {key: i for i, key in enumerate(regions)}
     index = {

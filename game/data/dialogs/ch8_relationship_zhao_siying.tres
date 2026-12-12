@@ -6,12 +6,12 @@ script=ExtResource("2")
 node_id=&"start"
 speaker="赵思颖"
 text="案卷会留在府衙，伤和病却不会等案卷审完。洛阳城外还有很多人，只知道亲人死了，不知道该怎样继续活。"
-on_end="next:choice"
+on_end="next:answer"
 [sub_resource type="Resource" id="choice"]
 script=ExtResource("2")
-node_id=&"choice"
-speaker=""
-text="长期同行最深的是赵思颖。如何回应？"
+node_id=&"answer"
+speaker="冷孤云"
+text="有些话，我想当面说。"
 choices=Array[Dictionary]([{"text":"与你沿驿路行医，也继续替无名者查案","next":"together","set_flag":{"ch8_relationship_choice_zhao_siying":true}},{"text":"各守自己的路，仍在需要时彼此相助","next":"independent","set_flag":{"ch8_relationship_choice_independent":true}}])
 [sub_resource type="Resource" id="together"]
 script=ExtResource("2")

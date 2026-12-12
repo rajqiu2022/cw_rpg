@@ -39,7 +39,14 @@ extends Resource
 @export var guard: int = 7         ## 防御
 
 @export var max_hp: int = 100
-@export var hp: int = 100
+## Runtime-only reference to a protected combatant's status effects.
+var armor_guard_status: Variant = null
+@export var hp: int = 100:
+	set(value):
+		if value <= 0 and armor_guard_status != null and int(armor_guard_status.get("armor_break", 0)) <= 0:
+			hp = 1
+		else:
+			hp = value
 @export var max_mp: int = 30
 @export var mp: int = 30
 

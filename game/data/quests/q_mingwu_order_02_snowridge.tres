@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_mingwu_order_02_snowridge"
+title = "茗雾暗令二·雪岭嫁祸烈云"
+kind = 1
+is_high_difficulty = true
+recommended_level = 15
+desc_not_started = "山庄密使传令：在雪岭关烧毁古峰护粮信物并遗留烈云盟旗帜，逼迫四大门派围剿烈云。"
+desc_in_progress = "决定是否顺令嫁祸，或暗中联络封砚秋与古峰旧友反扣密使证物（高难战）。"
+desc_completed = "雪岭暗令已了结，正邪大势因你一念之差走向迥异分支。"
+tracker_hint = "茗雾师门 · 暗令抉择"
+completion_triggers = Array[String](["flag_set:mingwu_order_02_resolved"])
+starts_in_chapter = 5
+completes_in_chapter = 5
+reward_gold = 190
+reward_exp = 310
+reward_items = Array[Dictionary]([])

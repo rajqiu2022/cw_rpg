@@ -1,29 +1,15 @@
 extends "res://scripts/field/exit_zone.gd"
 ## Exact authored walkable passage; no radius across walls/water.
-const READY_OUTLINE := preload("res://build/luoyang_hall_portal_fix_20261024a_system01/portal_interaction_outline_CANDIDATE.gdshader")
 var _doorway_polygon := PackedVector2Array()
 var _player: Player
 var _safe_foot_guard: Callable
-var _ready_material: ShaderMaterial
-
-func _ready() -> void:
-	super._ready()
-	if marker_visual != null:
-		_ready_material = ShaderMaterial.new()
-		_ready_material.shader = READY_OUTLINE
-		_ready_material.set_shader_parameter("outline_color", Color(0.55, 0.94, 1.0, 1.0))
-		_ready_material.set_shader_parameter("outline_width", 24.0)
-		_ready_material.set_shader_parameter("base_strength", 0.0)
-		_ready_material.set_shader_parameter("pulse", 0.0)
-		marker_visual.material = _ready_material
 
 func _process(delta: float) -> void:
+	var was_in_range := _in_range
 	_in_range = can_enter()
+	if _in_range != was_in_range:
+		_refresh_prompt()
 	super._process(delta)
-	if marker_visual != null:
-		marker_visual.modulate = Color(1.18, 1.12, 1.0, 1.0) if _in_range else (Color(0.94, 0.28, 0.12, 0.92) if is_locked else Color(1.0, 1.0, 1.0, 0.96))
-	if _ready_material != null:
-		_ready_material.set_shader_parameter("pulse", 1.0 if _in_range else 0.0)
 
 func can_enter() -> bool:
 	return not is_locked and (not action.is_empty() or not target_scene_id.is_empty()) and _doorway_safe()

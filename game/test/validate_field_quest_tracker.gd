@@ -37,8 +37,8 @@ func _ready() -> void:
 		var panel := hud.get_node("QuestSummaryPanel") as PanelContainer
 		var summary := hud.get_node("QuestSummaryPanel/QuestSummary") as RichTextLabel
 		_check(panel != null and panel.visible and panel.position.x < 50.0, "tracker is visible on the left")
-		var style := panel.get_theme_stylebox("panel")
-		_check(style is StyleBoxEmpty, "tracker has no black panel or border")
+		var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
+		_check(style != null and style.bg_color.a >= 0.35 and style.bg_color.a < 0.65, "tracker has a translucent background when the cursor is away")
 		_check(main.title in summary.text and tracked.title in summary.text, "tracker shows current main and tracked side quest")
 		_check("目标地点" in summary.text, "tracker labels its spoiler-free destination")
 		_check(main.desc_in_progress not in summary.text, "tracker does not expose the quest-log narrative")

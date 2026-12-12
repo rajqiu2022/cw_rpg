@@ -91,12 +91,15 @@ const FRAME_FOLDERS := {
 	},
 	&"luoyang_patrol": {
 		&"huashan_yijian": SPARRING_ROOT + "luoyang_patrol/thrust",
+		&"huashan_xixian": SPARRING_ROOT + "luoyang_patrol/thrust",
 	},
 	&"boss_luoyang_captain": {
 		&"heavy_swing": SPARRING_ROOT + "boss_luoyang_captain/sweep",
+		&"gufeng_kouguan": SPARRING_ROOT + "boss_luoyang_captain/sweep",
 	},
 	&"gufeng_trainee": {
 		&"gufeng_kaishan_yidao": SPARRING_ROOT + "gufeng_trainee/cleave",
+		&"gufeng_fuhu": SPARRING_ROOT + "gufeng_trainee/cleave",
 	},
 	&"lingyue_guard": {
 		&"lingyue_lingbo_yizhi": SPARRING_ROOT + "lingyue_guard/point",

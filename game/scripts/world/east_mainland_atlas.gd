@@ -10,10 +10,9 @@ const SEA := Color("254948")
 const EAST_PORT := &"east_tidegate_port"
 const ISLAND := &"openworld_east_sea_port"
 const BAILU := &"openworld_bailu_ferry"
-const WEST_TOWNS := "res://build/three_towns_world_20261029j_system01/town_registry.gd"
-const WEST_TRAILS := "res://build/adventure_world_20261031f_system01/world_links.gd"
+const CATALOG := preload("res://scripts/world/world_atlas_catalog.gd")
 
-var west: SceneScript
+var west_id: StringName
 var west_preview: Texture2D
 var east: SceneScript
 var local: SceneScript
@@ -22,6 +21,10 @@ var _portrait: Control
 var _textures: Dictionary = {}
 var _projection := Rect2()
 var _chart := preload("res://scripts/ui/minimap_exploration.gd").new()
+var _west_fog := preload("res://scripts/ui/minimap_exploration.gd").new()
+var _east_fog := preload("res://scripts/ui/minimap_exploration.gd").new()
+var west_only := false
+var can_unify := false
 var _paving: Array[Dictionary] = []
 var _local_map: Control
 var _west_size := Vector2.ZERO
@@ -43,27 +46,18 @@ func _ready() -> void:
 	set_process(false)
 
 
-func configure_overview(west_scene: SceneScript, preview: Texture2D) -> bool:
-	east = load(EAST_PATH) as SceneScript
-	west = west_scene
-	west_preview = preview
-	if west == null or west.map_layout == null or east == null or east.map_layout == null or west_preview == null:
-		return false
-	_west_size = Vector2(west.map_layout.design_size)
-	_east_size = Vector2(east.map_layout.design_size)
-	if int(west.get_meta("coordinate_space_version", -1)) != 16 or _west_size != Vector2(12288, 8192) or _east_size != Vector2(6144, 8192):
-		return false
-	_west_rows = west.map_layout.portals.duplicate()
-	for path in [WEST_TOWNS, WEST_TRAILS]:
-		var source := load(path) as Script
-		if source == null:
-			continue
-		for entry: Dictionary in source.call("portal_rows"):
-			var row := entry.duplicate()
-			row["pos"] = Vector2(row.world_foot) / _west_size
-			_west_rows.append(row)
-	queue_redraw()
-	return true
+func configure_overview(id: StringName) -> void:
+	west_id = id
+	var profile := CATALOG.profile(id)
+	_west_size = profile.get("size", Vector2.ZERO)
+	if east == null and ResourceLoader.exists(EAST_PATH):
+		east = load(EAST_PATH) as SceneScript
+	_east_size = Vector2(east.map_layout.design_size) if east != null and east.map_layout != null else Vector2.ZERO
+	can_unify = profile.get("version", 0) == 16 and _west_size == Vector2(12288, 8192) and _east_size == Vector2(6144, 8192)
+	_west_fog.read_saved(String(west_id))
+	if can_unify:
+		_east_fog.read_saved(String(east.scene_id))
+	_west_rows = CATALOG.arrivals(west_id)
 
 
 func configure_local(scene: SceneScript, actor: Node2D) -> void:
@@ -90,43 +84,46 @@ func _draw() -> void:
 	_marker_state.clear()
 	if local != null:
 		_draw_local()
-	elif west != null and west_preview != null and east != null:
+	elif west_preview != null and _west_size.x > 0.0:
 		_draw_overview()
 
 
 func _draw_overview() -> void:
-	var chart := Vector2(_west_size.x + _east_size.x, _west_size.y)
-	# The original page may append extra labels after opening; cover the
-	# full content area, including the letterbox, while this page is visible.
-	draw_rect(Rect2(Vector2.ZERO, size), Color("101c1b"))
+	var show_east := can_unify and not west_only
+	var chart := _west_size if not show_east else Vector2(_west_size.x + _east_size.x, _west_size.y)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("101e26"))
 	_projection = _fit(Rect2(Vector2.ZERO, size), chart)
 	var scale_px := _projection.size.x / chart.x
 	var west_rect := Rect2(_projection.position, _west_size * scale_px)
 	var east_rect := Rect2(Vector2(west_rect.end.x, west_rect.position.y), _east_size * scale_px)
 	draw_rect(_projection, SEA)
 	draw_texture_rect(west_preview, west_rect, false)
-	_draw_region(east.map_layout, east_rect, false, true)
+	if show_east:
+		_draw_region(east.map_layout, east_rect, false, true)
 	var west_ports := _portal_points(_west_rows, west_rect)
-	var east_ports := _portal_points(east.map_layout.portals, east_rect)
+	var east_ports := _portal_points(east.map_layout.portals, east_rect) if can_unify else {}
 	_ferry(west_ports.get(BAILU, Vector2.INF), west_ports.get(ISLAND, Vector2.INF), 16.0)
-	_ferry(west_ports.get(ISLAND, Vector2.INF), east_ports.get(EAST_PORT, Vector2.INF), -15.0)
-	_label("江湖行旅总览", Vector2(16, _projection.position.y - 44), 27, Color("f8e2ac"))
-	_label("白鹿渡  ·  东海埠  ·  潮门港", Vector2(16, _projection.end.y + 31), 15, Color("dec995"))
-	_ferry(Vector2(268, _projection.end.y + 26), Vector2(312, _projection.end.y + 26), 0.0)
-	_label("乘船航线", Vector2(321, _projection.end.y + 31), 15, Color("cde1cb"))
-	_label("中原", _projection.position + Vector2(14, 26), 22, Color("f8e2ac"))
-	_label("外海", Vector2(east_rect.position.x + 72, east_rect.position.y + 92), 21, Color("d1e5d9"))
-	_label("东大陆", Vector2(east_rect.end.x - 82, east_rect.position.y + 29), 21, Color("f8e2ac"))
+	if show_east:
+		_ferry(west_ports.get(ISLAND, Vector2.INF), east_ports.get(EAST_PORT, Vector2.INF), -15.0)
+	draw_texture_rect(_west_fog.texture, west_rect, false, _west_fog.FOG)
+	if show_east:
+		draw_texture_rect(_east_fog.texture, east_rect, false, _east_fog.FOG)
+	if show_east:
+		_label("中原", west_rect.position + Vector2(16, 31), 22, Color("ddccaa"))
+	if show_east:
+		_label("东大陆", east_rect.end - Vector2(85, 16), 22, Color("ddccaa"))
 	var label_rects: Array[Rect2] = [Rect2(_projection.position, Vector2(66, 32))]
 	for row in _west_rows:
 		var id := StringName(row.get("target_scene", ""))
-		if not west_ports.has(id):
+		if not west_ports.has(id) or not _west_fog.is_explored(row.pos):
 			continue
 		var pt: Vector2 = west_ports[id]
 		var gate := StringName(row.get("require_flag", ""))
 		var tone := Color("f4daa3") if gate == &"" or GameState.get_flag(gate) == true else Color("acb7b4")
 		_place_west_label(String(row.get("label", "")), pt, west_rect, label_rects, tone)
-	for row in east.map_layout.portals:
+	for row in east.map_layout.portals if show_east else []:
+		if not _east_fog.is_explored(row.pos):
+			continue
 		var id := StringName(row.target_scene)
 		var pt: Vector2 = east_ports[id]
 		var visited: bool = GameState.get_flag(visit_flag(id)) == true
@@ -139,14 +136,20 @@ func _draw_overview() -> void:
 	var current := SceneRouter.get_current_field_id()
 	var pos: Vector2 = east_ports.get(current, west_ports.get(current, Vector2.INF))
 	var field := get_tree().current_scene
-	if field != null and (current == east.scene_id or current == west.scene_id):
+	var in_east := can_unify and current == east.scene_id
+	if field != null and (in_east or current == west_id):
 		var actor := field.get("_player") as Node2D
 		if actor != null:
-			pos = (east_rect.position if current == east.scene_id else west_rect.position) + actor.position * scale_px
+			var point := actor.position
+			if current == west_id and actor.has_method("get_depth_sort_y"):
+				point = (actor.get_parent() as Node2D).to_local(Vector2(actor.global_position.x, actor.call("get_depth_sort_y")))
+			pos = (east_rect.position if in_east else west_rect.position) + point * scale_px
 	elif not pos.is_finite():
-		var anchor: Variant = SceneRouter.get_world_map_position_for_scene(current, west.scene_id)
+		var anchor: Variant = CATALOG.anchor(west_id, current)
 		if anchor is Vector2:
 			pos = west_rect.position + anchor * west_rect.size
+	if not show_east and (in_east or east_ports.has(current)):
+		pos = Vector2.INF
 	_set_marker.call_deferred(pos)
 
 

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogScript" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="DialogScript" load_steps=11 format=3]
 [ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
 [sub_resource type="Resource" id="start"]
@@ -13,7 +13,7 @@ script=ExtResource("2")
 node_id=&"people"
 speaker="冷孤云"
 text="有人会愤怒，也有人不愿再听。别替他们规定该怎样原谅；只保证补偿、坟名和证词调阅不会再由门派一句话收回。"
-on_end="next:end"
+on_end="next:ferry_knock"
 [sub_resource type="Resource" id="end"]
 script=ExtResource("2")
 node_id=&"end"
@@ -23,8 +23,46 @@ text="晨市商路已经恢复，证人也没有被人堵门。大家未必信�
 set_flags=Array[Dictionary]([{"key":"ch8_aftermath_zhuwei_done","value":true},{"key":"ch8_zhuwei_witnesses_safe","value":true}])
 city_outcomes=Array[Dictionary]([{"city":"zhuwei","key":"victim_families_informed","value":true},{"city":"zhuwei","key":"witnesses_safe_after_disclosure","value":true}])
 on_end="resolve_ch8_relationship_if_ready"
+[sub_resource type="Resource" id="ferry_knock"]
+script = ExtResource("2")
+node_id = &"ferry_knock"
+speaker = "旁白"
+text = "渡头传来两短一长三声梆响。守村人手里的茶泼了一袖，起身却只掀开帘子一角。"
+choices = Array[Dictionary]([{"text":"陪他去渡头看看","next":"lu_ting"},{"text":"先听完竹尾乡亲的消息","action":"next:end"}])
+
+[sub_resource type="Resource" id="lu_ting"]
+script = ExtResource("2")
+node_id = &"lu_ting"
+speaker = "陆汀"
+text = "我叫陆汀，小时候替爹收渡牌。阿姐掌船，快靠岸就敲这三声，叫我来接。那年我才十二。她的船沉了，这暗号怎么还有人知道？"
+portrait_path = "res://art/characters/portraits/generic/portrait_generic_older_man_v1.png"
+on_end = "next:ferry_tag"
+
+[sub_resource type="Resource" id="ferry_tag"]
+script = ExtResource("2")
+node_id = &"ferry_tag"
+speaker = "旁白"
+text = "芦苇间拴着一只空船。舱底半枚竹牌，缺口恰好合上陆汀腰间那半枚。两半拼起，背面才读得出一个「回」字。"
+add_evidence = Array[StringName]([&"ev_ch8_split_ferry_tag"])
+on_end = "next:ferry_reply"
+
+[sub_resource type="Resource" id="ferry_reply"]
+script = ExtResource("2")
+node_id = &"ferry_reply"
+speaker = "陆汀"
+text = "这一半你收着。那年我亲手把它放在阿姐掌心，才给她合的棺。"
+portrait_path = "res://art/characters/portraits/generic/portrait_generic_older_man_v1.png"
+on_end = "next:ferry_echo"
+
+[sub_resource type="Resource" id="ferry_echo"]
+script = ExtResource("2")
+node_id = &"ferry_echo"
+speaker = "旁白"
+text = "对岸又响了两声。陆汀抄起木槌，却一直没有敲第三下。雾合上了。"
+on_end = "next:end"
+
 [resource]
 script=ExtResource("1")
 dialog_id=&"ch8_aftermath_zhuwei"
 entry_node_id=&"start"
-nodes=Array[Resource]([SubResource("start"),SubResource("people"),SubResource("end")])
+nodes=Array[Resource]([SubResource("start"),SubResource("people"),SubResource("end"), SubResource("ferry_knock"), SubResource("lu_ting"), SubResource("ferry_tag"), SubResource("ferry_reply"), SubResource("ferry_echo")])

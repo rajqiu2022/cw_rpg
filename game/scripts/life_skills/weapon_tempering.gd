@@ -17,14 +17,23 @@ static func roll_affixes(base: Equipment, rng: RandomNumberGenerator) -> Array[S
 		result.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	return result
 
+const ATK_BONUS_BY_RANK := [0, 4, 9, 15]
+const CRIT_BONUS_BY_RANK := [0.0, 0.0, 0.02, 0.04]
+
 static func make_weapon(base: Equipment, rank: int, raw_affixes: Variant) -> Equipment:
 	if base == null or base.slot != Equipment.Slot.WEAPON or rank < 1 or rank > MAX_RANK:
 		return base
 	var item := base.duplicate() as Equipment
 	item.forge_rank = rank
-	item.atk_bonus += rank * 2
+	var atk_add: int = ATK_BONUS_BY_RANK[rank]
+	var crit_add: float = CRIT_BONUS_BY_RANK[rank]
+	item.atk_bonus += atk_add
+	item.crit_chance_bonus += crit_add
 	item.display_name += " +%d" % rank
-	item.description += "\n锻打：攻击 +%d。" % (rank * 2)
+	if crit_add > 0.0:
+		item.description += "\n锻打：攻击 +%d，暴击率 +%d%%。" % [atk_add, int(round(crit_add * 100.0))]
+	else:
+		item.description += "\n锻打：攻击 +%d。" % atk_add
 	if rank == MAX_RANK:
 		item.quality = mini(int(base.quality) + 1, int(Item.Quality.LEGENDARY)) as Item.Quality
 		if raw_affixes is Array:

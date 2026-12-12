@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/bounty_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+bounty_id = &"luoyang_blood_shura"
+display_name = "血手修罗·屠百川"
+title = "四阶绝杀 · 双态魔头"
+description = "中原闻风丧胆的宗师级狂徒，每两回合在重甲护身与罡气护脉间切换。需队友分工破甲与震脉，或以群毒持久破局。"
+board_city = &"luoyang"
+recommended_min_level = 20
+recommended_max_level = 22
+enemy_ids = Array[StringName]([&"bounty_blood_shura", &"wild_elite_convoy"])
+locations = Array[Dictionary]([{"scene_id":&"openworld_yanmen_pass","label":"雁门关外 · 血碑坡","pos":Vector2(0.7,0.5)}])
+reward_reputation = 80
+reward_training = 180
+reward_exp = 520
+reward_gold = 560
+reward_items = Array[Dictionary]([{"item_id":&"tiger_roar_blade","count":1}, {"item_id":&"life_extend_pill","count":2}])
+field_sprite_path = "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"

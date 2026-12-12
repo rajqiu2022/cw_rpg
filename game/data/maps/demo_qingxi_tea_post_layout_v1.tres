@@ -1,0 +1,249 @@
+[gd_resource type="Resource" script_class="WalkableMapLayout" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/walkable_map_layout.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+schema_version = 4
+design_size = Vector2i(1536, 1024)
+display_at_native_size = true
+fill_viewport = false
+walkable_regions = Array[PackedVector2Array]([
+	PackedVector2Array(0.030, 0.895, 0.030, 0.785, 0.145, 0.770, 0.215, 0.650, 0.120, 0.560, 0.095, 0.420, 0.175, 0.320, 0.305, 0.355, 0.425, 0.375, 0.605, 0.315, 0.710, 0.265, 0.835, 0.145, 0.895, 0.025, 0.965, 0.025, 0.945, 0.140, 0.830, 0.275, 0.775, 0.370, 0.965, 0.340, 0.980, 0.415, 0.805, 0.465, 0.735, 0.555, 0.640, 0.680, 0.525, 0.805, 0.420, 0.950, 0.235, 0.955, 0.165, 0.885)
+])
+visual_objects = [
+	{
+		"id": "back_left_crag",
+		"texture": "res://art/modules/huashan_map_20261029m/granite_crag.png",
+		"pos": Vector2(0.080, 0.120),
+		"render_size_px": Vector2(320, 160),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.180,
+		"collision_size": Vector2(0.140, 0.065),
+		"collision_offset": Vector2(0.0, 0.035),
+		"modulate": Color(0.92, 0.91, 0.86, 1)
+	},
+	{
+		"id": "back_left_grove",
+		"texture": "res://art/modules/miao_town_20261029f/trees.png",
+		"pos": Vector2(0.170, 0.125),
+		"render_size_px": Vector2(430, 356),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.245,
+		"collision_size": Vector2(0.085, 0.042),
+		"collision_offset": Vector2(0.0, 0.095),
+		"modulate": Color(0.92, 0.92, 0.85, 1)
+	},
+	{
+		"id": "back_right_grove",
+		"texture": "res://art/modules/miao_town_20261029f/trees.png",
+		"pos": Vector2(0.750, 0.090),
+		"render_size_px": Vector2(390, 322),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.200,
+		"collision_size": Vector2(0.075, 0.038),
+		"collision_offset": Vector2(0.0, 0.088),
+		"modulate": Color(0.91, 0.92, 0.85, 1)
+	},
+	{
+		"id": "qingxi_tea_pavilion",
+		"texture": "res://art/modules/demo_qingxi_tea_post/qingxi_tea_pavilion.png",
+		"pos": Vector2(0.455, 0.235),
+		"render_size_px": Vector2(560, 374),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.365,
+		"collision_size": Vector2(0.280, 0.125),
+		"collision_offset": Vector2(0.012, 0.045),
+		"modulate": Color(0.98, 0.96, 0.93, 1)
+	},
+	{
+		"id": "courier_grain_sacks",
+		"texture": "res://art/modules/luoyang_assembled_interiors_20261016g/grain_sack_stack_v1.png",
+		"pos": Vector2(0.165, 0.385),
+		"render_size_px": Vector2(132, 88),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.412,
+		"collision_size": Vector2(0.062, 0.032),
+		"collision_offset": Vector2(0.0, 0.014),
+		"modulate": Color(0.94, 0.91, 0.85, 1)
+	},
+	{
+		"id": "courier_water_trough",
+		"texture": "res://art/modules/redrock_gate_20261023c/trough.png",
+		"pos": Vector2(0.275, 0.370),
+		"render_size_px": Vector2(148, 92),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.398,
+		"collision_size": Vector2(0.068, 0.032),
+		"collision_offset": Vector2(0.0, 0.012),
+		"modulate": Color(0.84, 0.86, 0.84, 1)
+	},
+	{
+		"id": "courier_handcart",
+		"texture": "res://art/modules/luoyang_assembled_interiors_20261016g/wood_handcart_v1.png",
+		"pos": Vector2(0.215, 0.495),
+		"render_size_px": Vector2(168, 112),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.528,
+		"collision_size": Vector2(0.078, 0.042),
+		"collision_offset": Vector2(0.012, 0.015),
+		"modulate": Color(0.94, 0.91, 0.86, 1)
+	},
+	{
+		"id": "tea_post_supply_chest",
+		"texture": "res://art/modules/prop/chest_normal_closed_v1.png",
+		"pos": Vector2(0.125, 0.460),
+		"render_size_px": Vector2(68, 66),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.484,
+		"collision_size": Vector2(0.042, 0.030),
+		"collision_offset": Vector2(0.0, 0.012),
+		"interaction_label": "检查驿站货箱",
+		"interaction_size": Vector2(0.090, 0.085),
+		"interaction_offset": Vector2(0.0, 0.010)
+	},
+	{
+		"id": "pavilion_side_barrel",
+		"texture": "res://art/modules/prop/prop_linxi_barrel_wood_a.png",
+		"pos": Vector2(0.655, 0.325),
+		"render_size_px": Vector2(68, 46),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.344,
+		"collision_size": Vector2(0.036, 0.024),
+		"collision_offset": Vector2(0.0, 0.008),
+		"modulate": Color(0.95, 0.92, 0.87, 1)
+	},
+	{
+		"id": "pavilion_side_crate",
+		"texture": "res://art/modules/prop/prop_linxi_box_wood_a.png",
+		"pos": Vector2(0.695, 0.348),
+		"render_size_px": Vector2(74, 52),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.368,
+		"collision_size": Vector2(0.042, 0.026),
+		"collision_offset": Vector2(0.0, 0.008),
+		"modulate": Color(0.95, 0.92, 0.87, 1)
+	},
+	{
+		"id": "fork_road_sign",
+		"texture": "res://art/modules/prop/prop_zhuwei_road_sign.png",
+		"pos": Vector2(0.755, 0.380),
+		"render_size_px": Vector2(70, 106),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.422,
+		"collision_size": Vector2(0.022, 0.018),
+		"collision_offset": Vector2(0.0, 0.034),
+		"modulate": Color(0.94, 0.91, 0.86, 1)
+	},
+	{
+		"id": "entrance_stone_tablet",
+		"texture": "res://art/modules/prop/linxi_stone_tablet_v2.png",
+		"pos": Vector2(0.245, 0.710),
+		"render_size_px": Vector2(82, 92),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.746,
+		"collision_size": Vector2(0.038, 0.026),
+		"collision_offset": Vector2(0.002, 0.030),
+		"modulate": Color(0.93, 0.91, 0.86, 1)
+	},
+	{
+		"id": "npc_escort_master_demo",
+		"texture": "res://art/modules/demo_qingxi_tea_post/npc_escort_master_field.png",
+		"pos": Vector2(0.515, 0.435),
+		"render_size_px": Vector2(36, 104),
+		"z_index": 0,
+		"sort_by_feet": true,
+		"depth_sort_foot_y": 0.482,
+		"collision_size": Vector2(0.026, 0.018),
+		"collision_offset": Vector2(0.0, 0.040),
+		"interaction_label": "与老镖头交谈",
+		"interaction_size": Vector2(0.085, 0.085),
+		"interaction_offset": Vector2(0.0, 0.020)
+	},
+	{
+		"id": "shore_shrub_west",
+		"texture": "res://art/modules/miao_town_20261029f/bank_shrub.png",
+		"pos": Vector2(0.105, 0.620),
+		"render_size_px": Vector2(180, 90),
+		"z_index": -20,
+		"modulate": Color(0.90, 0.89, 0.80, 0.88)
+	},
+	{
+		"id": "shore_shrub_south",
+		"texture": "res://art/modules/miao_town_20261029f/bank_shrub.png",
+		"pos": Vector2(0.575, 0.745),
+		"render_size_px": Vector2(170, 85),
+		"z_index": -20,
+		"modulate": Color(0.89, 0.89, 0.81, 0.85)
+	}
+]
+blockers = []
+interactions = [
+	{
+		"id": "read_qingxi_tablet",
+		"pos": Vector2(0.285, 0.725),
+		"size": Vector2(0.085, 0.085),
+		"activation": "interact",
+		"label": "查看清溪驿界碑"
+	},
+	{
+		"id": "check_tea_stall_stove",
+		"pos": Vector2(0.425, 0.415),
+		"size": Vector2(0.100, 0.080),
+		"activation": "interact",
+		"label": "落座饮茶打听消息"
+	}
+]
+portals = [
+	{
+		"id": "exit_west_road",
+		"pos": Vector2(0.075, 0.835),
+		"size": Vector2(0.095, 0.095),
+		"label": "返回官道",
+		"target_scene": "world_map_jianghu",
+		"target_pos": Vector2(0.500, 0.500)
+	},
+	{
+		"id": "exit_northeast_pass",
+		"pos": Vector2(0.910, 0.090),
+		"size": Vector2(0.095, 0.095),
+		"label": "前往山岭驿道",
+		"target_scene": "world_map_jianghu",
+		"target_pos": Vector2(0.540, 0.460)
+	},
+	{
+		"id": "exit_east_ford",
+		"pos": Vector2(0.915, 0.395),
+		"size": Vector2(0.090, 0.085),
+		"label": "前往清溪古渡",
+		"target_scene": "world_map_jianghu",
+		"target_pos": Vector2(0.560, 0.520)
+	}
+]
+walkable_probes = [
+	{"id": "west_arrival", "pos": Vector2(0.115, 0.825)},
+	{"id": "central_courtyard", "pos": Vector2(0.455, 0.565)},
+	{"id": "tea_pavilion_front", "pos": Vector2(0.465, 0.440)},
+	{"id": "cart_yard", "pos": Vector2(0.295, 0.485)},
+	{"id": "fork_junction", "pos": Vector2(0.715, 0.425)},
+	{"id": "northeast_pass", "pos": Vector2(0.885, 0.115)},
+	{"id": "east_ford", "pos": Vector2(0.895, 0.395)}
+]
+blocked_probes = [
+	{"id": "pavilion_roof", "pos": Vector2(0.465, 0.285)},
+	{"id": "river_water", "pos": Vector2(0.840, 0.780)},
+	{"id": "northwest_crag", "pos": Vector2(0.080, 0.145)},
+	{"id": "handcart_footprint", "pos": Vector2(0.225, 0.510)}
+]

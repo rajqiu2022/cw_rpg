@@ -88,10 +88,20 @@ func update_view() -> void:
 		visible = false
 		return
 	var hud := get_parent() as Control
-	var plaque := hud.get_node_or_null("MapInfoPanel") as Control if hud != null else null
-	visible = hud == null or ((plaque == null or plaque.is_visible_in_tree()) and not (hud.has_method("is_right_menu_visible") and hud.call("is_right_menu_visible")))
+	var plaque: Control = _plaque_ref.get_ref() as Control if _plaque_ref != null else null
+	if plaque == null and hud != null:
+		plaque = hud.get_node_or_null("MapInfoPanel") as Control
+		if plaque != null:
+			_plaque_ref = weakref(plaque)
+			_plaque_original_position = plaque.position
+	var next_visible: bool = hud == null or ((plaque == null or plaque.is_visible_in_tree()) and not (hud.has_method("is_right_menu_visible") and bool(hud.call("is_right_menu_visible"))))
+	var layout_changed: bool = next_visible != visible
+	visible = next_visible
+	if not visible:
+		return
 	var viewport_size := get_viewport_rect().size
 	if viewport_size != _viewport_size:
+		layout_changed = true
 		_viewport_size = viewport_size
 		var ui_scale := clampf(viewport_size.y / 1080.0, 0.72, 1.0)
 		size = Vector2(280.0, 210.0) * ui_scale
@@ -101,12 +111,11 @@ func update_view() -> void:
 			if art != null:
 				top = maxf(top, art.get_global_rect().end.y + 10.0 * ui_scale)
 		top = clampf(top, 8.0, maxf(8.0, viewport_size.y - size.y - 12.0))
-		var right_margin := 16.0 * ui_scale
+		var safe := PlatformBridge.get_safe_margins() if PlatformBridge != null else Vector4.ZERO
+		var right_margin := 16.0 * ui_scale + safe.z
+		top = maxf(top, 116.0 * ui_scale + safe.y)
 		var canvas_position := Vector2(maxf(8.0, viewport_size.x - right_margin - size.x), top)
 		if art != null:
-			if _plaque_ref == null:
-				_plaque_ref = weakref(plaque)
-				_plaque_original_position = plaque.position
 			# The minimap sets the right edge; transparent plaque canvas is not width.
 			var center_x := maxf(8.0 + size.x * .5, viewport_size.x - right_margin - size.x * .5)
 			plaque.global_position += Vector2(center_x - art.get_global_rect().get_center().x, 0.0)
@@ -119,18 +128,25 @@ func update_view() -> void:
 	var foot := player.global_position
 	if player.has_method("get_depth_sort_y"):
 		foot.y = float(player.call("get_depth_sort_y"))
-	_player_world = world.to_local(foot)
-	_player_uv = _player_world / _world_size
-	_player_marker = _map_rect.position + _player_uv * _map_rect.size
-	_direction = String(player.get("_direction"))
+	var next_world := world.to_local(foot)
+	var next_uv := next_world / _world_size
+	var next_marker := _map_rect.position + next_uv * _map_rect.size
+	var next_dir := String(player.get("_direction"))
 	# Inverse the actual rendered camera canvas, including camera limits/zoom.
 	var inverse_canvas := get_viewport().get_canvas_transform().affine_inverse()
 	var a := world.to_local(inverse_canvas * Vector2.ZERO) / _world_size
 	var b := world.to_local(inverse_canvas * viewport_size) / _world_size
 	var low := a.min(b).clamp(Vector2.ZERO, Vector2.ONE)
 	var high := a.max(b).clamp(Vector2.ZERO, Vector2.ONE)
-	_view_rect = Rect2(_map_rect.position + low * _map_rect.size, (high - low) * _map_rect.size)
-	queue_redraw()
+	var next_view := Rect2(_map_rect.position + low * _map_rect.size, (high - low) * _map_rect.size)
+	var moved: bool = layout_changed or next_marker.distance_squared_to(_player_marker) > 0.01 or next_dir != _direction or not next_view.is_equal_approx(_view_rect)
+	_player_world = next_world
+	_player_uv = next_uv
+	_player_marker = next_marker
+	_direction = next_dir
+	_view_rect = next_view
+	if moved:
+		queue_redraw()
 
 
 func _draw() -> void:

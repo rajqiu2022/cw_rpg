@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"bounty_crimson_spear"
+display_name = "赤煞枪王·霍屠"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_red_scar_ready.png"
+battle_actor_scale = 0.86
+level = 16
+max_hp = 1680
+max_mp = 180
+attack = 132
+defense = 42
+speed = 22
+defense_stance = "heavy_armor"
+external_damage_resist_percent = 45
+internal_damage_resist_percent = 0
+breakable_armor = 22
+poison_weapons = false
+skill_ids = Array[StringName]([&"basic_attack", &"gufeng_fuhu", &"heavy_swing"])
+aggression = 0.85
+drop_gold_min = 140
+drop_gold_max = 210
+drop_exp = 290
+drop_items = Array[StringName]([&"iron_ore"])

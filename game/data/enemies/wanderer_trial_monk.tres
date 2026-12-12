@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"wanderer_trial_monk"
+display_name = "古碑盲僧·觉尘"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_ink_hand_ready.png"
+battle_actor_scale = 0.8
+level = 15
+max_hp = 920
+max_mp = 140
+attack = 56
+defense = 34
+speed = 23
+skill_ids = Array[StringName]([&"palm_strike", &"canghai_zhenyue_palms"])
+ai_type = 2
+reward_gold = 120
+reward_exp = 240
+is_boss = true
+description = "枯坐残碑三十年的盲眼高僧，真气护体难以外力撼动，唯内伤震脉或施毒可破。"
+defense_stance = "qi_barrier"
+external_damage_resist_percent = 35
+internal_damage_resist_percent = 10

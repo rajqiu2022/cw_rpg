@@ -37,7 +37,7 @@ const OFFICES := {
 	&"xiangzhou": [&"openworld_xiangzhou_city",Vector2(3290,1700)/Vector2(5632,4096),"襄州校场榜亭旁的江防府验缴处","襄州江防判官"],
 	&"jinling": [&"openworld_jinling_city",Vector2(4900,1990)/Vector2(5632,4096),"金陵东桥榜亭旁的府衙验缴处","金陵府推官"],
 }
-const OFFICER_ART := "res://art/characters/pc_hd_20261102c/paper_scholar_idle_native_20261106b02.png"
+const OFFICER_ART := "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"
 
 func office_city_for_board(board_id: StringName) -> StringName:
 	return StringName(COUNTY_BOARDS.get(board_id,{}).get("office",board_id))
@@ -115,38 +115,56 @@ func _board_pool(city: StringName) -> Array[BountyDef]:
 
 func get_board_entries(city_id: StringName) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
-	var available: Array[BountyDef] = []
 	var pool := _board_pool(city_id)
 	if pool.is_empty():
 		return entries
+	# 按推荐等级从低到高呈现全部一～四阶通缉令，让玩家清晰看到打榜难度递进与中后期追求
+	pool.sort_custom(func(a: BountyDef, b: BountyDef) -> bool:
+		if a.recommended_min_level != b.recommended_min_level:
+			return a.recommended_min_level < b.recommended_min_level
+		return String(a.bounty_id) < String(b.bounty_id)
+	)
 	var day := _board_day()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = ("%s:%d" % [city_id,day]).hash()
-	for i in range(pool.size()-1,0,-1):
-		var other := rng.randi_range(0,i)
-		var previous := pool[i]
-		pool[i] = pool[other]
-		pool[other] = previous
 	for def in pool:
 		var row := _state_for(def.bounty_id)
-		var status := StringName(row.get("status",STATUS_AVAILABLE))
-		if status in [STATUS_ACTIVE,STATUS_EVIDENCE,STATUS_DECISION]:
-			entries.append(_board_entry(def,row))
-		elif status!=STATUS_CAPTURED or (not FALSE_CASES.has(def.bounty_id) and int(row.get("filed_day",-1))<day):
-			available.append(def)
-	for i in range(mini(maxi(0,2-entries.size()),available.size())):
-		entries.append(_board_entry(available[i],{"status":STATUS_AVAILABLE}))
+		var status := StringName(row.get("status", STATUS_AVAILABLE))
+		if status == STATUS_CAPTURED and not FALSE_CASES.has(def.bounty_id) and int(row.get("filed_day", -1)) < day:
+			row = {"status": STATUS_AVAILABLE}
+		entries.append(_board_entry(def, row))
 	return entries
 
-func _board_entry(def: BountyDef,row: Dictionary) -> Dictionary:
-	var status := StringName(row.get("status",STATUS_AVAILABLE))
+
+static func tier_info_for_level(min_level: int) -> Dictionary:
+	if min_level >= 20:
+		return {"tier": 4, "label": "四阶 · 江湖绝杀", "color": "#8c1d18"}
+	if min_level >= 15:
+		return {"tier": 3, "label": "三阶 · 钦点巨寇", "color": "#9a4710"}
+	if min_level >= 9:
+		return {"tier": 2, "label": "二阶 · 府衙重案", "color": "#1e4b6e"}
+	return {"tier": 1, "label": "一阶 · 州镇新案", "color": "#1f5a3e"}
+
+
+func _board_entry(def: BountyDef, row: Dictionary) -> Dictionary:
+	var status := StringName(row.get("status", STATUS_AVAILABLE))
 	var office_label := office_label_for_board(def.board_city)
+	var tier := tier_info_for_level(def.recommended_min_level)
+	var tactic := ""
+	if not def.enemy_ids.is_empty():
+		var lead_path := "res://data/enemies/%s.tres" % String(def.enemy_ids[0])
+		if ResourceLoader.exists(lead_path):
+			var lead := load(lead_path) as EnemyDef
+			if lead != null:
+				match lead.defense_stance:
+					"heavy_armor": tactic = "破局：先破甲，再以重外功击之"
+					"qi_barrier": tactic = "破局：以虚实内功叠内伤震脉"
+					"dual_master": tactic = "破局：双态切换，破甲/内伤/毒伤并用"
 	return {
-		"bounty_id":def.bounty_id,"display_name":def.display_name,"title":def.title,"description":def.description,
-		"level_text":"%d～%d级"%[def.recommended_min_level,def.recommended_max_level],
-		"reward_text":("赏银 +%d（声望不增加）"%def.reward_gold) if _closed_quietly(row) else ("赏银 +%d　声望 +%d"%[def.reward_gold,def.reward_reputation]),
-		"status":status,
-		"location_label":office_label if status==STATUS_EVIDENCE else _active_location_label(def,row),
+		"bounty_id": def.bounty_id, "display_name": def.display_name, "title": def.title, "description": def.description,
+		"tier": int(tier.tier), "tier_label": String(tier.label), "tier_color": String(tier.color), "tactic_hint": tactic,
+		"level_text": "%d～%d级" % [def.recommended_min_level, def.recommended_max_level],
+		"reward_text": ("赏银 +%d（声望不增加）" % def.reward_gold) if _closed_quietly(row) else ("赏银 +%d  声望 +%d  阅历 +%d" % [def.reward_gold, def.reward_reputation, def.reward_training]),
+		"status": status,
+		"location_label": office_label if status == STATUS_EVIDENCE else _active_location_label(def, row),
 	}
 
 func accept_bounty(bounty_id: StringName) -> Dictionary:
@@ -209,7 +227,8 @@ func get_scene_npcs(scene_id: StringName) -> Array[Dictionary]:
 		var office: Array = OFFICES[city]
 		if office[0]!=scene_id:continue
 		npcs.append({"npc_id":OFFICE_ACTION+String(city),"npc_name":office[3],"pos":office[1],
-			"sprite_path":OFFICER_ART,"scale":0.91,
+			# Let NPCNode size the visible standing figure in world pixels.
+			"sprite_path":OFFICER_ART,"scale":0.0,
 			"interaction_action":"bounty_battle:"+OFFICE_ACTION+String(city)})
 	return npcs
 
@@ -246,7 +265,7 @@ func resolve_victory(bounty_id: StringName) -> Dictionary:
 	if not result.is_empty() and loot_id!=&"" and Inventory.load_item_by_id(loot_id)!=null:
 		row.gear_at_battle=loot_id
 		_states[String(bounty_id)]=row
-		var added := Inventory.slots.size()<Inventory.MAX_SLOTS and Inventory.add_item(loot_id,1)
+		var added := Inventory.bag_slot_count()<Inventory.MAX_SLOTS and Inventory.add_item(loot_id,1)
 		result.item_drops.append({"item_id":loot_id,"count":1 if added else 0,"uncollected":0 if added else 1})
 	return result
 
@@ -256,7 +275,7 @@ func _secure_evidence(def: BountyDef,row: Dictionary) -> Dictionary:
 	var evidence := Inventory.load_item_by_id(item_id)
 	if evidence==null:return {}
 	row.status=STATUS_EVIDENCE
-	row.inventory_evidence=Inventory.slots.size()<Inventory.MAX_SLOTS and Inventory.add_item(item_id,1)
+	row.inventory_evidence=Inventory.bag_slot_count()<Inventory.MAX_SLOTS and Inventory.add_item(item_id,1)
 	row.sealed_evidence=not row.inventory_evidence
 	_states[String(bounty_id)]=row
 	var storage := "物证已入背包。" if row.inventory_evidence else "背包已满，物证暂封在随身案袋。"

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogScript" format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="node"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("node")
+node_id = &"start"
+speaker = "货栈账房"
+text = "昨天有两笔。白日船头接十担净盐，夜里西栈掌灯人接一只空篓。奇就奇在，那只空篓办了两次换封。"
+choices = Array[Dictionary]([{"text": "找接十担盐的船头。", "next": "wrong"}, {"text": "追西栈掌灯人，查第二道封。", "next": "right"}])
+
+[sub_resource type="Resource" id="wrong"]
+script = ExtResource("node")
+node_id = &"wrong"
+speaker = "货栈账房"
+text = "白日那船没动过篓，十担盐的封也都在。再看看西栈那笔。"
+
+[sub_resource type="Resource" id="right"]
+script = ExtResource("node")
+node_id = &"right"
+speaker = "货栈账房"
+text = "你沿岸往西找。那人袖口也蹭了青蜡，至今还在装卸处等回信。"
+set_flags = Array[Dictionary]([{"key":"chief_mingwu_ledger","value":true}])
+
+[resource]
+script = ExtResource("script")
+dialog_id = &"chief_mingwu_ledger"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start"), SubResource("wrong"), SubResource("right")])

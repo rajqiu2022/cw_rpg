@@ -1,138 +1,171 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/chapter_end.gd" id="1_chapter_end"]
+[ext_resource type="Script" path="res://scripts/ui/chapter_end.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/ui/lacquer_20261112/result_bg.png" id="2_landscape"]
 
 [node name="ChapterEnd" type="Control"]
 layout_mode = 3
-anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1_chapter_end")
+script = ExtResource("1_script")
 
-[node name="Bg" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
+[node name="Landscape" type="TextureRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.028, 0.038, 0.052, 1)
+mouse_filter = 2
+texture = ExtResource("2_landscape")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="Title" type="Label" parent="."]
+[node name="Frame" type="TextureRect" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -620.0
+offset_top = -322.0
+offset_right = 620.0
+offset_bottom = 322.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Frame"]
+offset_left = 290.0
+offset_top = 56.0
+offset_right = 950.0
+offset_bottom = 106.0
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 680.0
-offset_top = 110.0
-offset_right = 1240.0
-offset_bottom = 260.0
 text = "章节完成"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ChapterLabel" type="Label" parent="."]
+[node name="ChapterLabel" type="Label" parent="Frame"]
+offset_left = 110.0
+offset_top = 108.0
+offset_right = 1130.0
+offset_bottom = 202.0
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 420.0
-offset_top = 342.0
-offset_right = 1500.0
-offset_bottom = 398.0
 text = "第一章 · 云影初卷"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="AutoSaveLabel" type="Label" parent="."]
+[node name="HeaderLine" type="ColorRect" parent="Frame"]
+offset_left = 102.0
+offset_top = 225.0
+offset_right = 1138.0
+offset_bottom = 227.0
+mouse_filter = 2
+color = Color(0.67, 0.57, 0.39, 0.40)
+
+[node name="MainStatsTitle" type="Label" parent="Frame"]
+offset_left = 144.0
+offset_top = 270.0
+offset_right = 380.0
+offset_bottom = 326.0
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 620.0
-offset_top = 410.0
-offset_right = 1300.0
-offset_bottom = 450.0
-text = "进度已自动保存"
-horizontal_alignment = 1
+text = "已完成主线"
+horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="MainStats" type="VBoxContainer" parent="."]
-layout_mode = 0
-offset_left = 220.0
-offset_top = 716.0
-offset_right = 655.0
-offset_bottom = 852.0
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="MainStatsTitle" type="Label" parent="MainStats"]
-layout_mode = 2
-text = "主线完成"
-horizontal_alignment = 1
-
-[node name="MainStatsValue" type="Label" parent="MainStats"]
+[node name="MainStatsValue" type="Label" parent="Frame"]
+offset_left = 380.0
+offset_top = 265.0
+offset_right = 534.0
+offset_bottom = 326.0
 unique_name_in_owner = true
-layout_mode = 2
 text = "0 项"
-horizontal_alignment = 1
+horizontal_alignment = 2
+vertical_alignment = 1
 
-[node name="SideStats" type="VBoxContainer" parent="."]
-layout_mode = 0
-offset_left = 750.0
-offset_top = 716.0
-offset_right = 1165.0
-offset_bottom = 852.0
-theme_override_constants/separation = 4
-alignment = 1
+[node name="StatsLine" type="ColorRect" parent="Frame"]
+offset_left = 144.0
+offset_top = 350.0
+offset_right = 534.0
+offset_bottom = 351.0
+mouse_filter = 2
+color = Color(0.67, 0.57, 0.39, 0.40)
 
-[node name="SideStatsTitle" type="Label" parent="SideStats"]
-layout_mode = 2
-text = "支线完成"
-horizontal_alignment = 1
-
-[node name="SideStatsValue" type="Label" parent="SideStats"]
+[node name="SideStatsTitle" type="Label" parent="Frame"]
+offset_left = 144.0
+offset_top = 377.0
+offset_right = 380.0
+offset_bottom = 433.0
 unique_name_in_owner = true
-layout_mode = 2
+text = "已完成支线"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="SideStatsValue" type="Label" parent="Frame"]
+offset_left = 380.0
+offset_top = 372.0
+offset_right = 534.0
+offset_bottom = 433.0
+unique_name_in_owner = true
 text = "0 项"
-horizontal_alignment = 1
+horizontal_alignment = 2
+vertical_alignment = 1
 
-[node name="NextStats" type="VBoxContainer" parent="."]
-layout_mode = 0
-offset_left = 1260.0
-offset_top = 708.0
-offset_right = 1690.0
-offset_bottom = 858.0
-theme_override_constants/separation = 8
-alignment = 1
+[node name="ColumnLine" type="ColorRect" parent="Frame"]
+offset_left = 615.0
+offset_top = 263.0
+offset_right = 617.0
+offset_bottom = 435.0
+mouse_filter = 2
+color = Color(0.67, 0.57, 0.39, 0.40)
 
-[node name="NextStatsTitle" type="Label" parent="NextStats"]
-layout_mode = 2
+[node name="NextStatsTitle" type="Label" parent="Frame"]
+offset_left = 697.0
+offset_top = 254.0
+offset_right = 1090.0
+offset_bottom = 303.0
+unique_name_in_owner = true
 text = "后续进度"
-horizontal_alignment = 1
+horizontal_alignment = 0
+vertical_alignment = 1
 
-[node name="NextStatsValue" type="Label" parent="NextStats"]
+[node name="NextStatsValue" type="Label" parent="Frame"]
+offset_left = 697.0
+offset_top = 305.0
+offset_right = 1110.0
+offset_bottom = 445.0
 unique_name_in_owner = true
-layout_mode = 2
 text = "下一章已解锁"
-horizontal_alignment = 1
-autowrap_mode = 2
+horizontal_alignment = 0
+vertical_alignment = 1
 
-[node name="ButtonRow" type="HBoxContainer" parent="."]
-layout_mode = 0
-offset_left = 624.0
-offset_top = 910.0
-offset_right = 1296.0
-offset_bottom = 990.0
-theme_override_constants/separation = 32
-alignment = 1
+[node name="FooterLine" type="ColorRect" parent="Frame"]
+offset_left = 102.0
+offset_top = 473.0
+offset_right = 1138.0
+offset_bottom = 475.0
+mouse_filter = 2
+color = Color(0.67, 0.57, 0.39, 0.40)
 
-[node name="BtnExplore" type="Button" parent="ButtonRow"]
+[node name="AutoSaveLabel" type="Label" parent="Frame"]
+offset_left = 105.0
+offset_top = 506.0
+offset_right = 535.0
+offset_bottom = 575.0
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 80)
+text = "进度已自动保存"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="ButtonRow" type="HBoxContainer" parent="Frame"]
+offset_left = 557.0
+offset_top = 510.0
+offset_right = 1140.0
+offset_bottom = 582.0
+theme_override_constants/separation = 24
+alignment = 2
+
+[node name="BtnExplore" type="Button" parent="Frame/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 72)
 layout_mode = 2
-mouse_default_cursor_shape = 2
 text = "继续探索"
 
-[node name="BtnNextChapter" type="Button" parent="ButtonRow"]
+[node name="BtnNextChapter" type="Button" parent="Frame/ButtonRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 80)
+custom_minimum_size = Vector2(250, 72)
 layout_mode = 2
-mouse_default_cursor_shape = 2
 text = "进入第 2 章"

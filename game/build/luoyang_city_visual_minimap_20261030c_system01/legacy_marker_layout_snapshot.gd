@@ -65,10 +65,12 @@ var _gm_rect := Rect2()
 var _room_floors: Array[PackedVector2Array] = []
 var _background_path := ""
 
+const OFFICIAL_HALL := "luoyang_yamen_official_hall_20261018t"
+
 static func accepts(scene: SceneScript) -> bool:
 	if scene == null: return false
 	var id := String(scene.scene_id)
-	return CITIES.has(scene.scene_id) or id in REGIONS or id in LUOYANG
+	return CITIES.has(scene.scene_id) or id in REGIONS or id in LUOYANG or id == OFFICIAL_HALL
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -81,7 +83,7 @@ func configure(field: Node, scene: SceneScript, player: Node2D, _camera: Camera2
 	_scene_id = String(scene.scene_id); _compiled = compiled
 	_world_size = Vector2(compiled.get("size", field.get("_world_size")))
 	if not _world_size.is_finite() or _world_size.x <= 0 or _world_size.y <= 0: return false
-	if scene.map_layout != null and ("interior" in _scene_id or _scene_id in ["luoyang_functional_pawnshop_candidate_20261016", "luoyang_functional_mansion_candidate_20261016"]):
+	if scene.map_layout != null and ("interior" in _scene_id or _scene_id in [OFFICIAL_HALL, "luoyang_functional_pawnshop_candidate_20261016", "luoyang_functional_mansion_candidate_20261016"]):
 		for polygon: PackedVector2Array in scene.map_layout.walkable_regions:
 			var pixels := PackedVector2Array()
 			for point: Vector2 in polygon: pixels.append(point * _world_size)

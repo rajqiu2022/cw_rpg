@@ -12,6 +12,7 @@ signal interacted      ## 玩家按了交互键
 signal moved(global_pos: Vector2)  ## 移动时广播位置
 
 const SPEED: float = 480.0
+const MOBILE_SPEED: float = 600.0
 const HORIZONTAL_FRAME_SECONDS := 0.08
 const VERTICAL_FRAME_SECONDS := 0.10
 const IDLE_FRAME_SECONDS := 0.28
@@ -67,7 +68,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = _constrain_velocity(input_dir * SPEED, delta)
+	velocity = _constrain_velocity(input_dir * get_movement_speed(), delta)
 	var before_move := global_position
 	move_and_slide()
 	var moved_this_tick := global_position.distance_squared_to(before_move) > 0.0001
@@ -77,6 +78,10 @@ func _physics_process(delta: float) -> void:
 		emit_signal("moved", global_position)
 	else:
 		_advance_idle_frame(delta)
+
+
+func get_movement_speed() -> float:
+	return MOBILE_SPEED if PlatformBridge.is_mobile_runtime() else SPEED
 
 
 func set_movement_constraint(constraint: Callable) -> void:

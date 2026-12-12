@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_mingwu_inner_uprising"
+title = "茗雾特殊终局·清雾守道"
+kind = 1
+is_high_difficulty = true
+recommended_level = 21
+desc_not_started = "与茗雾内院仍存风骨的封砚秋、老药工及正义弟子暗中结盟，于终章里应外合掀翻苏雾笙。"
+desc_in_progress = "汇总前三次暗度陈仓所获密令铁证，联合正义之士在会盟前完成倒戈布阵。"
+desc_completed = "茗雾正义之士已全员响应！终章结算将解锁专属特殊结局「清雾守道」（刑樊天幸存）。"
+tracker_hint = "茗雾师门 · 联手掀庄"
+completion_triggers = Array[String](["flag_set:mingwu_uprising_ready"])
+starts_in_chapter = 7
+completes_in_chapter = 8
+reward_gold = 320
+reward_exp = 560
+reward_items = Array[Dictionary]([])

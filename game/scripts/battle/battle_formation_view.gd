@@ -15,12 +15,21 @@ const TARGET_SELECT_PRESSED := preload("res://art/ui/battle/formal/v3/target_sel
 const MAX_UNITS := 5
 const ACTOR_VISUAL_FOOT_OFFSET_FROM_PIVOT := 180.0
 const NORMALIZED_STANDING_HEIGHT := 300.0
+const SU_FINAL_SLOTS: Array[Vector2] = [
+	Vector2(0.704, 0.65), Vector2(0.545, 0.59), Vector2(0.864, 0.61),
+	Vector2(0.605, 0.72), Vector2(0.785, 0.72),
+]
 # Shared five-point loose formation. These are ground-contact anchors, not
 # sprite centres. Enemy anchors begin below the scenery horizon so a lone foe
 # can never float inside bamboo, roofs or mountains as in the old 0.149-0.326
 # profile. The two sides remain staggered rather than forming straight rows.
 const LOOSE_ALLY_SLOTS: Array[Vector2] = [Vector2(0.145, 0.645), Vector2(0.245, 0.705), Vector2(0.105, 0.755), Vector2(0.335, 0.795), Vector2(0.215, 0.845)]
 const LOOSE_ENEMY_SLOTS: Array[Vector2] = [Vector2(0.690, 0.475), Vector2(0.795, 0.525), Vector2(0.635, 0.575), Vector2(0.860, 0.620), Vector2(0.735, 0.675)]
+# 废宅内堂：墙脚在画面中线，右侧桌凳还要往下。首领站在石砖前排，增援分列两侧。
+const RUIN_HALL_ENEMY_SLOTS: Array[Vector2] = [
+	Vector2(0.665, 0.646), Vector2(0.835, 0.595), Vector2(0.545, 0.565),
+	Vector2(0.755, 0.720), Vector2(0.570, 0.720),
+]
 # Village-square art owns a wider lower-left clearing and a compact upper-right
 # dirt shelf. These five-point sets follow the user-authored red-box regions
 # instead of reusing the generic cave/outskirts coordinates.
@@ -66,6 +75,9 @@ var _active_arrow: Sprite2D = null
 var _active_arrow_clock: float = 0.0
 var _status_tip_panel: PanelContainer = null
 var _status_tip_label: RichTextLabel = null
+var _press_highlight_unit_id: StringName = &""
+var _press_highlight_halo: Control = null
+var _press_highlight_clock: float = 0.0
 
 signal target_selected(unit_id: StringName)
 signal actor_created(actor: BattleActor, enemy_side: bool)
@@ -86,6 +98,7 @@ func clear_formations() -> void:
 	if _active_arrow != null:
 		_active_arrow.visible = false
 	clear_target_selection()
+	clear_enemy_press_highlight()
 	selected_actor = null
 
 
@@ -93,6 +106,20 @@ func build_formations(allies: Array[Dictionary], enemies: Array[Dictionary]) -> 
 	clear_formations()
 	_create_side(allies, false, ally_actors)
 	_create_side(enemies, true, enemy_actors)
+	if formation_profile == &"su_final":
+		var actor := enemy_actors[0]
+		var aura := preload("res://scripts/battle/su_bell_aura.gd").new()
+		aura.name = "BellAura"
+		aura.position = actor.size * 0.5 + Vector2.DOWN * ACTOR_VISUAL_FOOT_OFFSET_FROM_PIVOT
+		aura.z_index = -1
+		actor.add_child(aura)
+
+
+func advance_su_phase(unit_id: StringName, unleashed: bool) -> void:
+	var actor := get_actor(unit_id)
+	if actor == null or not actor.has_node("BellAura"):
+		return
+	actor.get_node("BellAura").advance(unleashed)
 
 
 func set_formation_profile(profile: StringName, variant: int = 0) -> void:
@@ -109,6 +136,10 @@ func _process(delta: float) -> void:
 	if _active_arrow != null and _active_arrow.visible:
 		_active_arrow_clock = fmod(_active_arrow_clock + delta, TAU)
 		_position_active_arrow()
+	if _press_highlight_halo != null and _press_highlight_halo.visible:
+		_press_highlight_clock = fmod(_press_highlight_clock + delta * 5.2, TAU)
+		_position_press_highlight_halo()
+		_press_highlight_halo.queue_redraw()
 
 
 func play_team_enter() -> void:
@@ -146,7 +177,7 @@ func _create_side(units: Array[Dictionary], enemy_side: bool, output: Array[Batt
 			defeat_frames
 		)
 		actor.unit_id = StringName(data.get("unit_id", ""))
-		actor.retain_on_defeat = enemy_side
+		actor.retain_on_defeat = true
 		actor.set_idle_motion_profile(float(data.get("idle_motion_strength", 1.0)), actor.unit_id, float(data.get("idle_motion_speed", 1.0)))
 		actor.pivot_offset = actor.size * 0.5
 		var actor_scale := float(data.get("scale", 0.42))
@@ -181,6 +212,10 @@ func _textures_from_payload(raw_frames: Variant) -> Array[Texture2D]:
 
 func _slots_for(enemy_side: bool) -> Array[Vector2]:
 	match formation_profile:
+		&"su_final":
+			return SU_FINAL_SLOTS if enemy_side else LOOSE_ALLY_SLOTS
+		&"zhuwei_ruin_hall":
+			return RUIN_HALL_ENEMY_SLOTS if enemy_side else LOOSE_ALLY_SLOTS
 		&"village_square":
 			return VILLAGE_ENEMY_SLOTS if enemy_side else VILLAGE_ALLY_SLOTS
 		&"river_skirmish":
@@ -195,6 +230,8 @@ func _selected_slots(all_slots: Array[Vector2], count: int, enemy_side: bool) ->
 	var selected: Array[Vector2] = []
 	if count <= 0:
 		return selected
+	if enemy_side and formation_profile in [&"zhuwei_ruin_hall", &"su_final"]:
+		return all_slots.slice(0, count)
 	if formation_profile in [&"river_skirmish", &"courtyard_wedge"]:
 		var fixed_indices := _balanced_slot_indices(count)
 		for index in fixed_indices:
@@ -247,6 +284,20 @@ func _balanced_slot_indices(count: int) -> Array[int]:
 	return indices
 
 
+func _status_caption(node_name: String, text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color("#160f0a"))
+	label.add_theme_constant_override("outline_size", 4)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
 func _create_status_widget(actor: BattleActor, data: Dictionary) -> void:
 	var widget := VBoxContainer.new()
 	widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -254,41 +305,43 @@ func _create_status_widget(actor: BattleActor, data: Dictionary) -> void:
 	widget.size = Vector2(112, 84)
 	widget.add_theme_constant_override("separation", 2)
 	_position_status_widget(actor, widget)
+	const CHALLENGE := preload("res://scripts/domain/challenge_opponent.gd")
+	var hidden_level: bool = data.get("enemy_level", 0) == CHALLENGE.HIDDEN_LEVEL
 	if data.has("enemy_level"):
-		var caption := Label.new()
-		caption.name = "EnemyCaption"
 		var elite := bool(data.get("wild_elite", false))
-		var boss_caption := String(data.get("boss_caption", ""))
-		var level_text := "%d级" % int(data.enemy_level)
-		caption.text = ("◆ 精英 · " if elite else "") + level_text
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		caption.add_theme_font_size_override("font_size", 14)
-		var caption_color := Color("#e5e6da")
-		if elite:
-			caption_color = Color("#ffd37e")
-		caption.add_theme_color_override("font_color", caption_color)
-		caption.add_theme_color_override("font_outline_color", Color("#160f0a"))
-		caption.add_theme_constant_override("outline_size", 4)
-		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		widget.add_child(caption)
+		var boss_caption := _tr(String(data.get("boss_caption", "")))
 		if not boss_caption.is_empty():
-			var title := caption.duplicate() as Label
-			title.name = "BossCaption"
-			title.text = boss_caption
-			title.add_theme_font_size_override("font_size", 19)
-			title.add_theme_color_override("font_color", Color("#ff936f"))
-			widget.add_child(title)
-			widget.move_child(title, 0)
+			widget.add_child(_status_caption("BossCaption", boss_caption, 19, Color("#ff936f")))
+		var name_text := _tr(String(data.get("display_name", "")))
+		if elite:
+			name_text = "◆ " + name_text
+		if not hidden_level:
+			name_text += " · " + CHALLENGE.level_text(data.enemy_level)
+		widget.custom_minimum_size.x = 180 if _is_en() else 150
+		widget.add_child(_status_caption("EnemyCaption", name_text, 15, Color("#ffd37e") if elite else Color("#f2e4ce")))
+	elif data.has("ally_level"):
+		var lvl_str := ("Lv.%d" if _is_en() else "%d级") % int(data.ally_level)
+		widget.add_child(_status_caption("AllyLevel", lvl_str, 14, Color("#b5deeb")))
+	var hp_row := HBoxContainer.new()
+	hp_row.name = "HPRow"
+	hp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_row.add_theme_constant_override("separation", 4)
+	widget.add_child(hp_row)
 	var hp_text := Label.new()
 	hp_text.name = "HPText"
-	hp_text.text = "气 %d/%d" % [int(data.get("hp", 1)), int(data.get("max_hp", 1))]
+	hp_text.text = ("HP %d/%d" if _is_en() else "气 %d/%d") % [int(data.get("hp", 1)), int(data.get("max_hp", 1))]
 	hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hp_text.add_theme_font_size_override("font_size", 13)
 	hp_text.add_theme_color_override("font_color", Color(0.92, 0.94, 0.86, 1.0))
 	hp_text.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.02, 0.96))
 	hp_text.add_theme_constant_override("outline_size", 3)
-	widget.add_child(hp_text)
+	hp_row.add_child(hp_text)
+	if hidden_level:
+		var skull := _status_caption("EnemyCaption", CHALLENGE.SKULL, 17, Color("#ff7d7d"))
+		skull.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		CHALLENGE.use_skull_font(skull)
+		hp_row.add_child(skull)
 	var hp_bar := ProgressBar.new()
 	hp_bar.name = "HP"
 	hp_bar.max_value = max(1, int(data.get("max_hp", 1)))
@@ -304,7 +357,7 @@ func _create_status_widget(actor: BattleActor, data: Dictionary) -> void:
 	widget.add_child(hp_bar)
 	var mp_text := Label.new()
 	mp_text.name = "MPText"
-	mp_text.text = "内 %d/%d" % [int(data.get("mp", 0)), int(data.get("max_mp", 0))]
+	mp_text.text = ("Qi %d/%d" if _is_en() else "内 %d/%d") % [int(data.get("mp", 0)), int(data.get("max_mp", 0))]
 	mp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mp_text.add_theme_font_size_override("font_size", 13)
 	mp_text.add_theme_color_override("font_color", Color(0.54, 0.82, 1.0, 1.0))
@@ -363,20 +416,22 @@ func update_unit_health(unit_id: StringName, hp: int, max_hp: int, defeated: boo
 	var actor := get_actor(unit_id)
 	if actor != null:
 		actor.set_health(hp, max_hp, defeated)
+		if defeated and actor.has_node("BellAura"):
+			actor.get_node("BellAura").hide()
 	var widget: VBoxContainer = status_widgets.get(unit_id) as VBoxContainer
 	if widget == null:
 		return
 	if actor != null and actor.retain_on_defeat:
 		widget.visible = not defeated
 	var hp_bar := widget.get_node_or_null("HP") as ProgressBar
-	var hp_text := widget.get_node_or_null("HPText") as Label
+	var hp_text := widget.get_node_or_null("HPRow/HPText") as Label
 	if hp_bar != null:
 		hp_bar.max_value = max(1, max_hp)
 		hp_bar.value = max(0, hp)
 		if defeated:
 			hp_bar.modulate = Color(0.45, 0.45, 0.45, 0.75)
 	if hp_text != null:
-		hp_text.text = "气 %d/%d" % [maxi(0, hp), maxi(1, max_hp)]
+		hp_text.text = ("HP %d/%d" if _is_en() else "气 %d/%d") % [maxi(0, hp), maxi(1, max_hp)]
 		hp_text.modulate = Color(0.55, 0.55, 0.55, 0.8) if defeated else Color.WHITE
 
 
@@ -396,32 +451,8 @@ func update_unit_mana(unit_id: StringName, mp: int, max_mp: int, defeated: bool 
 		mp_bar.modulate = Color(0.45, 0.45, 0.45, 0.75) if defeated else Color.WHITE
 	if mp_text != null:
 		mp_text.visible = max_mp > 0
-		mp_text.text = "内 %d/%d" % [maxi(0, mp), maxi(0, max_mp)]
+		mp_text.text = ("Qi %d/%d" if _is_en() else "内 %d/%d") % [maxi(0, mp), maxi(0, max_mp)]
 		mp_text.modulate = Color(0.55, 0.55, 0.55, 0.8) if defeated else Color.WHITE
-
-
-func show_boss_warning(unit_id: StringName, warning: String) -> void:
-	var widget := status_widgets.get(unit_id) as VBoxContainer
-	if widget == null:
-		return
-	var anchor := widget.get_node("StatusAnchor") as Control
-	var label := anchor.get_node_or_null("BossWarning") as Label
-	if label == null:
-		if warning.is_empty():
-			return
-		label = Label.new()
-		label.name = "BossWarning"
-		label.position = Vector2(-64, -1)
-		label.size = Vector2(240, 24)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_font_size_override("font_size", 16)
-		label.add_theme_color_override("font_color", Color("#ffd49a"))
-		label.add_theme_color_override("font_outline_color", Color("#28140d"))
-		label.add_theme_constant_override("outline_size", 5)
-		anchor.add_child(label)
-	label.text = warning
-	label.visible = not warning.is_empty()
 
 
 func update_unit_status(unit_id: StringName, status_text: String) -> void:
@@ -432,7 +463,8 @@ func update_unit_status(unit_id: StringName, status_text: String) -> void:
 	var clean_text := status_text if not status_text.is_empty() else "正常"
 	status_texts[unit_id] = clean_text
 	if label != null:
-		label.text = ("行动中 · " + clean_text) if unit_id == active_unit_id else clean_text
+		var act_pfx := "Acting · " if _is_en() else "行动中 · "
+		label.text = (act_pfx + clean_text) if unit_id == active_unit_id else clean_text
 
 
 func update_unit_effects(unit_id: StringName, effects: Dictionary) -> void:
@@ -541,16 +573,12 @@ func set_active_unit(unit_id: StringName) -> void:
 		var is_active: bool = actor.unit_id == unit_id
 		if is_active and actor in ally_actors:
 			active_ally = actor
-		var base_z := int(actor.get_meta("formation_depth_z", 2))
-		# The active arrow already communicates turn ownership.  Keeping the
-		# actor at its authored ground depth prevents an upper-row attacker from
-		# being drawn over a lower-row target during its approach.
-		actor.z_index = base_z
 		var widget: VBoxContainer = status_widgets.get(actor.unit_id) as VBoxContainer
 		var label: Label = widget.get_node_or_null("Status") as Label if widget != null else null
 		if label != null:
 			var base_text: String = status_texts.get(actor.unit_id, "正常")
-			label.text = ("行动中 · " + base_text) if is_active else base_text
+			var act_pfx := "Acting · " if _is_en() else "行动中 · "
+			label.text = (act_pfx + base_text) if is_active else base_text
 	_ensure_active_arrow()
 	_active_arrow.visible = active_ally != null
 	_active_arrow_clock = 0.0
@@ -565,7 +593,6 @@ func clear_active_unit() -> void:
 	for actor in ally_actors + enemy_actors:
 		if not is_instance_valid(actor):
 			continue
-		actor.z_index = int(actor.get_meta("formation_depth_z", 2))
 		var widget: VBoxContainer = status_widgets.get(actor.unit_id) as VBoxContainer
 		var label := widget.get_node_or_null("Status") as Label if widget != null else null
 		if label != null:
@@ -666,8 +693,125 @@ func _target_style(texture: Texture2D) -> StyleBoxTexture:
 func clear_target_selection() -> void:
 	for target_button in target_buttons:
 		if is_instance_valid(target_button):
+			target_button.hide()
 			target_button.queue_free()
 	target_buttons.clear()
+
+
+func get_enemy_hitbox_rect(unit_id: StringName, pad: float = 0.0) -> Rect2:
+	var actor := get_actor(unit_id)
+	if actor == null or actor not in enemy_actors or not is_instance_valid(actor):
+		return Rect2()
+	var visual_center_x := actor.position.x + actor.size.x * 0.5
+	var ground_y := actor.position.y + actor.size.y * 0.5 + ACTOR_VISUAL_FOOT_OFFSET_FROM_PIVOT * actor.scale.y
+	var hit_w := clampf(260.0 * actor.scale.x, 128.0, 340.0)
+	var hit_h := clampf(320.0 * actor.scale.y, 150.0, 380.0)
+	return Rect2(
+		visual_center_x - hit_w * 0.5 - pad,
+		ground_y - hit_h - pad,
+		hit_w + pad * 2.0,
+		hit_h + 24.0 + pad * 2.0
+	)
+
+
+func find_enemy_at_point(local_pos: Vector2, living_ids: Array[StringName], pad: float = 0.0) -> StringName:
+	var best_id: StringName = &""
+	var best_dist := INF
+	for uid: StringName in living_ids:
+		var rect := get_enemy_hitbox_rect(uid, pad)
+		if rect.size.x <= 0.0 or not rect.has_point(local_pos):
+			continue
+		var dist := rect.get_center().distance_to(local_pos)
+		if dist < best_dist:
+			best_dist = dist
+			best_id = uid
+	return best_id
+
+
+func set_enemy_press_highlight(unit_id: StringName) -> void:
+	var actor := get_actor(unit_id)
+	if actor == null or actor not in enemy_actors:
+		clear_enemy_press_highlight()
+		return
+	if _press_highlight_unit_id != unit_id and is_instance_valid(selected_actor):
+		selected_actor.modulate = Color.WHITE
+	_press_highlight_unit_id = unit_id
+	selected_actor = actor
+	selected_actor.modulate = Color(1.16, 1.11, 0.98, 1.0)
+	_ensure_press_highlight_halo()
+	_press_highlight_halo.visible = true
+	_position_press_highlight_halo()
+	_press_highlight_halo.queue_redraw()
+
+
+func clear_enemy_press_highlight() -> void:
+	if is_instance_valid(selected_actor):
+		selected_actor.modulate = Color.WHITE
+	selected_actor = null
+	_press_highlight_unit_id = &""
+	if _press_highlight_halo != null and is_instance_valid(_press_highlight_halo):
+		_press_highlight_halo.visible = false
+
+
+func _ensure_press_highlight_halo() -> void:
+	if _press_highlight_halo != null and is_instance_valid(_press_highlight_halo):
+		return
+	var halo := _EnemyPressHaloNode.new()
+	halo.name = "EnemyPressHalo"
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.z_index = 1
+	halo.visible = false
+	add_child(halo)
+	_press_highlight_halo = halo
+
+
+func _position_press_highlight_halo() -> void:
+	if _press_highlight_halo == null or _press_highlight_unit_id == &"":
+		return
+	var actor := get_actor(_press_highlight_unit_id)
+	if actor == null:
+		clear_enemy_press_highlight()
+		return
+	var visual_center_x := actor.position.x + actor.size.x * 0.5
+	var ground_y := actor.position.y + actor.size.y * 0.5 + ACTOR_VISUAL_FOOT_OFFSET_FROM_PIVOT * actor.scale.y
+	var rx := clampf(140.0 * actor.scale.x, 76.0, 210.0)
+	var ry := clampf(48.0 * actor.scale.y, 26.0, 74.0)
+	var halo_w := rx * 2.4
+	var halo_h := ry * 2.8
+	_press_highlight_halo.size = Vector2(halo_w, halo_h)
+	_press_highlight_halo.position = Vector2(visual_center_x - halo_w * 0.5, ground_y - halo_h * 0.54)
+	_press_highlight_halo.z_index = maxi(1, actor.z_index - 1)
+	if _press_highlight_halo is _EnemyPressHaloNode:
+		var node := _press_highlight_halo as _EnemyPressHaloNode
+		node.pulse = 0.5 + 0.5 * sin(_press_highlight_clock)
+
+
+class _EnemyPressHaloNode extends Control:
+	var pulse: float = 0.5
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var rx := size.x * 0.42
+		var ry := size.y * 0.36
+		var segs := 44
+		# 外圈柔和扩散金红光晕
+		var outer_scale := 1.04 + 0.08 * pulse
+		var outer_pts := PackedVector2Array()
+		var inner_pts := PackedVector2Array()
+		var core_pts := PackedVector2Array()
+		for i in range(segs):
+			var a := float(i) / float(segs) * TAU
+			var ca := cos(a)
+			var sa := sin(a)
+			outer_pts.append(c + Vector2(ca * rx * outer_scale, sa * ry * outer_scale))
+			inner_pts.append(c + Vector2(ca * rx, sa * ry))
+			core_pts.append(c + Vector2(ca * rx * 0.72, sa * ry * 0.72))
+		draw_colored_polygon(outer_pts, Color(1.0, 0.74, 0.28, 0.16 + 0.10 * pulse))
+		draw_colored_polygon(core_pts, Color(1.0, 0.88, 0.48, 0.22 + 0.12 * pulse))
+		outer_pts.append(outer_pts[0])
+		inner_pts.append(inner_pts[0])
+		draw_polyline(outer_pts, Color(1.0, 0.45, 0.22, 0.55 + 0.25 * pulse), 4.0, true)
+		draw_polyline(inner_pts, Color(1.0, 0.90, 0.52, 0.92), 3.0, true)
 
 
 func get_actor(unit_id: StringName) -> BattleActor:
@@ -675,3 +819,19 @@ func get_actor(unit_id: StringName) -> BattleActor:
 		if actor.unit_id == unit_id:
 			return actor
 	return null
+
+
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr(text: String) -> String:
+	if text.is_empty():
+		return ""
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text

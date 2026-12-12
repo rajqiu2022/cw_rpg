@@ -1,8 +1,7 @@
 extends Node
 ## Resolve exact source-art defects without changing authored NPC identities or patrols.
 
-const TRUNCATED_WAITER := "res://art/characters/street_expansion_v1/npc_inn_waiter_idle_down_4f.png"
-const COMPLETE_WAITER := preload("res://art/characters/npc_zhuwei_inn_waiter_idle_down_25d_4f_v2_runtime.png")
+const STREET_SHEETS := preload("res://scripts/field/street_sheet_repair.gd")
 const LEFT_FACING_WALK := "res://art/characters/street_expansion_v1/npc_street_merchant_right_walk_8f_v3_runtime.png"
 
 const SHARED_TEA_GUEST := "res://art/characters/npc_inn_tea_guest_seated_1f.png"
@@ -17,7 +16,11 @@ const ZHAO_ESCAPE := preload("res://scripts/field/zhao_escape_animation.gd")
 const OLDER_NPC_ART := "res://art/characters/road_story_and_older_npcs_20261112/"
 const NPC_IDENTITY_ART := "res://art/characters/npc_identity_20261117/"
 const FENG_PORTRAIT := "res://art/characters/portraits/portrait_feng_yanqiu_v1.png"
+const WANDERING_BLADE := preload("res://art/sprites/battle/field_sparring_20261121/wandering_blademaster/ready1.tres")
 const MASTER_IDLE := "res://art/characters/npc_xingfantian_v4_idle_down_25d_4f.png"
+const IDENTITY_ART := preload("res://scripts/field/npc_identity_art.gd")
+const LINXI_TEACHER_IDLE := preload("res://art/characters/linxi_teacher_20261206/teacher_field.tres")
+const LUOYANG_DETAILS := preload("res://scripts/city/luoyang_field_details.gd")
 var _traveler: WeakRef
 var _story_actors: Dictionary = {}
 
@@ -43,10 +46,27 @@ func _on_node_added(node: Node) -> void:
 		return
 	if not node is NPCNode:
 		return
-	if node.npc_id.begins_with("feng_yanqiu_") and node.sprite_path in [FENG_PORTRAIT, "res://art/characters/street_expansion_v1/npc_wulin_examiner_idle_down_4f.png"]:
+	if node.npc_id == "linxi_south_teacher":
+		_install_teacher_idle.call_deferred(node)
+	elif IDENTITY_ART.FIELD_POSES.has(node.npc_id):
+		IDENTITY_ART.apply_field_pose.call_deferred(weakref(node))
+	elif LUOYANG_DETAILS.STANDING_ROLES.has(node.npc_id):
+		node.ready.connect(LUOYANG_DETAILS.apply_standing_role.bind(node), CONNECT_ONE_SHOT)
+	elif not LUOYANG_DETAILS.SEATS.has(node.npc_id):
+		node.ready.connect(preload("res://scripts/field/living_sprite_idle.gd").install.bind(node), CONNECT_ONE_SHOT)
+	# In the rear hall Su stands to the right of the aisle, guarding the bell.
+	if node.npc_id in ["ch8_false_order_courier_field", "ch8_su_wusheng_final"]:
+		node.conversation_base_facing = "right"
+		node.ready.connect(func() -> void: node.sprite.flip_h = true, CONNECT_ONE_SHOT)
+	if node.sprite_path in ["res://art/characters/portraits/portrait_su_wusheng_ch8_v1.png", "res://art/characters/portraits/portrait_xueying_ch8_v1.png"]:
+		_install_altar_leader.call_deferred(weakref(node))
+	node.ready.connect(preload("res://scripts/field/challenge_nameplate.gd").attach_to_npc.bind(node), CONNECT_ONE_SHOT)
+	if node.npc_id.begins_with("feng_yanqiu_") and not IDENTITY_ART.FIELD_POSES.has(node.npc_id) and node.sprite_path in [FENG_PORTRAIT, "res://art/characters/street_expansion_v1/npc_wulin_examiner_idle_down_4f.png"]:
 		_install_identity_idle.call_deferred(weakref(node), "feng_yanqiu")
 	elif node.npc_id == "assembly_host" and node.sprite_path == MASTER_IDLE:
 		_install_identity_idle.call_deferred(weakref(node), "assembly_registrar")
+	elif node.npc_id == "spar_luoyang_blademaster":
+		_install_identity_idle.call_deferred(weakref(node), "wandering_blademaster")
 	elif node.npc_id == "spar_wudang_disciple" and node.sprite_path == "res://art/characters/street_expansion_v1/npc_escort_guard_idle_down_4f_v2_runtime.png":
 		_install_identity_idle.call_deferred(weakref(node), "wudang_disciple")
 	if node.npc_id in ["duqingshan", "duqingshan_ready", "duqingshan_after_sword"] and node.sprite_path == "res://art/characters/npc_duqingshan_v3_idle_down_25d_4f.png":
@@ -58,15 +78,33 @@ func _on_node_added(node: Node) -> void:
 		_install_older_npc.call_deferred(weakref(node), "vegetable_vendor", 488.0)
 	elif node.npc_id in ["crying_woman", "crying_woman_waiting"] and node.sprite_path.begins_with(OLDER_NPC_ART):
 		_install_older_npc.call_deferred(weakref(node), "anxious_mother", 479.0)
-	if node.walk_sprite_path == LEFT_FACING_WALK or node.sprite_path == TRUNCATED_WAITER or _is_inn_diner(node):
+	if not STREET_SHEETS.replacement(node.sprite_path).is_empty() or not STREET_SHEETS.replacement(node.walk_sprite_path).is_empty():
+		STREET_SHEETS.install.call_deferred(node)
+	if node.walk_sprite_path == LEFT_FACING_WALK or _is_inn_diner(node):
 		_apply.call_deferred(weakref(node))
+
+
+func _install_teacher_idle(npc: NPCNode) -> void:
+	if not is_instance_valid(npc) or npc.is_queued_for_deletion() or npc.sprite.texture == null:
+		return
+	var old_height := npc._visible_bounds(npc.sprite.texture).size.y * npc.sprite.scale.y
+	var new_height := float(npc._visible_bounds(LINXI_TEACHER_IDLE).size.y)
+	if old_height <= 0.0 or new_height <= 0.0:
+		return
+	npc._calibrate_adult_body = false
+	npc.sprite_scale = old_height / new_height
+	npc.sprite_path = LINXI_TEACHER_IDLE.resource_path
+	npc.conversation_base_facing = "front"
+	npc.apply_runtime_idle_texture(LINXI_TEACHER_IDLE)
+	npc.refresh_depth_sort()
 
 
 func _install_identity_idle(reference: WeakRef, identity: String) -> void:
 	var npc := reference.get_ref() as NPCNode
 	if not is_instance_valid(npc) or npc.is_queued_for_deletion() or npc.sprite == null or npc.sprite.texture == null:
 		return
-	var texture := load(NPC_IDENTITY_ART + identity + "_idle.png") as Texture2D
+	var is_blademaster := identity == "wandering_blademaster"
+	var texture: Texture2D = WANDERING_BLADE if is_blademaster else load(NPC_IDENTITY_ART + identity + "_idle.png") as Texture2D
 	if texture == null:
 		return
 	var old_height := npc._visible_bounds(npc.sprite.texture).size.y
@@ -79,7 +117,10 @@ func _install_identity_idle(reference: WeakRef, identity: String) -> void:
 	npc._calibrate_adult_body = false
 	npc.apply_runtime_idle_texture(texture)
 	npc.idle_frame_seconds = 0.68
-	npc.conversation_base_facing = "right"
+	npc.conversation_base_facing = "left" if is_blademaster else "right"
+	if is_blademaster:
+		npc.sprite_path = texture.resource_path
+		npc.conversation_sprite_paths = {}
 	if identity == "assembly_registrar":
 		npc.portrait_path = NPC_IDENTITY_ART + "assembly_registrar_portrait.tres"
 
@@ -89,6 +130,20 @@ func _bind_cave_bed(bed: Sprite2D) -> void:
 	var depth := Node.new()
 	depth.set_script(load("res://scripts/field/cave_bed_depth.gd"))
 	bed.add_child(depth)
+
+func _install_altar_leader(reference: WeakRef) -> void:
+	var npc := reference.get_ref() as NPCNode
+	if not is_instance_valid(npc) or npc.is_queued_for_deletion():
+		return
+	var identity := "su_wusheng" if "su_wusheng" in npc.sprite_path else "xueying"
+	var frames: Array[Texture2D] = []
+	for i in range(1, 5):
+		frames.append(load("res://art/sprites/battle/ch8/%s/%s_ready_%02d.png" % [identity, identity, i]))
+	npc.sprite_path = frames[0].resource_path
+	npc.sprite_scale = 0.48
+	npc.conversation_base_facing = "left"
+	npc.apply_runtime_idle_texture(frames[0])
+	_cycle_field_frames(npc, frames, 0.45)
 
 func _install_older_npc(reference: WeakRef, family: String, visible_height: float) -> void:
 	var npc := reference.get_ref() as NPCNode
@@ -101,10 +156,17 @@ func _install_older_npc(reference: WeakRef, family: String, visible_height: floa
 	npc.sprite_scale = 130.0 / visible_height
 	npc.conversation_base_facing = "left"
 	npc.apply_runtime_idle_texture(frames[0])
+	_cycle_field_frames(npc, frames, 0.36)
+
+func _cycle_field_frames(npc: NPCNode, frames: Array[Texture2D], seconds: float) -> void:
 	var idle := Timer.new()
-	idle.name = "OlderNpcIdle"
-	idle.wait_time = 0.36
+	idle.name = "FieldIdleFrames"
+	idle.wait_time = seconds
 	npc.add_child(idle)
+	# 立即让 LivingSpriteIdle 退出对多帧 AtlasTexture 的 UV 呼吸改写，防止换帧当帧闪烁
+	var lsi := npc.get_node_or_null("LivingSpriteIdle")
+	if lsi != null and lsi.has_method("sync_cell_now"):
+		lsi.call("sync_cell_now")
 	idle.timeout.connect(func() -> void:
 		var current := frames.find(npc.sprite.texture)
 		if current == -1:
@@ -112,6 +174,9 @@ func _install_older_npc(reference: WeakRef, family: String, visible_height: floa
 		var frame := frames[(current + 1) % frames.size()]
 		npc._idle_texture = frame
 		npc.sprite.texture = frame
+		var driver := npc.get_node_or_null("LivingSpriteIdle")
+		if driver != null and driver.has_method("sync_cell_now"):
+			driver.call("sync_cell_now")
 	)
 	idle.start()
 
@@ -155,13 +220,6 @@ func _apply(reference: WeakRef) -> void:
 	# NPCNode flips from patrol phase; negative authored axes reverse that phase.
 	if npc.walk_sprite_path == LEFT_FACING_WALK and absf(npc.patrol_axis.x) > absf(npc.patrol_axis.y):
 		npc.invert_patrol_facing = npc.patrol_axis.x > 0.0
-	# Keep the original source key (including portrait lookup) and actor contract.
-	if npc.sprite_path == TRUNCATED_WAITER and npc._idle_texture != null and npc._idle_texture.resource_path == TRUNCATED_WAITER:
-		var showing_idle := npc.sprite.texture == npc._idle_texture
-		if showing_idle:
-			npc.apply_runtime_idle_texture(COMPLETE_WAITER)
-		else:
-			npc._idle_texture = COMPLETE_WAITER
 
 	if _is_inn_diner(npc):
 		var tea := npc.npc_id == "inn_guest_left"

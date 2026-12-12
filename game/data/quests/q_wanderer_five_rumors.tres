@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_wanderer_five_rumors"
+title = "散修秘闻·五录揭雾"
+kind = 1
+is_high_difficulty = false
+recommended_level = 10
+desc_not_started = "不入五大门派羁绊，反而更容易在茶肆渡口听见真话。沿途收集五份《江湖秘闻录》，提前揭穿茗雾阴谋。"
+desc_in_progress = "已踏上散修访闻之路，收集至少 3 份《江湖秘闻录》即可提前识破茗雾与薛影勾结，集齐 5 份可领悟无上绝学《分心双运诀》！"
+desc_completed = "五录合参，茗雾山庄借烈云之名行祸江湖的阴谋已提前大白于天下！"
+tracker_hint = "江湖行迹 · 秘闻录"
+completion_triggers = Array[String](["flag_set:wanderer_early_mingwu_truth"])
+starts_in_chapter = 4
+completes_in_chapter = 6
+reward_gold = 180
+reward_exp = 320
+reward_items = Array[Dictionary]([])

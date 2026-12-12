@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"sect_quest_lingyue_foe"
+display_name = "暗桩截信首领"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/wild_elite_mistwood_ready.png"
+battle_actor_scale = 0.82
+level = 16
+max_hp = 980
+max_mp = 140
+attack = 62
+defense = 34
+speed = 28
+skill_ids = Array[StringName]([&"blood_shadow_scattering_darts", &"mingwu_wuyin_sanshi"])
+ai_type = 2
+reward_gold = 150
+reward_exp = 260
+is_boss = true
+description = "截杀凌月阁飞鸽传书的茗雾暗桩头目，身法诡秘。"
+defense_stance = "qi_barrier"
+external_damage_resist_percent = 35
+internal_damage_resist_percent = 10

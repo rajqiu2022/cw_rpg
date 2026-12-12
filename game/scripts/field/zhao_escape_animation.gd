@@ -35,7 +35,9 @@ static func play(field: Node) -> void:
 	await path.finished
 	if not is_instance_valid(zhao) or not is_instance_valid(hero):
 		return
-	var doorway: Vector2 = field.call("_norm_to_screen", Vector2(0.50, 0.34))
+	var scene := field.get("_current_scene") as SceneScript
+	var exit_uv: Vector2 = scene.map_layout.get_meta("zhao_escape_exit", Vector2(0.50,0.34))
+	var doorway: Vector2 = field.call("_norm_to_screen", exit_uv)
 	var leap := zhao.create_tween()
 	leap.tween_method(func(t: float) -> void:
 		var foot := strike.lerp(doorway, t) - Vector2(0, sin(PI * t) * 102.0)

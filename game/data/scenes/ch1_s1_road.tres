@@ -16,7 +16,9 @@ on_enter_dialog = ExtResource("2_intro")
 on_enter_once_flag = &"seen_ch1_road_intro"
 player_spawn = Vector2(0.120, 0.835)
 npcs = [
-	{"npc_id": "ch1_caravan_master_fan", "npc_name": "范掌柜", "pos": Vector2(0.480, 0.430), "portrait_path": "res://art/characters/portraits/street_expansion_v1/portrait_street_merchant_v1.png", "sprite_path": "res://art/characters/street_expansion_v1/npc_street_merchant_idle_down_4f_v3_runtime.png", "dialog_id": "ch1_side_caravan_road_start", "require_quest_active": "q_ch1_side_06_caravan_escort", "hide_flag": "caravan_escort_done", "sprite_quality": "full_body_reviewed", "scale": 0.92}
+	{"npc_id": "ch1_caravan_master_fan", "npc_name": "范掌柜", "pos": Vector2(0.480, 0.430), "portrait_path": "res://art/characters/portraits/street_expansion_v1/portrait_street_merchant_v1.png", "sprite_path": "res://art/characters/npc_fan_zhanggui_brocade_idle.png", "dialog_id": "ch1_side_caravan_road_start", "require_quest_active": "q_ch1_side_06_caravan_escort", "hide_flag": "caravan_escort_done", "sprite_quality": "full_body_reviewed", "scale": 0.285},
+	{"npc_id": "ch1_caravan_guard_front", "npc_name": "护商镖师", "pos": Vector2(0.515, 0.415), "sprite_path": "res://art/characters/zhuwei_20261129/npc_caravan_escort_idle.png", "dialog_id": "ch1_side_caravan_guard_chatter", "require_quest_active": "q_ch1_side_06_caravan_escort", "hide_flag": "caravan_escort_done", "sprite_quality": "full_body_reviewed", "scale": 0.245},
+	{"npc_id": "ch1_caravan_guard_rear", "npc_name": "随行镖手", "pos": Vector2(0.420, 0.455), "sprite_path": "res://art/characters/street_expansion_v1/npc_escort_guard_idle_down_4f_v2_runtime.png", "dialog_id": "ch1_side_caravan_guard_chatter", "require_quest_active": "q_ch1_side_06_caravan_escort", "hide_flag": "caravan_escort_done", "sprite_quality": "full_body_reviewed", "scale": 0.92}
 ]
 encounter_groups = Array[Dictionary]([
 	{"enemy_ids": [&"bandit_mountain"], "weight": 45.0},
@@ -105,7 +107,6 @@ exits = [
 		"size": Vector2(0.090, 0.135),
 		"target_scene": "linxi_village_center",
 		"target_pos": Vector2(0.820, 0.165),
-		"require_flag": "defeated_thug_lone",
 		"hide_flag": "master_training_done",
 	},
 	{

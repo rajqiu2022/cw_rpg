@@ -1,4 +1,5 @@
 extends Node2D
+const CLICK_MOTION := preload("res://scripts/field/click_walk_motion.gd")
 ## Cached local courtyard/room session; no shared save, quest, money or routing access.
 const START := Vector2(2250,4480)
 const DOOR := Vector2(1530,3110)
@@ -14,6 +15,7 @@ var entry_count := 0
 @onready var hall: Node2D = $InnHall
 
 func _ready() -> void:
+	set_meta(CLICK_MOTION.ACTOR_META, true)
 	actor.set_ground_anchored(true)
 	actor.set_can_move(false)
 	update_view()
@@ -23,8 +25,11 @@ func _physics_process(delta: float) -> void:
 	var before := actor.global_position
 	if controls_enabled and not show_details:
 		var d := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+		if d == Vector2.ZERO: d = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		direction = d
-		actor.velocity=d.normalized()*(600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0)
+		var requested := CLICK_MOTION.requested_velocity(actor, d.normalized(), (600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0), delta)
+		d = requested.normalized()
+		actor.velocity=requested
 		actor.move_and_slide()
 	else:
 		actor.velocity=Vector2.ZERO

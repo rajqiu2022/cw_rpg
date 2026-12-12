@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"wudang_duty_form"
+display_name = "回澜透劲掌"
+description = "收掌似退，掌根的余劲却透入经脉。命中积累二十四点内伤。"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_palm_wave_v1.png"
+school = "wudang"
+quality = 2
+required_insight = 5
+practice_base_cost = 9
+kind = 0
+target = 0
+delivery = 0
+mp_cost = 9
+fixed_damage = 10
+attack_scaling = 95
+base_hit_chance = 0.94
+animation_id = &"wudang_mianzhang"
+required_weapon_type = &"palm"
+martial_category = &"palm"
+complemented_by = "wudang_duty_breath"
+complement_bonus_scaling = 8
+complement_bonus_desc = "同门劲路贯通，攻击系数额外提高。"
+damage_type = 1
+internal_injury_gain = 24

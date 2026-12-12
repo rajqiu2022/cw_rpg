@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_huashan_02_stolen_manual"
+title = "华山门派·追回紫霞残谱"
+kind = 1
+is_high_difficulty = true
+recommended_level = 16
+desc_not_started = "华山藏经阁失窃的半卷紫霞注疏疑似流入茗雾外院。"
+desc_in_progress = "截住护送盗卷的暗桩头目，取回华山紫霞残谱。"
+desc_completed = "紫霞注疏物归原主，华山剑派上下同心支援会盟。"
+tracker_hint = "华山课业 · 旧案追查"
+completion_triggers = Array[String](["flag_set:sect_huashan_q2_done"])
+starts_in_chapter = 6
+completes_in_chapter = 7
+reward_gold = 200
+reward_exp = 300
+reward_items = Array[Dictionary]([])

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("2")
+node_id = &"start"
+speaker = "截道山匪"
+text = "慢着！这道弯我收过路钱。赶车的敢跑，你也打算跑？"
+choices = Array[Dictionary]([{"text":"昨儿那辆车，也是你拦的？","action":"battle_then:bandit_mountain:ch1_road_rockbend_cleared"},{"text":"先退回大路","next":"end"}])
+
+[resource]
+script = ExtResource("1")
+dialog_id = &"ch1_road_rockbend_bandit"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start")])

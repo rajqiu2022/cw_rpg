@@ -4,7 +4,10 @@ extends Node
 signal finished(result: Dictionary)
 const CONFIG_PATH := "res://scripts/life_skills/gathering_actions_20261030l.json"
 const LOCK_META := &"life_gather_action_token_20261030l"
-const SHEETS := {"herb":"res://art/sprites/life_skills_20261030l/gather_herb_right_4f_padded.png","ore":"res://art/sprites/life_skills_20261030l/mine_ore_right_4f_padded.png"}
+const SHEETS := {
+	"herb": "res://art/sprites/life_skills_20261030l/gather_herb_hero_c_4f.png",
+	"ore": "res://art/sprites/life_skills_20261030l/mine_ore_hero_c_4f.png",
+}
 const SOUNDS := {"herb":"res://art/audio/life_skills_20261030l/herb_rustle_pluck.wav","ore":"res://art/audio/life_skills_20261030l/pickaxe_stone_hit.wav"}
 var _active := false
 var _serial := 0

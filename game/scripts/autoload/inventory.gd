@@ -4,9 +4,8 @@ extends Node
 ##
 ## - 物品和装备共用 Item 基类，统一存放在 slots 数组。
 ## - stackable 物品按 item_id 合并；不可堆叠物品独占一格。
-## - 装备穿戴后 *仍占* 一格，由 equipped 字典引用同一 Item。
+## - 穿戴后的装备仍保留原实例记录，但不计入背包格数。
 ## - equipped_weapon/equipped_armor 仅保留给旧战斗代码兼容。
-##   （这样卸下装备无需"还格子"，逻辑更简单。）
 ##
 ## 路径约定：所有 Item .tres 必须放在 res://data/items/<id>.tres 或 res://data/equipment/<id>.tres。
 ## load_item_by_id() 会按顺序查找。
@@ -33,6 +32,7 @@ var equipped_instance_ids: Dictionary = {}
 var equipped_by_character: Dictionary = {}
 var equipped_instance_ids_by_character: Dictionary = {}
 var _next_instance_serial: int = 1
+var _equipment_change_tip: CanvasLayer
 
 ## item_id -> 已加载的 Item 缓存
 var _item_cache: Dictionary = {}
@@ -77,6 +77,27 @@ func has_item(item_id: StringName, n: int = 1) -> bool:
 	return count_of(item_id) >= n
 
 
+func bag_slots() -> Array[Dictionary]:
+	var bag: Array[Dictionary] = []
+	for entry: Dictionary in slots:
+		if not is_instance_equipped(String(entry.get("instance_id", ""))):
+			bag.append(entry)
+	return bag
+
+
+func bag_slot_count() -> int:
+	return bag_slots().size()
+
+
+func count_in_bag(item_id: StringName, include_tempered: bool = true) -> int:
+	var total := 0
+	for entry: Dictionary in bag_slots():
+		var item: Item = entry.get("item")
+		if item != null and item.item_id == item_id and (include_tempered or not item is Equipment or item.forge_rank == 0):
+			total += int(entry.get("count", 0))
+	return total
+
+
 # --- 增删 ---
 
 func add_item(item_id: StringName, count: int = 1) -> bool:
@@ -98,10 +119,12 @@ func add_item(item_id: StringName, count: int = 1) -> bool:
 					s["count"] = c + put
 					remaining -= put
 
-	while remaining > 0 and slots.size() < MAX_SLOTS:
+	var occupied := bag_slot_count()
+	while remaining > 0 and occupied < MAX_SLOTS:
 		var put_now: int = min(item.max_stack if item.stackable else 1, remaining)
 		var instance_id: String = "" if item.stackable else _new_instance_id(item_id)
 		slots.append({"item": item, "count": put_now, "instance_id": instance_id})
+		occupied += 1
 		remaining -= put_now
 
 	emit_signal("slots_changed")
@@ -195,9 +218,9 @@ func use_item_for(character_id: StringName, item_id: StringName, in_battle: bool
 	if sid == "linxi_jiu":
 		if not _consume_item(item_id, 1):
 			return false
-		player.add_permanent_resource_bonus(&"item:linxi_jiu", 100, 50)
-		player.hp = mini(player.max_hp, player.hp + 100)
-		player.mp = mini(player.max_mp, player.mp + 50)
+		player.add_permanent_resource_bonus(&"item:linxi_jiu", 40, 25)
+		player.hp = mini(player.max_hp, player.hp + 40)
+		player.mp = mini(player.max_mp, player.mp + 25)
 		EventBus.item_used.emit(item_id)
 		GameState.emit_signal("player_changed")
 		GameState.emit_signal("party_changed")
@@ -245,18 +268,18 @@ func _consume_item(item_id: StringName, count: int) -> bool:
 
 # --- 装备 ---
 
-func equip(item_id: StringName) -> bool:
+func equip(item_id: StringName, show_feedback: bool = false) -> bool:
 	for s: Dictionary in slots:
 		var item: Item = s.get("item")
 		if item != null and item.item_id == item_id and item is Equipment:
 			var instance_id: String = String(s.get("instance_id", ""))
 			if instance_id != "" and not is_instance_equipped(instance_id):
-				return equip_instance(instance_id)
+				return equip_instance(instance_id, show_feedback)
 	return false
 
 
-func equip_instance(instance_id: String) -> bool:
-	return equip_instance_for(&"protagonist", instance_id)
+func equip_instance(instance_id: String, show_feedback: bool = false) -> bool:
+	return equip_instance_for(&"protagonist", instance_id, show_feedback)
 
 
 func grant_recruit_equipment(character_id: StringName, item_id: StringName) -> bool:
@@ -272,7 +295,7 @@ func grant_recruit_equipment(character_id: StringName, item_id: StringName) -> b
 	return false
 
 
-func equip_instance_for(character_id: StringName, instance_id: String) -> bool:
+func equip_instance_for(character_id: StringName, instance_id: String, show_feedback: bool = false) -> bool:
 	var slot_entry: Dictionary = find_slot_by_instance(instance_id)
 	var item: Item = slot_entry.get("item")
 	if not (item is Equipment):
@@ -290,6 +313,7 @@ func equip_instance_for(character_id: StringName, instance_id: String) -> bool:
 	var current_owner := get_instance_equipped_character_id(instance_id)
 	if current_owner != &"" and String(current_owner) != cid:
 		return false
+	var before := get_character_equipment_stats(member) if show_feedback and current_owner == &"" else {}
 	_unequip_instance_everywhere(instance_id)
 	var char_equipped: Dictionary = _equipment_for(cid)
 	var char_instances: Dictionary = _equipment_instances_for(cid)
@@ -303,17 +327,26 @@ func equip_instance_for(character_id: StringName, instance_id: String) -> bool:
 	EventBus.equipment_changed.emit(eq.slot, eq.item_id)
 	emit_signal("equipped_changed", eq.slot, eq)
 	emit_signal("slots_changed")
+	_show_equipment_change(member, eq, before, true)
 	return true
 
 
-func unequip(slot: int) -> void:
-	unequip_for(&"protagonist", slot)
+func unequip(slot: int, show_feedback: bool = false) -> void:
+	unequip_for(&"protagonist", slot, show_feedback)
 
 
-func unequip_for(character_id: StringName, slot: int) -> void:
+func unequip_for(character_id: StringName, slot: int, show_feedback: bool = false) -> bool:
 	var cid := String(character_id)
 	var char_equipped: Dictionary = _equipment_for(cid)
 	var char_instances: Dictionary = _equipment_instances_for(cid)
+	if not char_equipped.has(slot):
+		return false
+	if bag_slot_count() >= MAX_SLOTS:
+		EventBus.toast_requested.emit("背包已满，腾出一格后再卸下装备。")
+		return false
+	var removed: Equipment = char_equipped[slot]
+	var member := GameState.get_party_member(character_id) if show_feedback else null
+	var before := get_character_equipment_stats(member)
 	char_equipped.erase(slot)
 	char_instances.erase(slot)
 	equipped_by_character[cid] = char_equipped
@@ -324,6 +357,18 @@ func unequip_for(character_id: StringName, slot: int) -> void:
 	EventBus.equipment_changed.emit(slot, &"")
 	emit_signal("equipped_changed", slot, null)
 	emit_signal("slots_changed")
+	_show_equipment_change(member, removed, before, false)
+	return true
+
+
+func _show_equipment_change(member: CharacterStats, item: Equipment, before: Dictionary, worn: bool) -> void:
+	if before.is_empty():
+		return
+	if not is_instance_valid(_equipment_change_tip):
+		_equipment_change_tip = load("res://scripts/ui/equipment_change_tip.gd").new()
+		_equipment_change_tip.name = "EquipmentChangeTip"
+		add_child(_equipment_change_tip)
+	_equipment_change_tip.call("show_change", member.display_name, item.display_name, worn, before, get_character_equipment_stats(member))
 
 
 func get_equipped(slot: int) -> Equipment:
@@ -551,6 +596,27 @@ func get_attribute_bonus_for(character_id: StringName, method_name: StringName) 
 	return _sum_equipped_bonus_for(character_id, method_name)
 
 
+func get_character_equipment_stats(member: CharacterStats) -> Dictionary:
+	if member == null:
+		return {}
+	var id := StringName(member.character_id)
+	var passive_defense := 6 if &"qinghe_jade_guard" in member.skills else 0
+	return {
+		"attack": member.attack + get_atk_bonus_for(id),
+		"defense": member.defense + get_def_bonus_for(id) + passive_defense,
+		"speed": member.speed + get_speed_bonus_for(id),
+		"strength": member.strength + get_attribute_bonus_for(id, &"get_strength_bonus"),
+		"agility": member.agility + get_attribute_bonus_for(id, &"get_agility_bonus"),
+		"inner_power": member.inner_power + get_attribute_bonus_for(id, &"get_inner_power_bonus"),
+		"insight": member.insight + get_attribute_bonus_for(id, &"get_insight_bonus"),
+		"vitality": member.vitality + get_attribute_bonus_for(id, &"get_vitality_bonus"),
+		"inner_pool": member.inner_pool + get_attribute_bonus_for(id, &"get_inner_pool_bonus"),
+		"guard": member.guard + get_attribute_bonus_for(id, &"get_guard_bonus"),
+		"crit_bonus": roundi(get_crit_chance_bonus_for(id) * 100.0),
+		"hit_bonus": roundi(get_hit_chance_bonus_for(id) * 100.0),
+	}
+
+
 ## 查询已装备武器的技能加成。
 ## 返回 {scaling: int, crit_mult: float}。
 ## "all" 门派武器对所有门派生效，但优先级低于专属门派加成（取较大值）。
@@ -702,6 +768,14 @@ func from_dict(d: Dictionary) -> void:
 	equipped_weapon = null
 	equipped_armor = null
 	var raw_slots: Array = d.get("slots", [])
+	var raw_all_equipped: Dictionary = d.get("equipped_by_character", {})
+	var worn_ids: Dictionary = {}
+	var stored_equipment := raw_all_equipped.values() if not raw_all_equipped.is_empty() else [d.get("equipped", {})]
+	for character_slots: Variant in stored_equipment:
+		if character_slots is Dictionary:
+			for entry: Variant in character_slots.values():
+				if entry is Dictionary and not String(entry.get("instance_id", "")).is_empty():
+					worn_ids[String(entry.instance_id)] = true
 	var remaining_standard_slots := MAX_SLOTS
 	for entry in raw_slots:
 		var item_id: StringName = StringName(entry.get("item_id", ""))
@@ -716,16 +790,16 @@ func from_dict(d: Dictionary) -> void:
 				remaining_standard_slots -= 1
 		else:
 			var recruit_gear := item is Equipment and bool(entry.get("recruit_gear", false))
-			var copies := 1 if recruit_gear else mini(count, remaining_standard_slots)
+			var worn := item is Equipment and worn_ids.has(String(entry.get("instance_id", "")))
+			var copies := 1 if recruit_gear or worn else mini(count, remaining_standard_slots)
 			for copy_index: int in copies:
 				var saved_instance_id: String = String(entry.get("instance_id", "")) if copy_index == 0 else ""
 				var physical: Item = item
 				if item is Equipment and copy_index == 0 and entry.has("forge_rank"):
 					physical = preload("res://scripts/life_skills/weapon_tempering.gd").make_weapon(item, int(entry.forge_rank), entry.get("forge_affixes", []))
 				_append_loaded_slot(physical, 1, saved_instance_id, recruit_gear)
-			if not recruit_gear:
+			if not recruit_gear and not worn:
 				remaining_standard_slots -= copies
-	var raw_all_equipped: Dictionary = d.get("equipped_by_character", {})
 	if not raw_all_equipped.is_empty():
 		for cid: Variant in raw_all_equipped.keys():
 			_restore_character_equipment(StringName(cid), raw_all_equipped[cid])

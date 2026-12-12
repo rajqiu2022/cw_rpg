@@ -7,11 +7,44 @@ script = ExtResource("1_layout")
 schema_version = 2
 design_size = Vector2i(1536, 1024)
 display_at_native_size = true
-fill_viewport = true
-walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.160, 0.390, 0.840, 0.390, 0.855, 0.820, 0.565, 0.820, 0.565, 0.885, 0.435, 0.885, 0.435, 0.820, 0.145, 0.820)])
-visual_objects = []
-blockers = [{"id": "bed", "pos": Vector2(0.252, 0.445), "size": Vector2(0.095, 0.110)}, {"id": "writing_desk", "pos": Vector2(0.565, 0.390), "size": Vector2(0.170, 0.105)}, {"id": "book_cabinet", "pos": Vector2(0.795, 0.500), "size": Vector2(0.090, 0.190)}, {"id": "tea_table", "pos": Vector2(0.655, 0.800), "size": Vector2(0.150, 0.140)}]
-interactions = [{"id": "old_ledger", "pos": Vector2(0.565, 0.455), "size": Vector2(0.150, 0.115), "activation": "interact", "action": "dialog:linxi_scholar_house_ledger", "label": "查看桌上旧账", "interaction_visual_kind": "ledger", "visual_render_size_px": Vector2(72, 72), "hide_flag": "found_linxi_old_ledger"}]
-portals = [{"id": "return_center", "pos": Vector2(0.500, 0.845), "size": Vector2(0.130, 0.075), "label": "离开旧宅", "target_scene": "linxi_village_center", "target_pos": Vector2(0.455, 0.335)}]
-walkable_probes = [{"id": "center", "pos": Vector2(0.500, 0.625)}, {"id": "desk", "pos": Vector2(0.565, 0.485)}, {"id": "exit", "pos": Vector2(0.500, 0.845)}]
-blocked_probes = [{"id": "bed", "pos": Vector2(0.252, 0.445)}, {"id": "writing_desk", "pos": Vector2(0.565, 0.390)}, {"id": "tea_table", "pos": Vector2(0.655, 0.800)}]
+fill_viewport = false
+walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.175, 0.445, 0.825, 0.445, 0.875, 0.740, 0.574, 0.740, 0.574, 0.895, 0.428, 0.895, 0.428, 0.740, 0.125, 0.740)])
+visual_objects = [
+	{"id":"bed_screen","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/folding_screen_v1.png","pos":Vector2(0.252,0.405),"render_size_px":Vector2(218,145),"sort_by_feet":true,"depth_sort_foot_y":0.464,"collision_offset":Vector2(0,0.048),"collision_size":Vector2(0.088,0.021),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(172,40),"modulate":Color(0.88,0.84,0.76,1)},
+	{"id": "stage_matte", "texture": "res://build/qingfeng_inn_20261108_runtime01/stage_matte.tres", "pos": Vector2(0.5, 0.5), "render_size_px": Vector2(4096, 2304), "z_index": -900},
+	{"id": "shell_main", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_main.tres", "pos": Vector2(0.0, 0.0), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": -40},
+	{"id": "shell_front_left", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_front_left.tres", "pos": Vector2(0.0, 0.73046875), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 0, "render_layer": "foreground"},
+	{"id": "shell_door_floor", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_door_floor.tres", "pos": Vector2(0.4283854167, 0.73046875), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": -40},
+	{"id": "shell_front_right", "texture": "res://art/modules/interiors_modular_20261203/shells/shell_linxi_bedroom_front_right.tres", "pos": Vector2(0.57421875, 0.73046875), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 0, "render_layer": "foreground"},
+	{"id": "shell_post_left", "texture": "res://art/modules/interiors_modular_20261203/posts/shell_linxi_bedroom_post_left.png", "pos": Vector2(0.3984375, 0.59375), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 1, "render_layer": "foreground"},
+	{"id": "shell_post_right", "texture": "res://art/modules/interiors_modular_20261203/posts/shell_linxi_bedroom_post_right.png", "pos": Vector2(0.572265625, 0.59375), "centered": false, "scale": Vector2(1.0, 1.0), "z_index": 1, "render_layer": "foreground"},
+	{"id":"bed_prop","texture":"res://art/modules/linxi_south_homes_20261129/village_cottage_bed.png","pos":Vector2(0.248,0.529),"render_size_px":Vector2(223, 104),"sort_by_feet":true,"depth_sort_foot_y":0.578,"collision_offset":Vector2(0,0.013),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(249,95),"modulate":Color(0.88,0.84,0.76,1)},
+	{"id":"writing_desk_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/writing_desk_v1.png","pos":Vector2(0.502,0.451),"render_size_px":Vector2(238,159),"sort_by_feet":true,"depth_sort_foot_y":0.513,"collision_offset":Vector2(0,0.035),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(231,74),"modulate":Color(0.88,0.84,0.76,1)},
+	{"id":"book_cabinet_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/bookcase_v1.png","pos":Vector2(0.741,0.414),"render_size_px":Vector2(260.14728, 173.43152),"sort_by_feet":true,"depth_sort_foot_y":0.49,"collision_offset":Vector2(0,0.056),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(145,61),"modulate":Color(0.88,0.84,0.76,1)},
+	{"id":"tea_table_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/dining_table_v1.png","pos":Vector2(0.718,0.564),"render_size_px":Vector2(216,144),"sort_by_feet":true,"depth_sort_foot_y":0.624,"collision_offset":Vector2(0,0.035),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(204,71),"modulate":Color(0.88,0.84,0.76,1)},
+	{"id":"desk_stool","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/wood_armchair_v1.png","pos":Vector2(0.391,0.469),"render_size_px":Vector2(136,91),"sort_by_feet":true,"depth_sort_foot_y":0.51,"collision_size":Vector2(0.04,0.029),"collision_offset":Vector2(0,0.024),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(78,48),"modulate":Color(0.88,0.84,0.76,1)},
+	{"id":"reading_bench","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/long_bench_v1.png","pos":Vector2(0.718,0.651),"render_size_px":Vector2(162,107),"sort_by_feet":true,"depth_sort_foot_y":0.68,"collision_size":Vector2(0.081,0.024),"collision_offset":Vector2(0,0.018),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(159,43),"modulate":Color(0.88,0.84,0.76,1)},
+	{"id":"storage_jar","texture":"res://art/modules/prop/prop_linxi_barrel_wood_a.png","pos":Vector2(0.818,0.578),"render_size_px":Vector2(62,62),"sort_by_feet":true,"depth_sort_foot_y":0.604,"collision_size":Vector2(0.031,0.021),"collision_offset":Vector2(0,0.017),"visual_material":"res://art/modules/scenes_rework_20261206/interior_daylight.tres","ground_shadow_size_px":Vector2(61,40),"modulate":Color(0.88,0.84,0.76,1)}
+]
+blockers = [
+	{"id": "bed", "pos": Vector2(0.248,0.542), "size": Vector2(0.127,0.075)},
+	{"id": "writing_desk", "pos": Vector2(0.502,0.486), "size": Vector2(0.118,0.054)},
+	{"id": "book_cabinet", "pos": Vector2(0.741,0.47), "size": Vector2(0.074,0.042)},
+	{"id": "tea_table", "pos": Vector2(0.718,0.599), "size": Vector2(0.104,0.051)}
+]
+interactions = [{"id": "old_ledger", "pos": Vector2(0.502,0.423), "size": Vector2(0.13,0.252), "activation": "interact", "action": "dialog:linxi_scholar_house_ledger", "label": "拾取旧药账", "pointer_pickup": true, "interaction_visual_kind": "ledger", "visual_render_size_px": Vector2(46,35), "hide_flag": "found_linxi_old_ledger","visual_z_index":165}]
+portals = [{"id": "return_center", "pos": Vector2(0.500, 0.880), "size": Vector2(0.130, 0.075), "label": "离开旧宅", "target_scene": "linxi_village_center", "target_pos": Vector2(0.455, 0.335),"source_spawn_pos":Vector2(0.5,0.683)}]
+walkable_probes = [
+	{"id": "center", "pos": Vector2(0.5, 0.625)},
+	{"id": "desk", "pos": Vector2(0.502,0.532)},
+	{"id": "exit", "pos": Vector2(0.5, 0.880)}
+]
+blocked_probes = [
+	{"id": "bed", "pos": Vector2(0.248,0.542)},
+	{"id": "writing_desk", "pos": Vector2(0.502,0.486)},
+	{"id": "book_cabinet", "pos": Vector2(0.741,0.47)},
+	{"id": "tea_table", "pos": Vector2(0.718,0.599)},
+	{"id": "north_wall", "pos": Vector2(0.5, 0.29)},
+	{"id": "outside_west", "pos": Vector2(0.035, 0.59)},
+	{"id": "outside_east", "pos": Vector2(0.97, 0.59)}
+]

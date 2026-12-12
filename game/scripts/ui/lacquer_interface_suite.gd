@@ -76,11 +76,22 @@ static func _system(root: Control) -> void:
 	ART.title(content, ART.Heading.SYSTEM, Rect2(410, 30, 380, 92))
 	var words := [ART.Caption.SETTINGS, ART.Caption.SAVE, ART.Caption.LOAD]
 	var names := ["SettingsBtn", "SaveBtn", "LoadBtn"]
+	var sys_buttons: Array[Button] = []
 	for index in names.size():
 		var button := content.get_node(names[index]) as Button
-		ART.style_button(button)
 		ART.caption(button, words[index])
+		sys_buttons.append(button)
+	var refresh_sys_tabs := func() -> void:
+		for b in sys_buttons:
+			if is_instance_valid(b):
+				ART.style_side_tab(b, b.button_pressed)
+	for b in sys_buttons:
+		b.pressed.connect(refresh_sys_tabs.call_deferred)
+		b.toggled.connect(func(_on: bool) -> void: refresh_sys_tabs.call_deferred())
+	root.visibility_changed.connect(refresh_sys_tabs.call_deferred)
+	refresh_sys_tabs.call()
 	ART.place_close_button(content.get_node("CloseBtn"), frame)
+	ART.fit_mobile_modal(panel, 0.92, 0.94, 1.35)
 
 static func _save_slots(root: Control) -> void:
 	if not bool(root.get("embedded")):
@@ -91,6 +102,7 @@ static func _save_slots(root: Control) -> void:
 			_split_sections(frame)
 			legacy_title.hide()
 			ART.title(frame, ART.Heading.SYSTEM, Rect2(410, 30, 380, 92))
+			ART.fit_mobile_modal_group([frame, root.get_node("Content")], 0.92, 0.94, 1.35)
 	for key in ["_btn_confirm", "_btn_cancel"]:
 		ART.style_button(root.get(key))
 	var panel := root as SaveSlotPanel
@@ -105,8 +117,7 @@ static func _save_slots(root: Control) -> void:
 	root.get_node("Content").add_child(preview)
 	panel._description.size.y = 92
 	panel._description.position.y = 326
-	panel._progress.position.y = 276
-	panel._timestamp.position.y = 230
+	panel._progress.position.y = 284
 	var slots := panel._slot_container
 	slots.add_theme_constant_override("separation", 6 if panel.embedded else 10)
 	_watch_rows(slots, _style_save_slot.bind(panel))
@@ -121,9 +132,10 @@ static func _style_save_slot(button: Button, panel: SaveSlotPanel) -> void:
 		_display_slot_preview(preview, slot)
 	var meta := panel._slot_metadata[button.get_index()]
 	var occupied := bool(meta.get("exists", false))
-	var caption := "空存档" if meta.is_empty() else "时间未记录"
+	var is_en := ART._is_en()
+	var caption := ("Empty Slot" if is_en else "空存档") if meta.is_empty() else ("Time Unknown" if is_en else "时间未记录")
 	if occupied and int(meta.get("timestamp", 0)) > 0:
-		caption = SaveManager.format_timestamp(int(meta.timestamp))
+		caption = SaveManager.format_timestamp(int(meta.timestamp), meta.get("timestamp_offset_minutes"))
 
 	button.custom_minimum_size.y = 56 if panel.embedded else 72
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -221,14 +233,30 @@ static func _character(root: Control) -> void:
 		if is_instance_valid(root):
 			_character_filters(root)
 	)
+	var filter_buttons: Dictionary = root.get("_inventory_filter_buttons")
+	var filters_parent: Control = null
+	for key in filter_buttons:
+		var fb := filter_buttons[key] as Button
+		if fb != null:
+			filters_parent = fb.get_parent() as Control
+			fb.pressed.connect(_character_filters.bind(root).call_deferred)
+	if filters_parent != null and filters_parent.get_parent() is Control:
+		var inv_section := filters_parent.get_parent() as Control
+		filters_parent.add_theme_constant_override("separation", 4)
+		var base := ART.add_tab_baseline(inv_section, Vector2(filters_parent.position.x, filters_parent.position.y + filters_parent.size.y - 2.0), filters_parent.size.x, "InventoryTabBaseline")
+		inv_section.move_child(base, filters_parent.get_index())
 	_character_filters(root)
+	ART.fit_mobile_modal(panel, 0.94, 0.95, 1.18)
 
 static func _character_filters(root: Control) -> void:
+	if not is_instance_valid(root):
+		return
 	var buttons: Dictionary = root.get("_inventory_filter_buttons")
+	var current_filter: String = String(root.get("_inventory_filter"))
 	for key in buttons:
 		var button := buttons[key] as Button
-		if button.get_theme_stylebox("normal") is StyleBoxFlat:
-			ART.style_button(button, ART.Shape.ACTION, key == root.get("_inventory_filter"))
+		if button != null:
+			ART.style_tab(button, String(key) == current_filter, true)
 
 static func _skin_inventory_cell(node: Node) -> void:
 	if not is_instance_valid(node) or node.is_queued_for_deletion():
@@ -248,6 +276,9 @@ static func _quest(root: Control) -> void:
 	root.get_node("Dim").color = ART.INK_DIM
 	_split_sections(panel)
 	panel.get_node("TitleArt").hide()
+	var legacy_title := panel.get_node_or_null("Title") as Control
+	if legacy_title != null:
+		legacy_title.hide()
 	ART.title(panel, ART.Heading.QUEST, Rect2(410, 30, 380, 92))
 	ART.place_close_button(panel.get_node("CloseBtn"), frame)
 	for name in ["ChapterDropdown", "TrackBtn", "ViewMainTarget"]:
@@ -256,11 +287,27 @@ static func _quest(root: Control) -> void:
 			ART.style_texture_button(button)
 			if name == "ChapterDropdown":
 				button.stretch_mode = TextureButton.STRETCH_SCALE
+	var primary_main := panel.get_node("PrimaryMain") as Control
+	var primary_side := panel.get_node("PrimarySide") as Control
+	var status_active := panel.get_node("StatusActive") as Control
+	var status_done := panel.get_node("StatusDone") as Control
+	# 收齐一级页签宽度与左栏内框对齐，不压外框圆角
+	primary_main.position = Vector2(66.0, 134.0)
+	primary_main.size = Vector2(151.0, 52.0)
+	primary_side.position = Vector2(221.0, 134.0)
+	primary_side.size = Vector2(151.0, 52.0)
+	# 页签底部金色基线置于页签节点之前，使选中页签底边无缝融合，未选中页签由基线隔断
+	var primary_base := ART.add_tab_baseline(panel, Vector2(66.0, primary_main.position.y + primary_main.size.y - 2.0), 306.0, "QuestPrimaryTabBaseline")
+	panel.move_child(primary_base, mini(primary_main.get_index(), primary_side.get_index()))
+	var status_base := ART.add_tab_baseline(panel, Vector2(78.0, status_active.position.y + status_active.size.y - 2.0), 288.0, "QuestStatusTabBaseline")
+	panel.move_child(status_base, mini(status_active.get_index(), status_done.get_index()))
 	for name in ["PrimaryMain", "PrimarySide", "StatusActive", "StatusDone"]:
 		panel.get_node(name).pressed.connect(_quest_tabs.bind(root).call_deferred)
+	root.visibility_changed.connect(_quest_tabs.bind(root).call_deferred)
 	_watch_rows(panel.get_node("QuestScroll/QuestList"), _quest_row)
 	_watch_rows(panel.get_node("RewardList"), _quest_reward)
 	_quest_tabs(root)
+	ART.fit_mobile_modal(panel, 0.92, 0.94, 1.35)
 
 static func _quest_tabs(root: Control) -> void:
 	if not is_instance_valid(root):
@@ -269,16 +316,13 @@ static func _quest_tabs(root: Control) -> void:
 	for name in ["PrimaryMain", "PrimarySide", "StatusActive", "StatusDone"]:
 		var button := panel.get_node(name) as TextureButton
 		var selected: bool
+		var compact: bool = name in ["StatusActive", "StatusDone"]
 		match name:
 			"PrimaryMain": selected = root.get("_kind_filter") == "main"
 			"PrimarySide": selected = root.get("_kind_filter") == "side"
 			"StatusActive": selected = root.get("_status_page") == "active"
 			"StatusDone": selected = root.get("_status_page") == "done"
-		ART.style_texture_button(button, ART.Shape.ACTION, selected)
-		button.stretch_mode = TextureButton.STRETCH_SCALE
-		var label := button.get_node_or_null("Caption") as Label
-		if label != null:
-			label.add_theme_color_override("font_color", ART.PALE_JADE if selected else ART.IVORY)
+		ART.style_tab(button, selected, compact)
 
 static func _quest_row(node: Node) -> void:
 	if not is_instance_valid(node) or node.is_queued_for_deletion() or not node is TextureButton:
@@ -286,10 +330,11 @@ static func _quest_row(node: Node) -> void:
 	var selected: bool = node.texture_normal != null and node.texture_normal.resource_path.ends_with("_selected.png")
 	ART.style_texture_button(node, ART.Shape.CARD, selected)
 	node.stretch_mode = TextureButton.STRETCH_SCALE
+	var has_diff_flag: bool = node.get_node_or_null("HighDiffFlag") != null
 	for child in node.get_children():
 		if child is Label:
 			child.position.x = 18
-			child.size.x = 240
+			child.size.x = 208 if has_diff_flag else 240
 
 static func _quest_reward(node: Node) -> void:
 	if not is_instance_valid(node) or node.is_queued_for_deletion():
@@ -332,8 +377,9 @@ static func _skill(root: Control) -> void:
 	counters.size = Vector2(345, 86)
 	counters.add_theme_constant_override("separation", 12)
 	content.add_child(counters)
-	var total := _training_counter(counters, "总阅历", Color("#c4d4cf"))
-	var available := _training_counter(counters, "可用阅历", Color("#f6d38e"))
+	var is_en := ART._is_en()
+	var total := _training_counter(counters, "Total Mastery" if is_en else "总阅历", Color("#c4d4cf"))
+	var available := _training_counter(counters, "Free Mastery" if is_en else "可用阅历", Color("#f6d38e"))
 	var refresh_points := func(all_points: int, free_points: int) -> void:
 		total.text = str(all_points)
 		available.text = str(free_points)
@@ -343,13 +389,24 @@ static func _skill(root: Control) -> void:
 	ART.title(content, ART.Heading.SKILL, Rect2(540, 49, 456, 106))
 	var tab_titles: Array = root.get("_runtime_primary_text_images")
 	var primary_tabs: Array = root.get("_runtime_primary_buttons")
+	var primary_min_idx := content.get_child_count()
 	for index in primary_tabs.size():
 		tab_titles[index].hide()
 		var button := primary_tabs[index] as Button
-		button.tooltip_text = "招式" if index == 0 else "心法"
+		primary_min_idx = mini(primary_min_idx, button.get_index())
+		button.tooltip_text = ("Techniques" if index == 0 else "Inner Arts") if is_en else ("招式" if index == 0 else "心法")
 		button.get_node("SelectedMark").self_modulate.a = 0.0
 		var group := "move" if index == 0 else "mind"
 		ART.martial_tab(button, index, func() -> bool: return root.get("_runtime_group") == group)
+	if not primary_tabs.is_empty():
+		var first_p := primary_tabs[0] as Control
+		var primary_base := ART.add_tab_baseline(content, Vector2(280.0, first_p.position.y + first_p.size.y - 2.0), 1000.0, "SkillPrimaryBaseline")
+		content.move_child(primary_base, primary_min_idx)
+	var cat_buttons: Array = root.get("_runtime_category_buttons")
+	if not cat_buttons.is_empty():
+		var first_c := cat_buttons[0] as Control
+		var cat_base := ART.add_tab_baseline(content, Vector2(54.0, first_c.position.y + first_c.size.y - 2.0), 332.0, "SkillCategoryBaseline")
+		content.move_child(cat_base, first_c.get_index())
 	for key in ["_runtime_equip_btn", "_runtime_upgrade_btn"]:
 		var button := root.get(key) as Button
 		ART.style_button(button)
@@ -363,6 +420,8 @@ static func _skill(root: Control) -> void:
 	root.visibility_changed.connect(refresh.call_deferred)
 	_watch_rows(root.get("_runtime_list"), _skill_row)
 	_skill_tabs(root)
+	preload("res://scripts/ui/sect_duty_menu.gd").new().install(content, root)
+	ART.fit_mobile_modal_group([frame, content], 0.94, 0.95, 1.12)
 
 static func _skill_row(node: Node) -> void:
 	if not is_instance_valid(node) or node.is_queued_for_deletion() or not node is Button:
@@ -389,11 +448,17 @@ static func _skill_row(node: Node) -> void:
 static func _skill_tabs(root: Control) -> void:
 	if not is_instance_valid(root):
 		return
+	var primary_tabs: Array = root.get("_runtime_primary_buttons")
+	for index in primary_tabs.size():
+		var pb := primary_tabs[index] as Button
+		if pb != null:
+			var group := "move" if index == 0 else "mind"
+			ART.style_tab(pb, root.get("_runtime_group") == group, false)
 	var routes := ["all", "sword", "blade", "staff", "palm", "hidden"]
 	var categories: Array = root.get("_runtime_category_buttons")
 	for index in categories.size():
 		var route: String = "general" if index == 0 and root.get("_runtime_group") == "mind" else routes[index]
-		ART.style_button(categories[index], ART.Shape.CELL, root.get("_runtime_route") == route)
+		ART.style_tab(categories[index], root.get("_runtime_route") == route, true)
 
 static func _life(root: Control) -> void:
 	var frame := root.get_child(0) as Control
@@ -412,6 +477,7 @@ static func _life(root: Control) -> void:
 	for child in frame.get_children():
 		if child is TextureButton:
 			ART.place_close_button(child, art)
+	ART.fit_mobile_modal(frame, 0.92, 0.94, 1.35)
 
 static func _training_counter(parent: HBoxContainer, caption: String, ink: Color) -> Label:
 	var plate := PanelContainer.new()
@@ -451,28 +517,54 @@ static func _shop(root: Control) -> void:
 	var title := ART.title(panel, ART.Heading.SHOP, Rect2(495, 35, 390, 93))
 	var confirmation := panel.get_node("TradeConfirmOverlay") as Control
 	panel.move_child(title, confirmation.get_index())
-	ART.section(panel, Rect2(68, 240, 1262, 590))
+	ART.section(panel, Rect2(68, 200, 1262, 630))
+	var shop_tab_base := ART.add_tab_baseline(panel, Vector2(82, 200), 1234.0, "ShopTabBaseline")
 	var name_label := panel.get_node("ShopName") as Label
 	name_label.position = Vector2(90, 55)
 	name_label.size = Vector2(365, 65)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var greeting := panel.get_node("Greeting") as Label
-	greeting.position = Vector2(566, 139)
-	greeting.size = Vector2(650, 64)
+	greeting.position = Vector2(492, 144)
+	greeting.size = Vector2(780, 52)
 	greeting.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	greeting.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	greeting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var summary := panel.get_node_or_null("Summary") as Label
+	if summary != null:
+		summary.position = Vector2(90, 208)
+		summary.size = Vector2(440, 28)
+	var last_action := panel.get_node_or_null("LastAction") as Label
+	if last_action != null:
+		last_action.position = Vector2(940, 208)
+		last_action.size = Vector2(360, 28)
+	var table_header := panel.get_node_or_null("TableHeader") as Control
+	if table_header != null:
+		table_header.position.y = 242.0
+	var shop_content := panel.get_node_or_null("Content") as Control
+	if shop_content != null:
+		shop_content.offset_top = 290.0
+	var buy_btn := panel.get_node("BuyTabButton") as TextureButton
+	var sell_btn := panel.get_node("SellTabButton") as TextureButton
+	# 确保页签基线位于两枚页签之下，这样选中页签底边可无缝融入下方内容框
+	panel.move_child(shop_tab_base, mini(buy_btn.get_index(), sell_btn.get_index()))
 	for index in 2:
-		var button := panel.get_node("BuyTabButton" if index == 0 else "SellTabButton") as TextureButton
-		button.position = Vector2(90 + index * 220, 140)
-		button.size = Vector2(207, 61)
+		var button := buy_btn if index == 0 else sell_btn
+		button.position = Vector2(88 + index * 196, 144)
+		button.size = Vector2(188, 58)
 		ART.caption(button, ART.Caption.BUY if index == 0 else ART.Caption.SELL)
+		var cap := button.get_node_or_null("LacquerCaption") as Control
+		if cap != null:
+			cap.offset_top = 10
+			cap.offset_bottom = -10
 		button.pressed.connect(_shop_tabs.bind(root).call_deferred)
 	ART.place_close_button(panel.get_node("CloseBtn"), frame)
 	ART.use_frame(panel.get_node("TradeConfirmOverlay/Dialog"))
-	_smith_button(panel.get_node_or_null("LifeSmithButton"))
-	panel.child_entered_tree.connect(_smith_button)
-	for key in ["confirm_trade_button", "cancel_trade_button", "accept_trade_button"]:
-		ART.style_button(root.get(key))
+	_smith_button(panel.get_node_or_null("LifeSmithButton"), panel)
+	panel.child_entered_tree.connect(_smith_button.bind(panel))
+	ART.style_button(root.get("confirm_trade_button"))
+	for key in ["cancel_trade_button", "accept_trade_button"]:
+		preload("res://scripts/ui/confirm_layout.gd").install_choice(root.get(key))
 	for key in ["buy_list", "sell_list"]:
 		_watch_rows(root.get(key), func(row: Node) -> void:
 			if is_instance_valid(row) and not row.is_queued_for_deletion():
@@ -481,18 +573,49 @@ static func _shop(root: Control) -> void:
 			_shop_tabs(root)
 		)
 	_shop_tabs(root)
+	ART.fit_mobile_modal(panel, 0.94, 0.95, 1.18)
 
-static func _smith_button(node: Node) -> void:
+static func _smith_button(node: Node, panel: Control = null) -> void:
 	if node is Button and node.name == "LifeSmithButton":
-		node.position = Vector2(565, 196)
-		node.size = Vector2(217, 38)
+		var btn := node as Button
+		var upgrade_only := btn.text == "升级兵器" or bool(btn.get_meta("upgrade_only", false))
+		btn.set_meta("upgrade_only", upgrade_only)
+		# 与「买入」「卖出」完全同排、同高、同款国风 Tab 页签（未激活态，点击弹出打造/升级界面）
+		btn.position = Vector2(480, 144)
+		btn.size = Vector2(188, 58)
+		btn.custom_minimum_size = Vector2(188, 58)
+		if btn.get_node_or_null("LacquerCaption") == null:
+			ART.caption(btn, ART.Caption.UPGRADE if upgrade_only else ART.Caption.FORGE)
+			var cap := btn.get_node_or_null("LacquerCaption") as Control
+			if cap != null:
+				cap.offset_top = 10
+				cap.offset_bottom = -10
+		ART.style_tab(btn, false, false)
+		btn.tooltip_text = ("Upgrade Gear" if upgrade_only else "Forge & Upgrade Gear") if ART._is_en() else ("升级兵器" if upgrade_only else "打造与升级兵器")
+		# 调整老板迎客语位置，避免与第三枚页签重叠
+		var host := panel if panel != null else btn.get_parent() as Control
+		if host != null:
+			var confirm := host.get_node_or_null("TradeConfirmOverlay") as Control
+			if confirm != null and btn.get_index() > confirm.get_index():
+				host.move_child(btn, confirm.get_index())
+			var greeting := host.get_node_or_null("Greeting") as Label
+			if greeting != null:
+				greeting.position = Vector2(688, 144)
+				greeting.size = Vector2(616, 52)
+				greeting.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				greeting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 static func _shop_tabs(root: Control) -> void:
 	if not is_instance_valid(root):
 		return
 	var tab: int = root.get("tabs").current_tab
-	ART.style_texture_button(root.get("buy_tab_button"), ART.Shape.ACTION, tab == 0)
-	ART.style_texture_button(root.get("sell_tab_button"), ART.Shape.ACTION, tab == 1)
+	ART.style_tab(root.get("buy_tab_button"), tab == 0, false)
+	ART.style_tab(root.get("sell_tab_button"), tab == 1, false)
+	var panel := root.get_node_or_null("Panel") as Control
+	if panel != null:
+		var smith_btn := panel.get_node_or_null("LifeSmithButton") as BaseButton
+		if smith_btn != null:
+			ART.style_tab(smith_btn, false, false)
 
 static func _result(root: Control, victory: bool) -> void:
 	var background := root.get_node("FormalBackground") as TextureRect
@@ -524,8 +647,8 @@ static func _result(root: Control, victory: bool) -> void:
 	detail.set("autowrap_mode", TextServer.AUTOWRAP_WORD_SMART)
 	detail.set("horizontal_alignment", HORIZONTAL_ALIGNMENT_CENTER)
 	detail.set("vertical_alignment", VERTICAL_ALIGNMENT_CENTER)
-	detail.add_theme_color_override("default_color" if victory else "font_color", ART.IVORY)
-	detail.add_theme_font_size_override("normal_font_size" if victory else "font_size", 25)
+	detail.add_theme_color_override("default_color", ART.IVORY)
+	detail.add_theme_font_size_override("normal_font_size", 25)
 	detail.add_theme_constant_override("line_spacing", 7)
 	var button := root.get_node("%BtnContinue" if victory else "%BtnBack") as Button
 	var action := root.get_node("ButtonRow") as Control if victory else button
@@ -536,3 +659,4 @@ static func _result(root: Control, victory: bool) -> void:
 	action.position = Vector2(370, 523)
 	action.size = Vector2(280, 62)
 	ART.caption(button, ART.Caption.RETURN)
+	ART.fit_mobile_modal(frame, 0.88, 0.92, 1.60)

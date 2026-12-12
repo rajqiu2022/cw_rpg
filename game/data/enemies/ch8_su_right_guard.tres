@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1"]
+[resource]
+script=ExtResource("1")
+enemy_id=&"ch8_su_right_guard"
+display_name="护钟右使"
+battle_actor_path = "res://art/sprites/battle/story_duels_20261121/courier/ready.tres"
+battle_actor_flip_h = false
+battle_actor_use_exact_scale = true
+battle_actor_scale = 0.985
+ready_frame_paths = PackedStringArray("res://art/sprites/battle/story_duels_20261121/courier/ready.tres", "res://art/sprites/battle/story_duels_20261121/courier/mist/signature_01.tres", "res://art/sprites/battle/story_duels_20261121/courier/mist/signature_03.tres", "res://art/sprites/battle/story_duels_20261121/courier/mist/signature_01.tres")
+move_frame_paths = PackedStringArray("res://art/sprites/battle/story_duels_20261121/courier/ready.tres", "res://art/sprites/battle/story_duels_20261121/courier/step.tres")
+attack_frame_paths = PackedStringArray("res://art/sprites/battle/story_duels_20261121/courier/attack1.tres", "res://art/sprites/battle/story_duels_20261121/courier/attack2.tres")
+hit_frame_paths = PackedStringArray("res://art/sprites/battle/story_duels_20261121/courier/hit1.tres", "res://art/sprites/battle/story_duels_20261121/courier/hit2.tres")
+defeat_frame_paths = PackedStringArray("res://art/sprites/battle/story_duels_20261121/courier/knee.tres", "res://art/sprites/battle/story_duels_20261121/courier/down.tres")
+level=38
+max_hp=840
+max_mp=150
+attack=150
+defense=53
+speed=76
+skill_ids=Array[StringName]([&"basic_attack",&"mingwu_wuyin_sanshi"])
+aggression=0.76
+drop_gold_min=0
+drop_gold_max=0
+drop_exp=0

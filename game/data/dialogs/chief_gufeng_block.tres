@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogScript" format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="node"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("node")
+node_id = &"start"
+speaker = "扣驿甲头"
+text = "两个人来，只许一个人走。那伤号留下！"
+choices = Array[Dictionary]([{"text": "拔刀解围，先破连环甲。", "next": "fight"}, {"text": "扶同门稍退，整备刀药。", "next": "wait"}])
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("node")
+node_id = &"fight"
+speaker = "冷孤云"
+text = "师弟，靠墙站稳。看准了，甲扣松的时候，才是收刀的时候。"
+on_end = "battle_group_then:chief_armored_blocker:chief_gufeng_safe"
+
+[sub_resource type="Resource" id="wait"]
+script = ExtResource("node")
+node_id = &"wait"
+speaker = "古峰受伤弟子"
+text = "我还能撑，你先调匀气息。"
+
+[resource]
+script = ExtResource("script")
+dialog_id = &"chief_gufeng_block"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start"), SubResource("fight"), SubResource("wait")])

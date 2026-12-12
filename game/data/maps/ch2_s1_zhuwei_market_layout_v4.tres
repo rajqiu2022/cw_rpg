@@ -8,14 +8,14 @@ schema_version = 2
 design_size = Vector2i(1536, 1024)
 display_at_native_size = false
 walkable_regions = [
-	PackedVector2Array(0.182,0.494, 0.255,0.443, 0.343,0.416, 0.464,0.328, 0.529,0.305, 0.733,0.286, 0.773,0.260, 0.826,0.180, 0.893,0.069, 0.941,0.040, 0.942,0.103, 0.889,0.206, 0.860,0.255, 0.806,0.331, 0.755,0.392, 0.824,0.413, 0.966,0.363, 0.978,0.397, 0.815,0.470, 0.732,0.524, 0.711,0.622, 0.751,0.736, 0.652,0.811, 0.523,0.865, 0.456,0.941, 0.418,0.995, 0.293,0.995, 0.249,0.942, 0.204,0.895, 0.055,0.861, 0.032,0.827, 0.163,0.807, 0.226,0.830, 0.253,0.735, 0.258,0.647, 0.229,0.589),
+	PackedVector2Array(0.174,0.477, 0.255,0.443, 0.343,0.416, 0.464,0.328, 0.529,0.305, 0.733,0.286, 0.773,0.260, 0.826,0.180, 0.893,0.069, 0.941,0.040, 0.942,0.103, 0.889,0.206, 0.860,0.255, 0.806,0.331, 0.755,0.392, 0.824,0.402, 0.966,0.363, 0.978,0.397, 0.815,0.470, 0.732,0.524, 0.715,0.580, 0.713,0.650, 0.751,0.736, 0.652,0.811, 0.523,0.865, 0.456,0.941, 0.418,0.995, 0.293,0.995, 0.249,0.942, 0.204,0.895, 0.055,0.861, 0.032,0.827, 0.124,0.793, 0.223,0.805, 0.242,0.717, 0.221,0.633, 0.177,0.575),
 	PackedVector2Array(0.274,0.449, 0.291,0.402, 0.319,0.367, 0.343,0.380, 0.352,0.426, 0.337,0.479),
 	PackedVector2Array(0.576,0.334, 0.588,0.259, 0.655,0.252, 0.672,0.333)
 ]
 interactions = [
 	{"id":"market_old_book_stall","pos":Vector2(0.202,0.496),"size":Vector2(0.075,0.075),"action":"discover_readable:qingming_sword_record:found_qingming_sword_record","activation":"interact","label":"翻看旧书摊","interaction_visual_kind":"ledger","visual_render_size_px":Vector2(58,46),"hide_flag":"found_qingming_sword_record"},
-	{"id":"huilan_zhuwei_echo","pos":Vector2(0.331,0.727),"size":Vector2(0.075,0.075),"action":"dialog:huilan_openworld_echo","activation":"interact","label":"听岸边双盆回声","hide_flag":"huilan_echo_understood","visual_baked":false},
-	{"id":"huilan_zhuwei_trial","pos":Vector2(0.687,0.483),"size":Vector2(0.075,0.075),"action":"dialog:huilan_openworld_final_trial","activation":"interact","label":"化解岸边双车险局","require_flag":"huilan_openworld_clues_complete","hide_flag":"huilan_openworld_trial_complete","visual_baked":false}
+	{"id":"huilan_zhuwei_echo","pos":Vector2(0.331,0.727),"size":Vector2(0.075,0.075),"action":"dialog:huilan_openworld_echo","activation":"interact","label":"听岸边双盆回声","hide_flag":"huilan_echo_understood","visual_baked":true},
+	{"id":"huilan_zhuwei_trial","pos":Vector2(0.666,0.541),"size":Vector2(0.088,0.072),"action":"dialog:huilan_openworld_final_trial","activation":"interact","label":"化解岸边双车险局","require_flag":"huilan_openworld_clues_complete","hide_flag":"huilan_openworld_trial_complete","visual_baked":true}
 ]
 portals = [
 	{"id":"market_return_to_ruin_outer","pos":Vector2(0.202,0.878),"size":Vector2(0.042,0.062),"label":"西岸小径 · 前往废宅","target_scene":"ch1_s3_west_ruin","target_pos":Vector2(0.12,0.72),"marker_rotation_degrees":90.0,"require_flag":"chapter1_complete"},
@@ -34,4 +34,45 @@ walkable_probes = [
 	{"id":"world_arrival","pos":Vector2(0.365,0.905)},
 	{"id":"shore_main_floor","pos":Vector2(0.530,0.547)}
 ]
+visual_objects = [
+	{"id":"walkable_terrain","texture":"res://art/modules/miao_recompose_20261029g/woodland_floor.png","pos":Vector2(0,0),"centered":false,"render_size_px":Vector2(1920,1280),"z_index":-999},
+	{"id":"inn","texture":"res://art/modules/prop/prop_zhuwei_inn_25d_v2.png","pos":Vector2(0.313641,0.255703),"render_size_px":Vector2(534.489,534.489),"sort_by_feet":true,"depth_sort_foot_y":0.41800},
+	{"id":"martial_hall","texture":"res://art/modules/zhuwei_dojo_20261110/hall.png","pos":Vector2(0.617652,0.156976),"render_size_px":Vector2(512.806,341.871),"sort_by_feet":true,"depth_sort_foot_y":0.27800},
+	{"id":"book_shelter","texture":"res://art/modules/redrock_town_20261028a/repair_shed.png","pos":Vector2(0.174506,0.443435),"render_size_px":Vector2(425.052,212.526),"sort_by_feet":true,"depth_sort_foot_y":0.49800},
+	{"id":"ferry_pier","texture":"res://art/modules/four_settlements_20261030e/wood_pier.png","pos":Vector2(0.764950,0.615573),"render_size_px":Vector2(471.882,187.345),"sort_by_feet":true,"depth_sort_foot_y":0.64700},
+	{"id":"moor_boat","texture":"res://art/modules/four_settlements_20261030e/ferry_boat.png","pos":Vector2(0.829744,0.617020),"render_size_px":Vector2(371.264,247.381),"sort_by_feet":true,"depth_sort_foot_y":0.66300},
+	{"id":"reed_willow","texture":"res://art/modules/four_settlements_20261030e/willow.png","pos":Vector2(0.624368,0.738749),"render_size_px":Vector2(311.885,285.103),"sort_by_feet":true,"depth_sort_foot_y":0.82400},
+	{"id":"inlet_willow","texture":"res://art/modules/four_settlements_20261030e/willow.png","pos":Vector2(0.137232,0.217644),"render_size_px":Vector2(337.876,308.862),"sort_by_feet":true,"depth_sort_foot_y":0.31000},
+	{"id":"north_road_verge","texture":"res://art/modules/miao_town_20261029f/bank_shrub.png","pos":Vector2(0.953,0.179),"render_size_px":Vector2(185,93),"sort_by_feet":true,"depth_sort_foot_y":0.218,"collision_offset":Vector2(0,0.026),"collision_size":Vector2(0.071,0.025),"ground_shadow_size_px":Vector2(125,16),"modulate":Color(0.77,0.81,0.69,1)},
+	{"id":"merchant_cart","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/wood_handcart_v1.png","pos":Vector2(0.641,0.475),"render_size_px":Vector2(157,105),"sort_by_feet":true,"depth_sort_foot_y":0.510,"collision_offset":Vector2(0.010,0.032),"collision_size":Vector2(0.076,0.029),"ground_shadow_size_px":Vector2(116,16)},
+	{"id":"quay_second_cart","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/wood_handcart_v1.png","pos":Vector2(0.709,0.485),"render_size_px":Vector2(148,99),"sort_by_feet":true,"depth_sort_foot_y":0.515,"collision_offset":Vector2(0.009,0.029),"collision_size":Vector2(0.071,0.028),"ground_shadow_size_px":Vector2(104,14),"modulate":Color(0.82,0.78,0.70,1)},
+	{"id":"tea_cargo","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/grain_sack_stack_v1.png","pos":Vector2(0.709,0.556),"render_size_px":Vector2(95,63),"sort_by_feet":true,"depth_sort_foot_y":0.575,"collision_offset":Vector2(0,0.018),"collision_size":Vector2(0.046,0.022),"ground_shadow_size_px":Vector2(80,11)},
+	{"id":"quay_stores","texture":"res://art/modules/prop/prop_linxi_box_wood_a.png","pos":Vector2(0.717000,0.579279),"render_size_px":Vector2(90.712,64.399),"sort_by_feet":true,"depth_sort_foot_y":0.60200},
+	{"id":"school_rack","texture":"res://art/modules/luoyang_assembled_20261016b/weapon_rack_v1.png","pos":Vector2(0.753190,0.208704),"render_size_px":Vector2(223.617,149.078),"sort_by_feet":true,"depth_sort_foot_y":0.26000},
+	{"id":"river_verge_0","texture":"res://art/modules/zhuwei_gather_20261110/iron_vein.png","pos":Vector2(0.104870,0.426268),"render_size_px":Vector2(153.921,102.614),"sort_by_feet":true,"depth_sort_foot_y":0.45500,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_1","texture":"res://art/modules/miao_town_20261029f/bank_shrub.png","pos":Vector2(0.173696,0.598471),"render_size_px":Vector2(235.792,118.002),"sort_by_feet":true,"depth_sort_foot_y":0.62100,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_2","texture":"res://art/modules/miao_town_20261029f/bank_shrub.png","pos":Vector2(0.230789,0.721403),"render_size_px":Vector2(163.241,81.694),"sort_by_feet":true,"depth_sort_foot_y":0.73700,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_3","texture":"res://art/modules/zhuwei_gather_20261110/iron_vein.png","pos":Vector2(0.456910,0.930079),"render_size_px":Vector2(106.718,71.146),"sort_by_feet":true,"depth_sort_foot_y":0.95000,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_4","texture":"res://art/modules/miao_town_20261029f/bank_shrub.png","pos":Vector2(0.632766,0.803670),"render_size_px":Vector2(181.379,90.771),"sort_by_feet":true,"depth_sort_foot_y":0.82100,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_5","texture":"res://art/modules/miao_town_20261029f/bank_shrub.png","pos":Vector2(0.727789,0.664403),"render_size_px":Vector2(163.241,81.694),"sort_by_feet":true,"depth_sort_foot_y":0.68000,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_6","texture":"res://art/modules/zhuwei_gather_20261110/iron_vein.png","pos":Vector2(0.873918,0.428995),"render_size_px":Vector2(96.457,64.305),"sort_by_feet":true,"depth_sort_foot_y":0.44700,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_7","texture":"res://art/modules/miao_town_20261029f/bank_shrub.png","pos":Vector2(0.838607,0.185886),"render_size_px":Vector2(304.716,152.495),"sort_by_feet":true,"depth_sort_foot_y":0.21500,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"river_verge_8","texture":"res://art/modules/miao_town_20261029f/bank_shrub.png","pos":Vector2(0.466611,0.268233),"render_size_px":Vector2(301.089,150.680),"sort_by_feet":true,"depth_sort_foot_y":0.29700,"modulate":Color(0.76,0.81,0.68,1)},
+	{"id":"medicine_stall","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/medicine_worktable_v1.png","pos":Vector2(0.748,0.280),"render_size_px":Vector2(164,109),"sort_by_feet":true,"depth_sort_foot_y":0.319,"collision_offset":Vector2(0,0.028),"collision_size":Vector2(0.081,0.029),"ground_shadow_size_px":Vector2(125,14)},
+	{"id":"book_counter","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/writing_desk_v1.png","pos":Vector2(0.194,0.455),"render_size_px":Vector2(141,94),"sort_by_feet":true,"depth_sort_foot_y":0.488,"collision_offset":Vector2(0,0.020),"collision_size":Vector2(0.069,0.024),"ground_shadow_size_px":Vector2(105,12)},
+	{"id":"water_jars","texture":"res://art/modules/luoyang_assembled_20261016b/quench_tub_v1.png","pos":Vector2(0.315000,0.682636),"render_size_px":Vector2(136.204,90.803),"sort_by_feet":true,"depth_sort_foot_y":0.71000},
+	{"id":"water_jars_small","texture":"res://art/modules/luoyang_assembled_20261016b/quench_tub_v1.png","pos":Vector2(0.351000,0.698584),"render_size_px":Vector2(106.595,71.063),"sort_by_feet":true,"depth_sort_foot_y":0.72000}
+]
+blockers = [
+	{"id":"inn_left_foundation","pos":Vector2(0.263,0.398),"size":Vector2(0.069,0.060),"walkability_margin":0.0},
+	{"id":"inn_right_foundation","pos":Vector2(0.380,0.394),"size":Vector2(0.056,0.056),"walkability_margin":0.0},
+	{"id":"dojo_left_foundation","pos":Vector2(0.546,0.273),"size":Vector2(0.085,0.057),"walkability_margin":0.0},
+	{"id":"dojo_right_foundation","pos":Vector2(0.691,0.270),"size":Vector2(0.082,0.053),"walkability_margin":0.0}
+]
 
+metadata/terrain = "riverbank"
+
+metadata/watercourses = [{"id":"east_ferry_reach","type":"river","direction":Vector2(-0.72,0.69),
+ "banks":[PackedVector2Array(1,0.395,0.96,0.418,0.91,0.434,0.865,0.466,0.81,0.485,0.76,0.52,0.742,0.553,0.735,0.6,0.747,0.66,0.771,0.71,0.765,0.75,0.716,0.787,0.654,0.824,0.596,0.849,0.53,0.884,0.494,0.93,0.452,1)],"boundary":PackedVector2Array(1,1)},
+{"id":"west_inlet","type":"river","direction":Vector2(-0.45,0.89),
+ "banks":[PackedVector2Array(0.18,0,0.16,0.11,0.114,0.18,0.083,0.246,0.076,0.303,0.043,0.367,0,0.4)],"boundary":PackedVector2Array(0,0)}]

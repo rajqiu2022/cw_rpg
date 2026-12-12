@@ -51,8 +51,8 @@ func _ready() -> void:
 		return
 
 	tabs.tabs_visible = false
-	shop_name_label.text = _shop.display_name
-	greeting_label.text = _shop.greeting
+	shop_name_label.text = _tr_shop(_shop.display_name)
+	greeting_label.text = _tr_shop(_shop.greeting)
 	close_btn.pressed.connect(_on_close)
 	buy_tab_button.pressed.connect(_on_buy_tab_pressed)
 	sell_tab_button.pressed.connect(_on_sell_tab_pressed)
@@ -64,6 +64,18 @@ func _ready() -> void:
 
 	_apply_visual_style()
 	_refresh_all()
+
+
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and loc.has_method("is_chinese_locale") and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr_shop(text: String) -> String:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc == null or bool(loc.call("is_chinese_locale")):
+		return text
+	return String(loc.call("t_compound", text)) if loc.has_method("t_compound") else String(loc.call("t", text))
 
 
 func _load_shop(shop_id: StringName) -> ShopDef:
@@ -86,22 +98,23 @@ func _refresh_all() -> void:
 
 
 func _refresh_gold() -> void:
-	gold_label.text = "当前金额  %d 金" % GameState.gold
+	gold_label.text = ("Gold:  %d" if _is_en() else "当前金额  %d 金") % GameState.gold
 
 
 func _refresh_summary() -> void:
 	if _shop == null:
 		return
 	var sellable_count: int = 0
-	for entry: Dictionary in Inventory.slots:
+	for entry: Dictionary in Inventory.bag_slots():
 		var item: Item = entry.get("item") as Item
 		var count: int = int(entry.get("count", 0))
 		if item != null and count > 0 and not item.is_key_item():
 			sellable_count += count
-	summary_label.text = "库存 %d  ·  可出售 %d  ·  回收 %.0f%%" % [
+	var en := _is_en()
+	summary_label.text = ("Stock %d  ·  Sellable %d  ·  Buyback %.0f%%" if en else "库存 %d  ·  可出售 %d  ·  回收 %.0f%%") % [
 		_shop.stock.size(), sellable_count, _shop.sell_back_ratio * 100.0
 	]
-	last_action_label.text = "选择数量后统一结算"
+	last_action_label.text = "Select quantities to settle" if en else "选择数量后统一结算"
 
 
 func _refresh_buy() -> void:
@@ -120,7 +133,7 @@ func _refresh_sell() -> void:
 	_clear_container(sell_list)
 	var found_item: bool = false
 	var seen: Dictionary = {}
-	for entry: Dictionary in Inventory.slots:
+	for entry: Dictionary in Inventory.bag_slots():
 		var item: Item = entry.get("item") as Item
 		if item == null or item.is_key_item() or seen.has(item.item_id):
 			continue
@@ -128,7 +141,7 @@ func _refresh_sell() -> void:
 		if item is Equipment and item.forge_rank > 0:
 			continue
 		seen[item.item_id] = true
-		var owned: int = Inventory.count_of(item.item_id, false)
+		var owned: int = Inventory.count_in_bag(item.item_id, false)
 		if owned <= 0:
 			continue
 		found_item = true
@@ -140,7 +153,7 @@ func _refresh_sell() -> void:
 
 	if not found_item:
 		var empty_label := Label.new()
-		empty_label.text = "背包中没有可出售的物品"
+		empty_label.text = "No sellable items in inventory" if _is_en() else "背包中没有可出售的物品"
 		empty_label.custom_minimum_size = Vector2(0, 80)
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -189,7 +202,7 @@ func _make_table_row(
 	identity.add_child(name_box)
 
 	var name_label := Label.new()
-	name_label.text = item.display_name
+	name_label.text = _tr_shop(item.display_name)
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	name_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -197,7 +210,7 @@ func _make_table_row(
 	name_box.add_child(name_label)
 
 	var price_label := Label.new()
-	price_label.text = "%s  ·  单价 %d 金" % [_trade_type(item), unit_price]
+	price_label.text = ("%s  ·  %d Gold" if _is_en() else "%s  ·  单价 %d 金") % [_trade_type(item), unit_price]
 	price_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	price_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	UI_THEME.style_label(price_label, 14, UI_THEME.GOLD, false)
@@ -245,37 +258,46 @@ func _make_table_row(
 
 
 func _trade_type(item: Item) -> String:
+	var en := _is_en()
 	if item is Equipment:
+		if en:
+			return "Gear·" + ["Weapon", "Head", "Armor", "Hands", "Boots", "Accessory"][item.slot]
 		return "装备·" + ["武器", "头饰", "护甲", "护手", "鞋履", "饰品"][item.slot]
 	if item.study_skill_id != &"":
-		return "秘籍"
+		return "Manual" if en else "秘籍"
 	if item.category == Item.Category.CONSUMABLE:
-		return "药品" if item.heal_hp > 0 or item.heal_mp > 0 or item.permanent_growth or item.item_id in [&"antidote_pill", &"clarity_dew", &"bright_eye_powder"] else "消耗品"
+		var is_med := item.heal_hp > 0 or item.heal_mp > 0 or item.permanent_growth or item.item_id in [&"antidote_pill", &"clarity_dew", &"bright_eye_powder"]
+		if en:
+			return "Medicine" if is_med else "Consumable"
+		return "药品" if is_med else "消耗品"
+	if en:
+		return "Material" if item.category == Item.Category.MATERIAL else "Key Item"
 	return "材料" if item.category == Item.Category.MATERIAL else "任务物品"
 
 func _shop_item_summary(item: Item) -> String:
+	var en := _is_en()
 	if not item is Equipment:
-		return item.description
+		return _tr_shop(item.description)
 	var equipment := item as Equipment
 	var stats: Array[String] = []
-	_append_shop_stat(stats, "攻击", equipment.atk_bonus)
-	_append_shop_stat(stats, "防御", equipment.def_bonus + equipment.get_guard_bonus())
-	_append_shop_stat(stats, "速度", equipment.speed_bonus)
-	_append_shop_stat(stats, "筋骨", equipment.get_strength_bonus())
-	_append_shop_stat(stats, "机敏", equipment.get_agility_bonus())
-	_append_shop_stat(stats, "内劲", equipment.get_inner_power_bonus())
-	_append_shop_stat(stats, "悟性", equipment.get_insight_bonus())
-	_append_shop_stat(stats, "生命", equipment.get_vitality_bonus())
-	_append_shop_stat(stats, "内力", equipment.get_inner_pool_bonus())
+	_append_shop_stat(stats, "ATK" if en else "攻击", equipment.atk_bonus)
+	_append_shop_stat(stats, "DEF" if en else "防御", equipment.def_bonus + equipment.get_guard_bonus())
+	_append_shop_stat(stats, "SPD" if en else "速度", equipment.speed_bonus)
+	_append_shop_stat(stats, "STR" if en else "筋骨", equipment.get_strength_bonus())
+	_append_shop_stat(stats, "AGI" if en else "机敏", equipment.get_agility_bonus())
+	_append_shop_stat(stats, "INT" if en else "内劲", equipment.get_inner_power_bonus())
+	_append_shop_stat(stats, "INS" if en else "悟性", equipment.get_insight_bonus())
+	_append_shop_stat(stats, "HP" if en else "生命", equipment.get_vitality_bonus())
+	_append_shop_stat(stats, "Qi" if en else "内力", equipment.get_inner_pool_bonus())
 	if equipment.get_crit_chance_bonus() != 0.0:
-		stats.append("暴击率 %+d%%" % int(round(equipment.get_crit_chance_bonus() * 100.0)))
+		stats.append(("Crit %+d%%" if en else "暴击率 %+d%%") % int(round(equipment.get_crit_chance_bonus() * 100.0)))
 	if equipment.get_hit_chance_bonus() != 0.0:
-		stats.append("命中率 %+d%%" % int(round(equipment.get_hit_chance_bonus() * 100.0)))
+		stats.append(("Accuracy %+d%%" if en else "命中率 %+d%%") % int(round(equipment.get_hit_chance_bonus() * 100.0)))
 	if equipment.get_weapon_skill_scaling_bonus() != 0:
-		stats.append("兵器招式系数 %+d%%" % equipment.get_weapon_skill_scaling_bonus())
+		stats.append(("Weapon Skill %+d%%" if en else "兵器招式系数 %+d%%") % equipment.get_weapon_skill_scaling_bonus())
 	if not equipment.special_effect_description.strip_edges().is_empty():
-		stats.append("◆ %s" % equipment.special_effect_description.strip_edges())
-	return "  ".join(stats) if not stats.is_empty() else "无额外属性"
+		stats.append("◆ %s" % _tr_shop(equipment.special_effect_description.strip_edges()))
+	return "  ".join(stats) if not stats.is_empty() else ("No extra stats" if en else "无额外属性")
 
 
 func _append_shop_stat(lines: Array[String], label: String, value: int) -> void:
@@ -324,36 +346,45 @@ func _trade_total() -> int:
 		var item_id := StringName(key)
 		var quantity: int = int(_sell_quantities.get(item_id, 0))
 		var item: Item = Inventory.load_item_by_id(item_id)
-		if item != null and quantity > 0 and Inventory.count_of(item_id, false) >= quantity:
+		if item != null and quantity > 0 and Inventory.count_in_bag(item_id, false) >= quantity:
 			var price: int = int(floor(float(item.sell_price) * _shop.sell_back_ratio))
 			total += price * quantity
 	return total
 
 
 func _refresh_trade_total() -> void:
+	var en := _is_en()
 	var total: int = _trade_total()
-	trade_total_label.text = "交易金额：%d 金" % total
+	trade_total_label.text = ("Total: %d Gold" if en else "交易金额：%d 金") % total
 	var can_trade: bool = total > 0
 	if tabs.current_tab == 0 and total > GameState.gold:
 		can_trade = false
-		last_action_label.text = "金额不足"
+		last_action_label.text = "Not enough gold" if en else "金额不足"
 	else:
-		last_action_label.text = "选择数量后统一结算"
+		last_action_label.text = "Select quantities to settle" if en else "选择数量后统一结算"
 	confirm_trade_button.disabled = not can_trade
 
 
 func _on_confirm_trade_pressed() -> void:
+	var en := _is_en()
 	var total: int = _trade_total()
 	if total <= 0:
 		return
 	if tabs.current_tab == 0 and total > GameState.gold:
-		last_action_label.text = "金额不足"
+		last_action_label.text = "Not enough gold" if en else "金额不足"
 		return
-	confirm_prompt.text = (
-		"是否花 %d 金钱购买所选物品？" % total
-		if tabs.current_tab == 0
-		else "是否卖掉所选物品获得 %d 金额？" % total
-	)
+	if en:
+		confirm_prompt.text = (
+			"Spend %d Gold to purchase the selected items?" % total
+			if tabs.current_tab == 0
+			else "Sell the selected items for %d Gold?" % total
+		)
+	else:
+		confirm_prompt.text = (
+			"是否花 %d 金钱购买所选物品？" % total
+			if tabs.current_tab == 0
+			else "是否卖掉所选物品获得 %d 金额？" % total
+		)
 	confirm_overlay.visible = true
 	accept_trade_button.grab_focus()
 
@@ -472,13 +503,16 @@ func _setup_shop_tab(button: TextureButton, caption: String) -> void:
 
 
 func _set_shop_tab_selected(button: TextureButton, selected: bool) -> void:
+	button.set_pressed_no_signal(selected)
+	button.set_meta("shop_tab_selected", selected)
+	if button.has_meta(&"_lacquer_tab_hover_hooked"):
+		preload("res://scripts/ui/lacquer_ui.gd").style_tab(button, selected, false)
+		return
 	var texture := load(TAB_SELECTED_PATH if selected else TAB_INACTIVE_PATH) as Texture2D
 	button.texture_normal = texture
 	button.texture_hover = texture
 	button.texture_pressed = texture
 	button.texture_focused = texture
-	button.set_pressed_no_signal(selected)
-	button.set_meta("shop_tab_selected", selected)
 	_update_shop_tab_caption(button, false)
 
 

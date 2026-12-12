@@ -31,7 +31,8 @@ static func _market_block_runtime() -> Variant:
 ##   - 没有热点按钮，所有交互由玩家移动+交互键触发
 ##   - 玩家是自由的 CharacterBody2D，不是静态背景+按钮
 
-const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const PLAYER_SCENE := preload("res://scenes/field_click_walk_player.tscn")
+const FIELD_POINTER_PLAY := preload("res://scripts/field/field_pointer_play.gd")
 const NPC_SCENE := preload("res://scenes/npc_node.tscn")
 const EXIT_SCENE := preload("res://scenes/exit_zone.tscn")
 const INVENTORY_PANEL_SCENE := preload("res://scenes/ui/inventory_panel.tscn")
@@ -171,6 +172,9 @@ const V14_MODULAR_OVERLAP = preload("res://scripts/world/v14_modular_overlap.gd"
 const V15_MODULAR_OVERLAP = preload("res://scripts/world/v15_modular_overlap.gd")
 const WORLD_V15_STREAM = preload("res://scripts/world/world_v15_visible_stream_20261018r.gd")
 const WORLD_NATIVE = preload("res://build/world_coast_20261031h_system02/world_contract_dispatch03.gd")
+const OVERWORLD_ENCOUNTERS := preload("res://scripts/world/overworld_encounters.gd")
+const RANDOM_ENCOUNTER_ALERT := "res://art/audio/free/sfx_hit_metal_wuxia_v2.wav"
+const FIRST_WORLD_NOTICE_FLAG := &"linxi_world_risk_notice_seen"
 const WORLD_V15_STREAM_OVERLAP = preload("res://scripts/world/world_v15_stream_overlap_20261018r.gd")
 var _world_v15_stream: Node
 const OUTSKIRTS = preload("res://scripts/world/outskirts_native_contract.gd")
@@ -227,9 +231,13 @@ var _last_encounter_position: Vector2 = Vector2.ZERO
 var _last_occlusion_sample: Vector2 = Vector2(-10.0, -10.0)
 var _last_return_spawn_sample: Vector2 = Vector2(-10.0, -10.0)
 var _encounter_locked: bool = false
+var _overworld_encounters: RefCounted
+var _first_world_notice: FormalConfirmDialog
+var _first_world_notice_pending := false
 var _item_toast: RichTextLabel = null
 var _item_toast_lines: Array[String] = []
 var _item_toast_serial: int = 0
+var _pending_join_notices: Array[String] = []
 var _feedback_toast: Label = null
 var _feedback_toast_tween: Tween = null
 var _zhao_escape_actor: Sprite2D = null
@@ -305,6 +313,9 @@ func _ready() -> void:
 	_init_formal_hud()
 	_apply_formal_hud_mode()
 	_disable_gameplay_button_focus(self)
+	var pointer_play := FIELD_POINTER_PLAY.new()
+	pointer_play.name = "FieldPointerPlay"
+	add_child(pointer_play)
 	_field_loading_ui_profile = _field_loading_profile_span(loading_ui_started, _field_loading_profile_clock())
 	var field_payload := SceneRouter.get_field_payload()
 	var scene_id: StringName = field_payload.get("scene_id", &"ch1_s2_qingfeng")
@@ -344,10 +355,17 @@ func _ready() -> void:
 	if SceneRouter.is_world_map_scene(scene_id) and SceneRouter.world_version_for_scene(scene_id) in [15,16]:
 		_gate_source_prewarm_after_first_draw.call_deferred()
 
+	if _field_loading_complete and SceneRouter.is_world_map_scene(scene_id) and SceneRouter.is_world_departure_from_linxi() and not GameState.get_flag(FIRST_WORLD_NOTICE_FLAG):
+		await _show_first_world_risk_notice()
+		if not is_inside_tree() or get_tree().current_scene != self:
+			return
+
 	# on_enter_dialog
 	if _should_play_enter_dialog(_current_scene):
 		_mark_enter_dialog_played(_current_scene)
-		await get_tree().process_frame
+		await _wait_loading_screen_closed()
+		if not is_inside_tree() or get_tree().current_scene != self:
+			return
 		DialogPlayer.play(_current_scene.on_enter_dialog)
 		return
 
@@ -357,10 +375,51 @@ func _ready() -> void:
 		and not _flag_truthy("zhao_wuji_wounded_escape"):
 		pending_action = "dialog:ch1_s3_ruin_after_boss"
 	if not pending_action.is_empty():
-		await get_tree().process_frame
+		await _wait_loading_screen_closed()
+		if not is_inside_tree() or get_tree().current_scene != self:
+			return
 		if pending_action == "dialog:ch1_s3_ruin_after_boss":
 			_prepare_zhao_escape_actor()
 		SceneRouter.resolve_action(pending_action)
+
+
+func _show_first_world_risk_notice() -> void:
+	_first_world_notice_pending = true
+	_player.set_can_move(false)
+	await _wait_loading_screen_closed()
+	if not is_inside_tree() or get_tree().current_scene != self:
+		return
+	_first_world_notice = FORMAL_CONFIRM_SCENE.instantiate() as FormalConfirmDialog
+	_first_world_notice.name = "FirstWorldRiskNotice"
+	_system_ui_canvas_layer.add_child(_first_world_notice)
+	var chinese: bool = LocalizationManager.is_chinese_locale()
+	var title := "初入江湖" if chinese else "Beyond Linxi"
+	var body := "村外的山路上可能遇到山匪和野兽，偏远险地更难应付。\n先备好伤药、穿戴护具，练好招式再远行。打不过时，可撤回原地。" if chinese else "Bandits and wild beasts roam the roads, and remote trails are more dangerous.\nPack medicine, put on your armor, and practice before venturing far. You can retreat if outmatched."
+	_first_world_notice.show_notice(title, "[center]%s[/center]" % body, "确定" if chinese else "OK")
+	await _first_world_notice.confirmed
+	GameState.set_flag(FIRST_WORLD_NOTICE_FLAG, true)
+	_first_world_notice.queue_free()
+	_first_world_notice_pending = false
+	if not _system_panel_open and not DialogPlayer.is_playing() and is_instance_valid(_player):
+		_player.set_can_move(true)
+
+
+func _wait_loading_screen_closed() -> void:
+	## 确保 Loading 遮罩完全淡出隐藏并渲染出至少一帧真实场景画面后，再启动入场对白与语音。
+	var deadline := Time.get_ticks_msec() + 12000
+	while is_inside_tree() and Time.get_ticks_msec() < deadline:
+		var lm := get_node_or_null("/root/LoadingManager")
+		if lm == null:
+			break
+		var screen: Variant = lm.get("_screen")
+		var showing: bool = screen != null and is_instance_valid(screen) and screen.has_method("is_showing") and bool(screen.is_showing())
+		if not bool(lm.get("_transition_active")) and not bool(lm.get("_external_active")) and not showing:
+			break
+		await get_tree().process_frame
+	if is_inside_tree():
+		await get_tree().process_frame
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
 
 
 func _exit_tree() -> void:
@@ -811,7 +870,8 @@ func _play_zhao_wounded_escape() -> void:
 		GameState.player.hp = maxi(1, mini(GameState.player.hp, int(round(GameState.player.max_hp * 0.18))))
 		GameState.player.mp = maxi(0, mini(GameState.player.mp, int(round(GameState.player.max_mp * 0.35))))
 	_refresh_gold()
-	var escape_target := _norm_to_screen(Vector2(0.50, 0.34))
+	var exit_uv: Vector2 = _current_scene.map_layout.get_meta("zhao_escape_exit", Vector2(0.50,0.34))
+	var escape_target := _norm_to_screen(exit_uv)
 	var escape := create_tween().set_parallel(true)
 	escape.tween_property(_zhao_escape_actor, "position", escape_target, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	escape.tween_property(_zhao_escape_actor, "modulate:a", 0.0, 0.45).set_delay(0.40)
@@ -1063,6 +1123,7 @@ func _setup_scene(scene: SceneScript, player_spawn_override: Variant = null, pro
 	_outskirts_discovery_dialog_id = &""
 	_encounter_distance = 0.0
 	_encounter_locked = false
+	_overworld_encounters = null
 	_scene_object_nodes.clear()
 	_v14_modular_overlap = null
 	_v14_late_depth_refresh = null
@@ -1870,6 +1931,9 @@ func _spawn_player(spawn_norm: Vector2) -> void:
 	# after those visuals are final, including on the first frame after spawn.
 	_update_actor_depth(_player)
 	_last_encounter_position = _player.position
+	if _current_scene != null and _current_scene.map_layout != null and (SceneRouter.is_world_map_scene(_current_scene.scene_id) or _current_scene.scene_id == &"east_mainland_overworld"):
+		_overworld_encounters = OVERWORLD_ENCOUNTERS.new()
+		_overworld_encounters.configure(_current_scene.map_layout.portals, _world_size, world_container.to_local(_player.global_position))
 
 
 func _current_player_weapon_type() -> StringName:
@@ -2089,6 +2153,9 @@ func _spawn_npcs(npc_data: Array) -> void:
 
 		var require_flag: String = String(d.get("require_flag", ""))
 		var hide_flag: String = String(d.get("hide_flag", ""))
+		var action_str: String = String(d.get("action", ""))
+		if action_str.begins_with("bounty_board:"):
+			require_flag = ""
 		if require_flag != "" and not _flag_truthy(require_flag):
 
 			continue
@@ -2187,9 +2254,9 @@ func _spawn_npcs(npc_data: Array) -> void:
 				npc.movement_mode = "seated"
 				npc.dialog_id = "interior_inn_guest_chatter"
 				if npc.npc_id == "inn_guest_left":
-					d["pos"] = Vector2(0.34, 0.705)
+					d["pos"] = Vector2(0.340, 0.705)
 				else:
-					# Keep the seated sprite anchored on the actual right-hand stool.
+					# Keep the seated sprite anchored on the actual right-hand bench.
 					d["pos"] = Vector2(0.800, 0.680)
 		var pos: Vector2 = Vector2(
 			float(d.get("pos", Vector2.ZERO).x) * _screen_size.x,
@@ -2283,7 +2350,7 @@ func _spawn_exits(exit_data: Array) -> void:
 		)
 		if blocked_by_trial:
 			is_locked = true
-			locked_label = "前路暂不开放，请少侠先在附近历练。"
+			locked_label = preload("res://scripts/city/luoyang_field_details.gd").trial_door_message()
 
 		if is_locked and locked_label == "":
 			continue
@@ -2314,6 +2381,8 @@ func _spawn_exits(exit_data: Array) -> void:
 		zone.destination_label_side = float(d.get("destination_label_side", 1.0))
 		zone.exit_label = locked_label if is_locked else String(d.get("label", "前往"))
 		zone.destination_name = String(d.get("destination_name", d.get("label", "前往")))
+		if blocked_by_trial:
+			zone.destination_name = preload("res://scripts/city/luoyang_field_details.gd").trial_door_name(zone)
 		zone.target_scene_id = "" if is_locked else target_scene
 		zone.action = "" if is_locked else target_action
 		var tpos: Vector2 = d.get("target_pos", Vector2(0.5, 0.5))
@@ -2333,7 +2402,14 @@ func _spawn_exits(exit_data: Array) -> void:
 				_remember_interaction_spawn()
 			SceneRouter.resolve_action(action)
 		)
-		zone.exit_locked.connect(func(label: String): _show_toast(label))
+		var locked_action := "" if blocked_by_trial else String(d.get("locked_action", ""))
+		zone.exit_locked.connect(func(label: String):
+			if not locked_action.is_empty():
+				if not DialogPlayer.is_playing():
+					SceneRouter.resolve_action(locked_action)
+			else:
+				_show_toast(label)
+		)
 		var marker_offset_norm: Vector2 = d.get("marker_offset", Vector2.ZERO)
 		if WORLD_NATIVE.is_native(_current_scene):
 			# V15 pos is the surveyed building doorstep, not the old label gutter.
@@ -2401,6 +2477,9 @@ func _spawn_collision_rects(collision_data: Array) -> void:
 		var d: Dictionary = entry
 		var require_flag: String = String(d.get("require_flag", ""))
 		var hide_flag: String = String(d.get("hide_flag", ""))
+		var action_str: String = String(d.get("action", ""))
+		if action_str.begins_with("bounty_board:"):
+			require_flag = ""
 		if require_flag != "" and not _flag_truthy(require_flag):
 
 			continue
@@ -2487,6 +2566,9 @@ func _spawn_trigger_zones(trigger_data: Array) -> void:
 		var d: Dictionary = entry
 		var require_flag: String = String(d.get("require_flag", ""))
 		var hide_flag: String = String(d.get("hide_flag", ""))
+		var action_str: String = String(d.get("action", ""))
+		if action_str.begins_with("bounty_board:"):
+			require_flag = ""
 		if require_flag != "" and not _flag_truthy(require_flag):
 
 			continue
@@ -2928,6 +3010,9 @@ func _spawn_scene_objects(scene_objects: Array, progressive: bool = false) -> vo
 		var d: Dictionary = entry
 		var require_flag: String = String(d.get("require_flag", ""))
 		var hide_flag: String = String(d.get("hide_flag", ""))
+		var action_str: String = String(d.get("action", ""))
+		if action_str.begins_with("bounty_board:"):
+			require_flag = ""
 		if require_flag != "" and not _flag_truthy(require_flag):
 			continue
 		if hide_flag != "" and _flag_truthy(hide_flag):
@@ -2953,6 +3038,9 @@ func _spawn_scene_objects(scene_objects: Array, progressive: bool = false) -> vo
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.name = "SceneObject_%s" % String(d.get("id", "object"))
 		sprite.texture = texture
+		var material_path: String = d.get("visual_material", "")
+		if not material_path.is_empty():
+			sprite.material = load(material_path) as ShaderMaterial
 		if gate_object and d.get("gate_hidden",false) == true: sprite.visible = false
 		# Native rendered world props are not pixel art. Camera magnification and
 		# non-integral authored sizes must not inherit the project nearest filter.
@@ -2974,6 +3062,8 @@ func _spawn_scene_objects(scene_objects: Array, progressive: bool = false) -> vo
 		sprite.z_index = int(d.get("z_index", 0))
 		if d.has("modulate") and d["modulate"] is Color:
 			sprite.modulate = d["modulate"]
+		if _current_scene.scene_id == &"ch4_s0_luoyang_gate" and String(d.get("id", "")).begins_with("district_luoyang_gate_stock_crate_"):
+			preload("res://scripts/city/luoyang_field_details.gd").apply_freight_crate(sprite)
 		# A separate transparent prop can share the actor depth ladder. This is
 		# fundamentally different from a prop baked into the background, which
 		# still needs an authored foreground polygon. The visual, foot collision,
@@ -3223,6 +3313,8 @@ func _spawn_scene_object_interaction(d: Dictionary, object_pos: Vector2, action:
 
 	var trigger_data: Dictionary = {
 		"id": String(d.get("id", "object")),
+		"label": String(d.get("interaction_label", d.get("label", ""))),
+		"interaction_visual_kind": String(d.get("interaction_visual_kind", "")),
 		"action": action,
 		"interaction_only": true,
 		"require_flag": String(d.get("require_flag", "")),
@@ -3252,6 +3344,9 @@ func _spawn_animated_props(animated_props: Array) -> void:
 		var d: Dictionary = entry
 		var require_flag: String = String(d.get("require_flag", ""))
 		var hide_flag: String = String(d.get("hide_flag", ""))
+		var action_str: String = String(d.get("action", ""))
+		if action_str.begins_with("bounty_board:"):
+			require_flag = ""
 		if require_flag != "" and not _flag_truthy(require_flag):
 			continue
 		if hide_flag != "" and _flag_truthy(hide_flag):
@@ -3862,11 +3957,16 @@ func _on_trigger_zone_entered(body: Node2D, data: Dictionary) -> void:
 		if polygon.size() < 3 or not LUOYANG_V3.safe_body(_current_scene.scene_id, foot) or not Geometry2D.is_point_in_polygon(foot, polygon): return
 	if DialogPlayer.is_playing():
 		return
+	# 战败安全撤回后的短冷却期内，跳过所有自动剧情触发区，彻底杜绝剧情战败死循环
+	if not bool(data.get("interaction_only", false)) and SceneRouter.has_method("is_defeat_trigger_guard_active") and SceneRouter.is_defeat_trigger_guard_active():
+		return
 	var trigger_id: String = String(data.get("id", ""))
 	if trigger_id != "" and _trigger_events_in_flight.get(trigger_id, false):
 		return
 	var require_flag: String = String(data.get("require_flag", ""))
 	var hide_flag: String = String(data.get("hide_flag", ""))
+	if String(data.get("action", "")).begins_with("bounty_board:"):
+		require_flag = ""
 
 	if require_flag != "" and not _flag_truthy(require_flag):
 		return
@@ -3901,7 +4001,7 @@ func _on_trigger_zone_exited(body: Node2D, data: Dictionary) -> void:
 
 
 func _on_player_interacted() -> void:
-	if DialogPlayer.is_playing() or _resident_parked or not is_instance_valid(_player):
+	if DialogPlayer.is_playing() or _resident_parked or _first_world_notice_pending or _encounter_locked or not is_instance_valid(_player):
 		return
 	if _current_scene!=null and BountyManager.try_county_board(world_container,_player,_current_scene.scene_id,_screen_size):
 		return
@@ -3963,6 +4063,9 @@ func _on_player_moved(_global_pos: Vector2) -> void:
 		_last_return_spawn_sample = player_spawn
 	if _encounter_locked:
 		return
+	if _overworld_encounters != null:
+		_consider_overworld_encounter(world_container.to_local(_global_pos))
+		return
 	# 城市、村落与安全据点只允许剧情显式发起战斗，绝不滚随机遭遇。
 	if _current_scene.is_settlement:
 		return
@@ -3982,16 +4085,36 @@ func _on_player_moved(_global_pos: Vector2) -> void:
 	_encounter_distance = 0.0
 	if randf() > clampf(_current_scene.encounter_chance, 0.0, 1.0):
 		return
+	var enemy_ids := _pick_random_encounter_group()
+	if not enemy_ids.is_empty():
+		_begin_random_encounter(enemy_ids)
+
+
+func _consider_overworld_encounter(position: Vector2) -> void:
+	var loading := get_node_or_null("/root/LoadingManager")
+	var inhibited: bool = _first_world_notice_pending or _system_panel_open or DialogPlayer.is_playing() or not _player.can_move \
+		or (loading != null and (bool(loading.get("_transition_active")) or bool(loading.get("_external_active"))))
+	if not _overworld_encounters.walk(position, inhibited):
+		return
+	# Temporary or dynamically installed gates may not be in map_layout.portals.
+	for zone: ExitZone in _exit_nodes:
+		if is_instance_valid(zone) and position.distance_to(world_container.to_local(zone.global_position)) < OVERWORLD_ENCOUNTERS.GATE_RADIUS:
+			return
+	var encounter: Dictionary = _overworld_encounters.roll_at(position)
+	if not encounter.is_empty():
+		_begin_random_encounter(encounter.ids, encounter.arena)
+
+
+func _begin_random_encounter(enemy_ids: Array[StringName], world_arena: StringName = &"") -> void:
 	_encounter_locked = true
 	_player.set_can_move(false)
-	var enemy_ids := _pick_random_encounter_group()
-	if enemy_ids.is_empty():
-		_encounter_locked = false
-		_player.set_can_move(true)
-		return
+	var field_id := _current_scene.scene_id
+	var return_spawn := _current_player_spawn()
+	AudioManager.play_sfx(RANDOM_ENCOUNTER_ALERT, -9.0)
 	_show_toast("敌影逼近！")
 	await get_tree().create_timer(0.45).timeout
-	SceneRouter.start_encounter(enemy_ids, _current_scene.scene_id, _current_player_spawn())
+	if is_inside_tree() and get_tree().current_scene == self and _current_scene.scene_id == field_id:
+		SceneRouter.start_encounter(enemy_ids, field_id, return_spawn, "", true, world_arena)
 
 
 func _sample_moved_enough(previous: Vector2, current: Vector2, pixel_distance: float) -> bool:
@@ -4069,6 +4192,9 @@ func _resolve_field_action(action: String) -> void:
 		if not enemy_csv.is_empty() and _current_scene != null:
 			SceneRouter.start_encounter_csv(enemy_csv, _current_scene.scene_id, _current_player_spawn())
 		return
+	if action == "caravan_escort_cutscene":
+		_play_caravan_escort_cutscene()
+		return
 	if action.begins_with("battle_group_then:"):
 		var parts := action.split(":", true, 2)
 		var enemy_csv := parts[1] if parts.size() > 1 else ""
@@ -4086,6 +4212,175 @@ func _resolve_field_action(action: String) -> void:
 			SceneRouter.start_solo_battle(enemy_id, _current_scene.scene_id, _current_player_spawn(), victory_action)
 		return
 	SceneRouter.resolve_action(action)
+
+
+func _play_caravan_escort_cutscene() -> void:
+	if not is_instance_valid(_player) or _current_scene == null:
+		DialogPlayer.start_dialog(&"ch1_side_caravan_ambush")
+		return
+	_player.can_move = false
+	_player.velocity = Vector2.ZERO
+
+	var fan_npc: Node2D = null
+	var guard_front: Node2D = null
+	var guard_rear: Node2D = null
+	for n in _npc_nodes:
+		if not is_instance_valid(n):
+			continue
+		var nid: String = String(n.get("npc_id"))
+		if nid == "ch1_caravan_master_fan":
+			fan_npc = n as Node2D
+		elif nid == "ch1_caravan_guard_front":
+			guard_front = n as Node2D
+		elif nid == "ch1_caravan_guard_rear":
+			guard_rear = n as Node2D
+
+	# 查找已生成的商队篷车节点，若未找到则动态挂一辆跟随范掌柜
+	var wagon_node: Node2D = null
+	var crates_node: Node2D = null
+	if is_instance_valid(_visual_layer):
+		for ch in _visual_layer.get_children():
+			if ch is Node2D:
+				var cname: String = String(ch.name)
+				if cname.contains("caravan_escort_wagon"):
+					wagon_node = ch as Node2D
+				elif cname.contains("caravan_escort_crates"):
+					crates_node = ch as Node2D
+	if wagon_node == null and is_instance_valid(_actor_layer):
+		var cart_tex := load("res://art/modules/prop/prop_fan_caravan_cart_v1.png") as Texture2D
+		if cart_tex != null:
+			var sp := Sprite2D.new()
+			sp.name = "CutsceneCaravanWagon"
+			sp.texture = cart_tex
+			var tsz := cart_tex.get_size()
+			if tsz.x > 0.0 and tsz.y > 0.0:
+				sp.scale = Vector2(210.0 / tsz.x, 168.0 / tsz.y)
+			sp.position = (fan_npc.position if fan_npc != null else _player.position) + Vector2(-128.0, -50.0)
+			_actor_layer.add_child(sp)
+			wagon_node = sp
+
+	# 沿林西村外山道真实折线向乱石坡窄弯道行进
+	var is_native_road := _world_size.x > 3000.0
+	var waypoints: Array[Vector2] = []
+	if is_native_road:
+		waypoints = [
+			Vector2(1830.0, 2570.0),
+			Vector2(2210.0, 2340.0),
+			Vector2(2670.0, 2450.0),
+			Vector2(3040.0, 2240.0),
+		]
+	else:
+		var s := _screen_size
+		waypoints = [
+			Vector2(0.480 * s.x, 0.430 * s.y),
+			Vector2(0.600 * s.x, 0.455 * s.y),
+			Vector2(0.735 * s.x, 0.485 * s.y),
+			Vector2(0.835 * s.x, 0.460 * s.y),
+		]
+
+	# 记录车队成员相对“队伍中心(范掌柜脚点)”的阵型偏移
+	var hero_offset := Vector2(118.0, -18.0) if is_native_road else Vector2(68.0, -12.0)
+	var guard_front_offset := Vector2(62.0, -54.0) if is_native_road else Vector2(36.0, -32.0)
+	var wagon_offset := Vector2(-118.0, -48.0) if is_native_road else Vector2(-78.0, -28.0)
+	var crates_offset := Vector2(-196.0, 12.0) if is_native_road else Vector2(-126.0, 8.0)
+	var guard_rear_offset := Vector2(-248.0, 38.0) if is_native_road else Vector2(-156.0, 22.0)
+
+	# 逐段平滑推演整个商队（约 3.6 秒行进）
+	var seg_durations := [1.15, 1.20, 1.15]
+	var elapsed_total := 0.0
+	for seg_idx in range(waypoints.size() - 1):
+		var p0: Vector2 = waypoints[seg_idx]
+		var p1: Vector2 = waypoints[seg_idx + 1]
+		var dur: float = seg_durations[seg_idx] if seg_idx < seg_durations.size() else 1.0
+		var seg_t := 0.0
+		while seg_t < dur:
+			if not is_inside_tree():
+				return
+			var dt := get_process_delta_time()
+			seg_t = minf(dur, seg_t + dt)
+			elapsed_total += dt
+			var u := seg_t / dur
+			var center := p0.lerp(p1, u)
+			var step_bob := sin(elapsed_total * 12.0) * 3.0
+			var cart_bob := sin(elapsed_total * 10.5) * 2.5
+
+			# 主角在前方开路
+			_player.position = center + hero_offset
+			_update_actor_depth(_player)
+			if fan_npc != null:
+				fan_npc.position = center + Vector2(0.0, step_bob * 0.4)
+				_update_actor_depth(fan_npc)
+			if guard_front != null:
+				guard_front.position = center + guard_front_offset + Vector2(0.0, -step_bob * 0.4)
+				_update_actor_depth(guard_front)
+			if guard_rear != null:
+				guard_rear.position = center + guard_rear_offset + Vector2(0.0, step_bob * 0.4)
+				_update_actor_depth(guard_rear)
+			if wagon_node != null:
+				wagon_node.position = center + wagon_offset + Vector2(0.0, cart_bob)
+				wagon_node.z_index = clampi(int(floor((center.y + 18.0) / 8.0)), 0, _scene_depth_band_max())
+			if crates_node != null:
+				crates_node.position = center + crates_offset + Vector2(0.0, -cart_bob * 0.6)
+				crates_node.z_index = clampi(int(floor((center.y + 44.0) / 8.0)), 0, _scene_depth_band_max())
+			await get_tree().process_frame
+
+	# 行至乱石坡弯道：5 名黑风寨山匪从乱石与林影间跃出合围！
+	var ambush_center: Vector2 = waypoints[waypoints.size() - 1]
+	var bandit_tex := load("res://art/sprites/battle/standard_v3/bandit_mountain/bandit_mountain_ready_01.png") as Texture2D
+	var dart_tex := load("res://art/sprites/battle/north_forest_20261122/minion/ready1.tres") as Texture2D
+	var bandit_specs: Array[Dictionary] = [
+		{"tex": bandit_tex, "start": Vector2(440.0, -160.0), "end": Vector2(258.0, -44.0), "scale": 0.44, "flip": false},  # 匪首居中正面堵路
+		{"tex": bandit_tex, "start": Vector2(360.0, -250.0), "end": Vector2(182.0, -138.0), "scale": 0.38, "flip": false}, # 左前刀匪
+		{"tex": bandit_tex, "start": Vector2(380.0, 140.0), "end": Vector2(214.0, 74.0), "scale": 0.38, "flip": false},    # 右前刀匪
+		{"tex": dart_tex if dart_tex != null else bandit_tex, "start": Vector2(20.0, -260.0), "end": Vector2(48.0, -148.0), "scale": 0.34, "flip": false},   # 上侧暗镖手
+		{"tex": dart_tex if dart_tex != null else bandit_tex, "start": Vector2(-280.0, 190.0), "end": Vector2(-120.0, 118.0), "scale": 0.34, "flip": true},  # 后侧截路暗镖手
+	]
+	var spread_scale := 1.0 if is_native_road else 0.56
+	var spawned_bandits: Array[Dictionary] = []
+	var parent_layer: Node2D = _actor_layer if is_instance_valid(_actor_layer) else world_container
+	for idx in range(bandit_specs.size()):
+		var spec: Dictionary = bandit_specs[idx]
+		var tex: Texture2D = spec.get("tex") as Texture2D
+		if tex == null:
+			continue
+		var sp := Sprite2D.new()
+		sp.name = "CutsceneAmbushBandit_%d" % idx
+		sp.texture = tex
+		sp.flip_h = bool(spec.get("flip", false))
+		var sc := float(spec.get("scale", 0.38)) * (1.0 if is_native_road else 0.78)
+		sp.scale = Vector2(sc, sc)
+		sp.modulate = Color(1, 1, 1, 0)
+		var p_start := ambush_center + (spec.get("start") as Vector2) * spread_scale
+		var p_end := ambush_center + (spec.get("end") as Vector2) * spread_scale
+		sp.position = p_start
+		sp.z_index = clampi(int(floor(p_end.y / 8.0)), 0, _scene_depth_band_max())
+		parent_layer.add_child(sp)
+		spawned_bandits.append({"node": sp, "start": p_start, "end": p_end})
+
+	# 0.45 秒 5 匪闪身跃出合围演出
+	var jump_t := 0.0
+	var jump_dur := 0.45
+	while jump_t < jump_dur:
+		if not is_inside_tree():
+			return
+		jump_t = minf(jump_dur, jump_t + get_process_delta_time())
+		var u := 1.0 - pow(1.0 - jump_t / jump_dur, 2.0)
+		var arc := sin((jump_t / jump_dur) * PI) * 26.0
+		for b: Dictionary in spawned_bandits:
+			var bn := b.get("node") as Sprite2D
+			if is_instance_valid(bn):
+				var p0: Vector2 = b.get("start")
+				var p1: Vector2 = b.get("end")
+				bn.position = p0.lerp(p1, u) + Vector2(0.0, -arc)
+				bn.modulate.a = clampf(u * 1.4, 0.0, 1.0)
+				bn.z_index = clampi(int(floor((bn.position.y + 42.0) / 8.0)), 0, _scene_depth_band_max())
+		await get_tree().process_frame
+
+	await get_tree().create_timer(0.45).timeout
+	if not is_inside_tree():
+		return
+	# 展开 5 匪乱石坡对峙对白，结束后切入 5 人高难护镖硬仗
+	DialogPlayer.start_dialog(&"ch1_side_caravan_ambush")
 
 
 func _update_actor_depth(actor: Node2D) -> void:
@@ -4356,7 +4651,32 @@ func _generic_npc_portrait(npc_id: String) -> String:
 	return "res://art/characters/portraits/generic/portrait_generic_young_man_v1.png"
 
 
+func _block_linxi_exit_without_sword(target_scene: String) -> bool:
+	# 开局在杜青衫处拿到林西铁剑前，禁止离开林西村（去往村外山道或江湖大地图），由主角自白提醒
+	if _current_scene == null or _current_scene.scene_id not in [&"linxi_tutorial", &"linxi_village_center", &"linxi_village_scrollmap"]:
+		return false
+	var target_id := StringName(target_scene)
+	if target_id not in [SceneRouter.WORLD_MAP_SCENE, &"ch1_s1_road"] and not SceneRouter.is_world_map_scene(target_id):
+		return false
+	if _flag_truthy("got_sword") or Inventory.has_item(&"linxi_iron_sword"):
+		return false
+	if not DialogPlayer.is_playing():
+		var reminder := DialogScript.new()
+		reminder.dialog_id = &"ch1_linxi_need_sword_before_exit"
+		reminder.entry_node_id = &"start"
+		var node := DialogNode.new()
+		node.node_id = &"start"
+		node.speaker = "冷孤云"
+		node.portrait_path = "res://art/characters/protagonist_portrait.png"
+		node.text = "还是先找杜师傅拿我的剑吧。"
+		reminder.nodes = [node]
+		DialogPlayer.play(reminder)
+	return true
+
+
 func _on_exit_triggered(target_scene: String, target_pos: Vector2, source_portal_spawn: Vector2) -> void:
+	if _first_world_notice_pending or _encounter_locked or _block_linxi_exit_without_sword(target_scene):
+		return
 	# Interior excursions remember the real safe feet used for Space, not just
 	# the fixed doorway marker. The room's authored exit remains separately bound.
 	if _current_scene!=null and _current_scene.scene_id in FUNCTIONAL_INTERIORS.CITIES and LUOYANG_V3.revision_room_known(StringName(target_scene)):
@@ -4653,6 +4973,8 @@ func _style_hud_button(btn: Button) -> void:
 # --- 信号回调 ---
 
 func _on_flag_set(_flag: StringName, _v: Variant) -> void:
+	if _flag == FIRST_WORLD_NOTICE_FLAG:
+		return # UI receipt only; no world objects depend on it.
 	if _culture_committing:
 		_scene_refresh_pending = true
 		return
@@ -4777,6 +5099,10 @@ func _on_dialog_ended(_id: StringName) -> void:
 		_formal_bottom_bar.visible = true
 	if _formal_hint_label != null:
 		_formal_hint_label.visible = true
+	if not _pending_join_notices.is_empty():
+		_item_toast_lines.append_array(_pending_join_notices)
+		_pending_join_notices.clear()
+		_show_item_toast()
 	if _scene_refresh_pending:
 		call_deferred("_apply_pending_scene_refresh")
 	if not culture_primary.is_empty(): call_deferred("_play_culture_x_primary", culture_primary)
@@ -4914,7 +5240,7 @@ func _refresh_gold() -> void:
 	if _formal_gold_label != null:
 		_formal_gold_label.text = "金 %d" % GameState.gold
 	if _primary_hud != null and p == null:
-		_primary_hud.set_hint_text("WASD 移动   空格/Enter 交互   C 角色   K 武学   J 任务   Esc 关闭")
+		_primary_hud.set_hint_text("" if PlatformBridge.is_mobile_runtime() else "WASD 移动   空格/Enter 交互   C 角色   K 武学   J 任务   Esc 关闭")
 
 
 func _refresh_quest_panel() -> void:
@@ -4946,11 +5272,20 @@ func _on_tracked_quest_changed(_qid: StringName) -> void:
 	_refresh_quest_panel()
 
 
+func _tr_hud(text: String) -> String:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text
+
+
 func _on_quest_accepted(qid: StringName) -> void:
 	var def: QuestDef = QuestManager.load_def(qid)
 	if def == null:
 		return
-	_item_toast_lines.append("[color=#72d2a6]接收任务：[/color][color=#f0d8ad]%s[/color]" % def.title)
+	_item_toast_lines.append("[center][color=#7ee2b4]%s[/color][color=#f6e0b8]%s[/color][/center]" % [_tr_hud("接收任务："), _tr_hud(def.title)])
 	_show_item_toast()
 
 
@@ -4960,7 +5295,7 @@ func _on_quest_progressed(qid: StringName) -> void:
 		return
 	var records := QuestManager.get_progress_record_texts(qid)
 	var latest := records[-1] if not records.is_empty() else "发现了新的调查进展"
-	_item_toast_lines.append("[color=#e3a64a]任务推进：[/color][color=#f0d8ad]%s[/color]\n[color=#9fd3d0]%s[/color]" % [def.title, latest])
+	_item_toast_lines.append("[center][color=#f3c267]%s[/color][color=#f6e0b8]%s[/color]\n[color=#a9e2df]%s[/color][/center]" % [_tr_hud("任务推进："), _tr_hud(def.title), _tr_hud(latest)])
 	_show_item_toast()
 
 
@@ -4968,12 +5303,16 @@ func _on_evidence_acquired(evidence_id: StringName) -> void:
 	var evidence := InvestigationState.load_evidence_def(evidence_id)
 	if evidence == null:
 		return
-	_item_toast_lines.append("[color=#e3a64a]获得线索：[/color][color=#72d2c9]%s[/color]" % evidence.display_name)
+	_item_toast_lines.append("[center][color=#f3c267]%s[/color][color=#9ef2e8]%s[/color][/center]" % [_tr_hud("获得线索："), _tr_hud(evidence.display_name)])
 	_show_item_toast()
 
 
 func _on_companion_joined(_companion_id: StringName, display_name: String) -> void:
-	_item_toast_lines.append("[color=#e3a64a]队友加入：[/color][color=#72d2a6]%s[/color]" % display_name)
+	var notice := "[center][color=#72d2a6]%s[/color] [color=#f0d8ad]%s[/color][/center]" % [_tr_hud(display_name), _tr_hud("加入队伍")]
+	if DialogPlayer.is_playing():
+		_pending_join_notices.append(notice)
+		return
+	_item_toast_lines.append(notice)
 	_show_item_toast()
 
 
@@ -4981,8 +5320,11 @@ func _on_quest_completed(qid: StringName) -> void:
 	var def: QuestDef = QuestManager.load_def(qid)
 	if def != null:
 		print("[FieldWalkable] quest completed → %s（gold +%d, exp +%d）" % [def.title, def.reward_gold, def.reward_exp])
-		_item_toast_lines.append("[color=#e3a64a]完成任务：[/color][color=#f0d8ad]%s[/color]" % def.title)
-		_show_item_toast()
+		# 任务完成已有独立的 QuestRewardTip 横幅展示，避免重复叠字遮挡
+		var reward_tip: Node = QuestManager.get("_reward_tip") as Node
+		if reward_tip == null:
+			_item_toast_lines.append("[center][color=#f3c267]%s[/color][color=#f6e0b8]%s[/color][/center]" % [_tr_hud("完成任务："), _tr_hud(def.title)])
+			_show_item_toast()
 
 
 func _on_item_picked_up(item_id: StringName, count: int) -> void:
@@ -4990,14 +5332,14 @@ func _on_item_picked_up(item_id: StringName, count: int) -> void:
 	var display_name := String(item_id)
 	var q_color: String = "#c0c8d0"
 	if item != null:
-		display_name = item.display_name
+		display_name = _tr_hud(item.display_name)
 		if item.category == Item.Category.CONSUMABLE:
 			q_color = "#e3a64a"
 		else:
 			q_color = _quality_color(item.quality)
-	_item_toast_lines.append("[color=#8899aa]获得[/color] [color=%s]%s[/color] × %d" % [q_color, display_name, count])
+	_item_toast_lines.append("[center][color=#a8b8c8]%s[/color] [color=%s]%s[/color] × %d[/center]" % [_tr_hud("获得"), q_color, display_name, count])
 	if item_id == &"linxi_iron_sword" and not bool(GameState.flags.get("seen_linxi_sword_equip_tip", false)):
-		_item_toast_lines.append("[color=#e3a64a]提示：[/color][color=#9fd3d0]装备剑后，方可使用林西剑法。[/color]")
+		_item_toast_lines.append("[center][color=#f3c267]%s[/color][color=#a9e2df]%s[/color][/center]" % [_tr_hud("提示："), _tr_hud("装备剑后，方可使用林西剑法。")])
 		GameState.set_flag(&"seen_linxi_sword_equip_tip", true)
 	_show_item_toast()
 
@@ -5006,8 +5348,8 @@ func _on_skill_learned(skill_id: StringName, display_name: String) -> void:
 	var skill_path := "res://data/skills/%s.tres" % String(skill_id)
 	var skill := load(skill_path) as Skill if ResourceLoader.exists(skill_path) else null
 	var quality_color := _quality_color(skill.quality) if skill != null else "#c0c8d0"
-	var learned_type := "心法" if skill != null and skill.is_internal_art else "招式"
-	_item_toast_lines.append("[color=#e3a64a]学会%s：[/color][color=%s]%s[/color]" % [learned_type, quality_color, display_name])
+	var learned_prefix := _tr_hud("学会心法：" if skill != null and skill.is_internal_art else "学会招式：")
+	_item_toast_lines.append("[center][color=#f3c267]%s[/color][color=%s]%s[/color][/center]" % [learned_prefix, quality_color, _tr_hud(display_name)])
 	_show_item_toast()
 
 
@@ -5020,23 +5362,47 @@ func _quality_color(q: int) -> String:
 		_: return "#c0c8d0"
 
 
+func _toast_top_y(base_ratio: float = 0.22) -> float:
+	var y: float = _viewport_size.y * base_ratio
+	var reward_tip: Node = QuestManager.get("_reward_tip") as Node
+	if reward_tip != null and reward_tip.has_method("is_showing") and bool(reward_tip.call("is_showing")):
+		var bottom_y: float = float(reward_tip.call("get_panel_bottom_y"))
+		if bottom_y > 0.0:
+			y = maxf(y, bottom_y + 18.0)
+	return minf(y, _viewport_size.y * 0.52)
+
+
 func _show_item_toast() -> void:
+	var toast_w := minf(620.0, maxf(380.0, _viewport_size.x - 160.0))
 	if _item_toast == null or not is_instance_valid(_item_toast):
 		_item_toast = RichTextLabel.new()
 		_item_toast.bbcode_enabled = true
 		_item_toast.fit_content = true
-		_item_toast.position = Vector2(_viewport_size.x / 2 - 190, _viewport_size.y * 0.22)
-		_item_toast.custom_minimum_size = Vector2(380, 44)
-		_item_toast.add_theme_font_size_override("normal_font_size", 20)
-		_item_toast.add_theme_color_override("default_color", Color(0.88, 0.92, 0.96, 1.0))
+		_item_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_item_toast.custom_minimum_size = Vector2(toast_w, 44)
+		_item_toast.size = Vector2(toast_w, 44)
+		_item_toast.add_theme_font_size_override("normal_font_size", 21)
+		_item_toast.add_theme_color_override("default_color", Color(0.92, 0.96, 1.0, 1.0))
 		_item_toast.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.03, 0.98))
-		_item_toast.add_theme_constant_override("outline_size", 5)
-		_item_toast.add_theme_constant_override("line_spacing", 4)
+		_item_toast.add_theme_constant_override("outline_size", 6)
+		_item_toast.add_theme_constant_override("line_spacing", 6)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.03, 0.06, 0.08, 0.72)
+		bg.border_color = Color(0.72, 0.60, 0.34, 0.45)
+		bg.set_border_width_all(1)
+		bg.set_corner_radius_all(6)
+		bg.content_margin_left = 16
+		bg.content_margin_right = 16
+		bg.content_margin_top = 8
+		bg.content_margin_bottom = 8
+		_item_toast.add_theme_stylebox_override("normal", bg)
 		_hud_canvas_layer.add_child(_item_toast)
+	_item_toast.size.x = toast_w
+	_item_toast.position = Vector2((_viewport_size.x - toast_w) * 0.5, _toast_top_y(0.30))
 	_item_toast.text = "\n".join(_item_toast_lines)
 	_item_toast_serial += 1
 	var serial := _item_toast_serial
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.8).timeout
 	if serial != _item_toast_serial or not is_instance_valid(_item_toast):
 		return
 	_item_toast_lines.clear()
@@ -5051,14 +5417,14 @@ func _show_toast(text: String) -> void:
 	if not is_instance_valid(_feedback_toast):
 		_feedback_toast = Label.new()
 		_feedback_toast.name = "FieldFeedbackToast"
-		_feedback_toast.position = Vector2(_viewport_size.x / 2 - 150, _viewport_size.y * 0.25)
-		_feedback_toast.custom_minimum_size = Vector2(300, 40)
+		_feedback_toast.custom_minimum_size = Vector2(420, 40)
 		_feedback_toast.add_theme_color_override("font_color", Color(0.98, 0.92, 0.62, 1))
 		_feedback_toast.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.03, 0.98))
 		_feedback_toast.add_theme_constant_override("outline_size", 5)
 		_feedback_toast.add_theme_font_size_override("font_size", 20)
 		_feedback_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_hud_canvas_layer.add_child(_feedback_toast)
+	_feedback_toast.position = Vector2((_viewport_size.x - 420.0) * 0.5, _toast_top_y(0.34))
 	_feedback_toast.text = text
 	_feedback_toast.visible = true
 	_feedback_toast_tween = _feedback_toast.create_tween()
@@ -5101,7 +5467,7 @@ func _on_ui_requested(panel_id: StringName) -> void:
 		return
 	match panel_id:
 		&"inventory":
-			_open_inventory_panel()
+			_open_equipment_panel()
 		&"world_map":
 			_open_world_map_panel()
 		&"close_equipment":
@@ -5169,16 +5535,7 @@ func _open_inventory_panel() -> void:
 	_on_system_panel_opened()
 
 func _toggle_inventory_panel() -> void:
-	if _inventory_panel == null:
-		return
-	# If equipment is open, close both
-	if _equipment_panel != null and _equipment_panel.visible:
-		_close_all_system_panels()
-		return
-	if _inventory_panel.visible:
-		_inventory_panel.close()
-	else:
-		_open_inventory_panel()
+	_toggle_equipment_panel()
 
 
 func _open_equipment_panel() -> void:
@@ -5258,6 +5615,38 @@ func _pointer_hits_area(area: Area2D, viewport_point: Vector2) -> bool:
 	return false
 
 
+func pointer_resources(field: Node) -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if field != self or not is_instance_valid(_player):
+		return targets
+	for area: Area2D in _trigger_areas:
+		if not is_instance_valid(area) or area.is_queued_for_deletion():
+			continue
+		var data: Dictionary = area.get_meta("trigger_data", {})
+		var receipt := String(data.get("hide_flag", ""))
+		if receipt.is_empty() or _flag_truthy(receipt):
+			continue
+		var pickup := receipt.begins_with("looted_") or bool(data.get("pointer_pickup", false))
+		if not pickup and _interaction_visual_kind(data) not in ["letter", "ledger", "parcel", "chest"]:
+			continue
+		var sprite := area.get_meta("highlight_node", null) as Sprite2D if area.has_meta("highlight_node") else null
+		if not is_instance_valid(sprite) or not sprite.is_visible_in_tree():
+			continue
+		var collision := area.get_child(0) as CollisionShape2D
+		if collision == null or not collision.shape is RectangleShape2D:
+			continue
+		var half_size: Vector2 = collision.shape.size * 0.5
+		var bounds := Rect2(-half_size, half_size * 2.0)
+		targets.append({
+			"node": area, "sprite": sprite,
+			"reach": func(origin: Vector2) -> bool: return bounds.has_point(collision.to_local(origin)),
+			"activate": func() -> void:
+				if is_instance_valid(area) and bounds.has_point(collision.to_local(_player.global_position)):
+					_on_trigger_zone_entered(_player, data)
+		})
+	return targets
+
+
 func _dispatch_pointer_interaction(viewport_point: Vector2) -> bool:
 	if _scene_rebuilding or _system_panel_open or _encounter_locked or DialogPlayer.is_playing():
 		return false
@@ -5314,6 +5703,16 @@ func _dispatch_pointer_interaction(viewport_point: Vector2) -> bool:
 	return false
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree() and self == get_tree().current_scene:
+		if DialogPlayer.is_playing() or _first_world_notice_pending or _encounter_locked:
+			return
+		if _system_panel_open:
+			_close_all_system_panels()
+		elif _primary_hud != null:
+			_primary_hud.toggle_right_menu()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	# A pointer may synchronously replace/remove this Field (e.g. a bounty
 	# board). Preserve the actual live Viewport before dispatching that action.
@@ -5326,7 +5725,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.device < 0:
 		input_viewport.set_input_as_handled()
 		return
-	if DialogPlayer.is_playing():
+	if DialogPlayer.is_playing() or _first_world_notice_pending or _encounter_locked:
 		return
 	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
 		if _dispatch_pointer_interaction(event.position):
@@ -5357,6 +5756,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_K:
 			_toggle_skill_panel()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_U:
+			var life_skills := get_node_or_null("/root/LifeSkills")
+			if life_skills != null and life_skills.has_method("open_journal"):
+				life_skills.call("open_journal")
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_M:
 			get_viewport().set_input_as_handled()

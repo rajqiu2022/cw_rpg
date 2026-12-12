@@ -1,6 +1,9 @@
 extends Node
+signal settlement_charted(scene_id: StringName)
+
 ## Renders the authored east region without taking over the validated v16 map.
 const ATLAS := preload("res://scripts/world/east_mainland_atlas.gd")
+const CATALOG := preload("res://scripts/world/world_atlas_catalog.gd")
 const THEME := preload("res://scripts/ui/wuxia_theme.gd")
 const EAST_REGIONAL := &"east_mainland_overworld"
 const EAST_IDS := [EAST_REGIONAL, &"east_tidegate_port", &"east_cangpu_city", &"east_salt_bay_village", &"east_tea_ridge_village"]
@@ -13,9 +16,32 @@ const SALT_SHADER := preload("res://shaders/east_salt_crust.gdshader")
 const PAVING_SHADER := preload("res://shaders/east_continuous_paving.gdshader")
 
 
+var _arrival_fog := preload("res://scripts/ui/minimap_exploration.gd").new()
+
+
 func _ready() -> void:
+	CATALOG.request_preview(SceneRouter.WORLD_MAP_SCENE)
+	EventBus.scene_entered.connect(_record_atlas_arrival)
 	get_tree().scene_changed.connect(_setup_terrain)
 	get_tree().node_added.connect(_on_node_added)
+
+
+func _record_atlas_arrival(id: StringName) -> void:
+	var region := EAST_REGIONAL if id in EAST_IDS else SceneRouter.get_active_world_map_scene()
+	if id == region or not (String(id).begins_with("linxi_") or id in EAST_IDS or String(id).begins_with("openworld_") or String(id).begins_with("ch") or String(id).begins_with("adventure_")):
+		return
+	if region == EAST_REGIONAL:
+		var path := SceneRouter.field_scene_resource_path(region)
+		var scene := load(path) as SceneScript if ResourceLoader.exists(path) else null
+		var anchor: Variant = SceneRouter.get_world_map_position_for_scene(id, region)
+		if scene != null and scene.map_layout != null and anchor is Vector2 and anchor.is_finite():
+			_arrival_fog.record_arrival(String(region), anchor, Vector2(scene.map_layout.design_size), 290.0)
+		return
+	CATALOG.request_preview(region)
+	var position: Variant = CATALOG.anchor(region, id)
+	var extent: Vector2 = CATALOG.profile(region).get("size", Vector2.ZERO)
+	if extent.x > 0.0 and position is Vector2 and position.is_finite():
+		_arrival_fog.record_arrival(String(region), position, extent, 290.0)
 
 
 func _setup_terrain() -> void:
@@ -54,6 +80,7 @@ func _install_local_map(field: Node, scene: SceneScript) -> void:
 		# This is a cartography-only flag. The general flag event rebuilds Field
 		# layers for quest gates; no gate depends on a chart visit.
 		GameState.flags[String(ATLAS.visit_flag(scene.scene_id))] = true
+		settlement_charted.emit(scene.scene_id)
 	var minimap := ATLAS.new()
 	minimap.name = "EastMainlandMinimap"
 	hud.add_child(minimap)
@@ -71,7 +98,16 @@ func _add_surfaces(layer: Node2D, scene: SceneScript, size_px: Vector2) -> void:
 	var id := scene.scene_id
 	var wet := id in WET_IDS
 	if wet:
-		_surface(terrain, bounds, WATER, Vector2(860, 700), Color(0.65, 0.82, 0.83))
+		var water := _surface(terrain, bounds, WATER, Vector2(860, 700), Color.WHITE)
+		var banks: Array[PackedVector2Array] = []
+		for region in scene.map_layout.walkable_regions:
+			var bank := PackedVector2Array()
+			for point in region:
+				bank.append(point * size_px)
+			banks.append(bank)
+		var tide := id != &"east_cangpu_city"
+		var direction := Vector2.DOWN if id != &"east_salt_bay_village" else Vector2.RIGHT
+		TownWaterRuntime.apply_surface(water, &"sea" if tide else &"river", banks, direction)
 	else:
 		_surface(terrain, bounds, GRASS, Vector2(1240, 1240), Color(0.75, 0.77, 0.67))
 	var land_texture: Texture2D = GRASS if id in [EAST_REGIONAL, &"east_tea_ridge_village"] else EARTH
@@ -111,6 +147,8 @@ func _add_surfaces(layer: Node2D, scene: SceneScript, size_px: Vector2) -> void:
 			var material := ShaderMaterial.new()
 			material.shader = SALT_SHADER
 			fill.material = material
+		else:
+			TownWaterRuntime.apply_surface(fill, &"brine", [fill.polygon], Vector2.RIGHT)
 		# Thin shaded inner edge and salt bloom stay within the real rim.
 		_surface(terrain, _corners(Rect2(bed.position + Vector2(15, 15), Vector2(bed.size.x - 30, 8))), EARTH, Vector2(310, 240), Color("beb195") if crust else Color("585a43"))
 
@@ -188,55 +226,5 @@ func _add_roads(field: Node, layer: Node2D, layout: WalkableMapLayout, size_px: 
 
 
 func _on_node_added(node: Node) -> void:
-	if node is WorldMapPanel:
-		_install_atlas.call_deferred(node)
-	elif node.name == &"VisualLayer" and SceneRouter.get_current_field_id() in EAST_IDS:
+	if node.name == &"VisualLayer" and SceneRouter.get_current_field_id() in EAST_IDS:
 		_setup_terrain.call_deferred()
-
-
-func _install_atlas(panel: WorldMapPanel) -> void:
-	if not is_instance_valid(panel) or panel.has_node("Frame/EastAtlasTab"):
-		return
-	var atlas := ATLAS.new() as Control
-	atlas.name = "UnifiedTravelChart"
-	# The original adventure overlay appends labels at z=10 and its
-	# marker at z=20 while the panel is open; keep those on the west page.
-	atlas.z_index = 24
-	panel.close_btn.z_index = 25
-	panel.map_rect.add_child(atlas)
-	atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	atlas.hide()
-	var tab := Button.new()
-	tab.name = "EastAtlasTab"
-	tab.z_index = 25
-	panel.map_rect.get_parent().add_child(tab)
-	tab.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	tab.position = Vector2(60, 10)
-	THEME.style_button(tab, 19, THEME.JADE)
-	tab.pressed.connect(func(): _switch_atlas(panel, atlas, tab, not atlas.visible))
-	panel.visibility_changed.connect(func():
-		if panel.visible:
-			_switch_atlas.call_deferred(panel, atlas, tab, true)
-	)
-	if panel.visible:
-		_switch_atlas(panel, atlas, tab, true)
-
-
-func _switch_atlas(panel: WorldMapPanel, atlas: Control, tab: Button, unified: bool) -> void:
-	if not is_instance_valid(panel) or not is_instance_valid(atlas) or not is_instance_valid(tab):
-		return
-	if unified:
-		var path := SceneRouter.field_scene_resource_path(SceneRouter.get_active_world_map_scene())
-		var west := load(path) as SceneScript if ResourceLoader.exists(path) else null
-		var preview := panel.map_texture.texture
-		# The known v16 preview is full-extent; do not position non-v16 maps in its space.
-		unified = atlas.call("configure_overview", west, preview)
-	atlas.visible = unified
-	panel.map_texture.visible = not unified
-	for child in panel.map_rect.get_children():
-		if child is CanvasItem and child.has_meta("world_map_runtime"):
-			child.visible = not unified
-	tab.text = "中原详图" if unified else "东西总览"
-	if unified:
-		atlas.move_to_front()
-		atlas.queue_redraw()

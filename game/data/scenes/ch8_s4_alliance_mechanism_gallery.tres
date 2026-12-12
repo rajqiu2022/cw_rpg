@@ -5,11 +5,12 @@
 script=ExtResource("1")
 scene_id=&"ch8_s4_alliance_mechanism_gallery"
 display_name="会盟祭台下 · 机关廊"
-background_path="res://art/backgrounds/bg_ch8_alliance_mechanism_gallery_gameplay_v1.png"
+background_path = "res://art/modules/scenes_rework_20261206/shell_ch8_mechanism_gallery_v2.png"
 bgm_path="res://art/audio/bgm/bgm_cave_ominous_v4.wav"
 is_walkable=true
+actor_positions_are_feet = true
 map_layout=ExtResource("2")
-player_spawn=Vector2(0.50,0.86)
+player_spawn = Vector2(0.5,0.715)
 encounter_groups=Array[Dictionary]([
 	{"enemy_ids":[&"ch8_mechanism_warden"],"weight":45.0},
 	{"enemy_ids":[&"ch8_mist_valve_keeper"],"weight":20.0},
@@ -21,5 +22,8 @@ encounter_allow_full_group_for_solo=true
 encounter_step_distance=880.0
 encounter_chance=0.08
 encounter_require_flag=&"ch8_mechanism_guards_defeated"
-animated_props=Array[Dictionary]([{"id":"ch8_mechanism_lantern_upper_left","type":"glow","pos":Vector2(0.305,0.230),"size":Vector2(0.038,0.052),"speed":0.62,"color":"#ff9d45","z_index":18},{"id":"ch8_mechanism_lantern_upper_right","type":"glow","pos":Vector2(0.695,0.230),"size":Vector2(0.038,0.052),"speed":0.70,"color":"#ff9d45","z_index":18},{"id":"ch8_mechanism_lantern_lower_left","type":"glow","pos":Vector2(0.285,0.760),"size":Vector2(0.036,0.050),"speed":0.76,"color":"#ffac52","z_index":18},{"id":"ch8_mechanism_lantern_lower_right","type":"glow","pos":Vector2(0.715,0.760),"size":Vector2(0.036,0.050),"speed":0.68,"color":"#ffac52","z_index":18},{"id":"ch8_mechanism_vent_steam_left","type":"smoke","pos":Vector2(0.235,0.455),"size":Vector2(0.070,0.180),"speed":0.52,"color":"#b8c4c3","z_index":21,"hide_flag":"ch8_mist_vents_disabled"},{"id":"ch8_mechanism_vent_steam_right","type":"smoke","pos":Vector2(0.765,0.455),"size":Vector2(0.070,0.180),"speed":0.60,"color":"#b8c4c3","z_index":21,"hide_flag":"ch8_mist_vents_disabled"},{"id":"ch8_mechanism_floor_mist","type":"mist_drift","pos":Vector2(0.50,0.675),"size":Vector2(0.70,0.13),"speed":0.28,"opacity":0.07,"count":3,"color":"#aebdbc","z_index":12,"hide_flag":"ch8_mist_vents_disabled"}])
-npcs=Array[Dictionary]([{"npc_id":"ch8_mechanism_guards","npc_name":"茗雾机关监守","pos":Vector2(0.50,0.48),"sprite_path":"res://art/characters/npc_west_ruin_guard_idle_down_25d_4f.png","dialog_id":"ch8_mechanism_prebattle","require_quest_active":"q_ch8_main_04_drum_mist_mechanisms","hide_flag":"ch8_mechanism_guards_defeated","scale":0.96}])
+animated_props=Array[Dictionary]([{"id":"ch8_mechanism_vent_steam_left","type":"smoke","pos":Vector2(0.625,0.451),"size":Vector2(0.070,0.180),"speed":0.52,"color":"#b8c4c3","z_index":21,"hide_flag":"ch8_mist_vents_disabled"},{"id":"ch8_mechanism_vent_steam_right","type":"smoke","pos":Vector2(0.70,0.412),"size":Vector2(0.070,0.180),"speed":0.60,"color":"#b8c4c3","z_index":21,"hide_flag":"ch8_mist_vents_disabled"},{"id":"ch8_mechanism_floor_mist","type":"mist_drift","pos":Vector2(0.50,0.675),"size":Vector2(0.70,0.13),"speed":0.28,"opacity":0.07,"count":3,"color":"#aebdbc","z_index":12,"hide_flag":"ch8_mist_vents_disabled"}])
+npcs=Array[Dictionary]([
+	{"npc_id":"ch8_mechanism_guards","npc_name":"茗雾机关监守","pos":Vector2(0.462,0.573),"sprite_path":"res://art/characters/npc_west_ruin_guard_idle_down_25d_4f.png","dialog_id":"ch8_mechanism_prebattle","require_quest_active":"q_ch8_main_04_drum_mist_mechanisms","hide_flag":"ch8_mechanism_guards_defeated","scale":0.96},
+	{"npc_id":"ch8_imperial_pei_zhao","npc_name":"裴照","pos":Vector2(0.709,0.753),"sprite_path":"res://art/characters/imperial_canal_20261211/pei_field.tres","portrait_path":"res://art/characters/imperial_canal_20261211/pei_portrait.tres","dialog_id":"ch8_mechanism_prebattle","require_quest_active":"q_ch8_main_04_drum_mist_mechanisms","hide_flag":"ch8_mechanism_guards_defeated","scale":0.145}
+])

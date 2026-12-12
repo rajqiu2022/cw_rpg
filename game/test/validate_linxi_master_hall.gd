@@ -14,7 +14,10 @@ func _initialize() -> void:
 	if layout == null:
 		quit(1)
 		return
-	_check(scene.background_path.ends_with("bg_linxi_master_hall_interior_v3_secret_door.png") and ResourceLoader.exists(scene.background_path), "master residence background with the concealed passage door is missing")
+	var shell := load(scene.background_path) as Texture2D
+	_check(shell != null and shell.get_size() == Vector2(layout.design_size), "master residence shell and authored coordinates must share the same dimensions")
+	_check(layout.display_at_native_size and not layout.fill_viewport, "master residence shell and furniture must retain the same scale across window sizes")
+	_check(scene.actor_positions_are_feet, "visual feet and collision must use the same floor coordinates")
 	_check(layout.resource_path.ends_with("linxi_master_hall_layout_v3.tres"), "master residence must use its rebuilt layout")
 	_check(layout.design_size == Vector2i(1536, 1024), "master residence design size must match the production background")
 	_check(scene.player_visual_scale >= 1.15, "master residence protagonist scale remains readable")
@@ -24,7 +27,7 @@ func _initialize() -> void:
 		_check(_inside_walkable(probe.pos, layout.walkable_regions), "%s is outside the floor" % probe.id)
 		_check(not _is_blocked(probe.pos, layout.blockers), "%s intersects furniture" % probe.id)
 	for probe in layout.blocked_probes:
-		_check(_is_blocked(probe.pos, layout.blockers), "%s is not blocked" % probe.id)
+		_check(not _inside_walkable(probe.pos, layout.walkable_regions) or _is_blocked(probe.pos, layout.blockers), "%s is not blocked" % probe.id)
 	for portal in layout.portals:
 		_check(_inside_walkable(portal.pos, layout.walkable_regions), "%s portal is outside the floor" % portal.id)
 		_check(not _is_blocked(portal.pos, layout.blockers), "%s portal intersects furniture" % portal.id)

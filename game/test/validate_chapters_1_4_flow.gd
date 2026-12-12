@@ -7,7 +7,7 @@ const CHAPTER_ENTRIES: Dictionary = {
 	4: "ch4_s1_luoyang_yamen",
 }
 const MAIN_QUESTS: Dictionary = {
-	1: ["q_ch1_main_get_sword", "q_ch1_main_road", "q_ch1_main_return_master", "q_ch1_main_training", "q_ch1_main_zhuwei", "q_ch1_main_village_inquiry", "q_ch1_main_zhuwei_wilds", "q_ch1_main_west_ruin_trace", "q_ch1_main_west_ruin"],
+	1: ["q_ch1_main_find_master", "q_ch1_main_get_sword", "q_ch1_main_road", "q_ch1_main_return_master", "q_ch1_main_training", "q_ch1_main_zhuwei", "q_ch1_main_village_inquiry", "q_ch1_main_zhuwei_wilds", "q_ch1_main_west_ruin_trace", "q_ch1_main_west_ruin"],
 	2: ["q_ch2_main_01_investigate", "q_ch2_main_02_rescue_yue", "q_ch2_main_03_trace_hideout", "q_ch2_main_04_report_lingyue"],
 	3: ["q_ch3_main_00_assembly_clues", "q_ch3_main_01_join_faction", "q_ch3_main_02_faction_training", "q_ch3_main_03_token_conspiracy"],
 	4: ["q_ch4_main_01_luoyang_case", "q_ch4_main_02_ancient_temple", "q_ch4_main_03_canal_witness", "q_ch4_main_04_tunnel_mastermind"],

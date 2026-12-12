@@ -136,10 +136,10 @@ func _gather(field: Node, id: String, item: StringName, foot: Vector2) -> void:
 	var hud_serial: int = field.get("_item_toast_serial")
 	_pickups.clear()
 	_toasts.clear()
-	await _press(KEY_F)
+	await _press(KEY_SPACE)
 	await create_timer(1.95).timeout
 	var toast := field.get("_item_toast") as RichTextLabel
-	_expect(_pickups == [[item, 2]] and _toasts.is_empty() and toast != null and toast.visible and int(field.get("_item_toast_serial")) == hud_serial + 1, "one F pickup and one standard notice " + id + " " + str([_pickups, _toasts]))
+	_expect(_pickups == [[item, 2]] and _toasts.is_empty() and toast != null and toast.visible and int(field.get("_item_toast_serial")) == hud_serial + 1, "one Space pickup and one standard notice " + id + " " + str([_pickups, _toasts]))
 	var gather := load(GATHER) as Script
 	_expect(not point.is_visible_in_tree() and String(_life.get("_nearest")).is_empty() and not bool(gather.call("is_available", id)), "depleted sprite, label and input hidden " + id)
 

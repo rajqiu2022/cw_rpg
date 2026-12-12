@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[sub_resource type="Shader" id="Shader_recess"]
+code = "shader_type canvas_item;
+void fragment() {
+	float side = abs(UV.x - 0.5) * 2.0;
+	float arch = smoothstep(0.55, 1.02, side) * 0.17;
+	float silhouette = smoothstep(arch, arch + 0.012, UV.y)
+		* (1.0 - smoothstep(0.985, 1.0, side));
+	float depth = 1.0 - max(0.0, side * 0.25 - 0.10);
+	float soft_foot = 1.0 - smoothstep(0.94, 1.0, UV.y);
+	COLOR = vec4(texture(TEXTURE, UV).rgb * depth, silhouette * soft_foot);
+}"
+
+[resource]
+shader = SubResource("Shader_recess")

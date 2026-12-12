@@ -10,6 +10,19 @@ const SLOT_COUNT := 5
 const SAVE_VERSION := 14
 
 var active_slot: int = 0
+var _elapsed_game_seconds := 0.0
+var _play_time_partial := false
+
+
+func _process(delta: float) -> void:
+	var scene := get_tree().current_scene
+	if scene != null and scene.scene_file_path not in ["res://scenes/main_menu.tscn", "res://scenes/loading_bootstrap.tscn"] and SceneRouter.get_current_field_id() != &"":
+		_elapsed_game_seconds += delta
+
+
+func reset_play_time() -> void:
+	_elapsed_game_seconds = 0.0
+	_play_time_partial = false
 
 
 func clamp_slot(slot: int) -> int:
@@ -33,10 +46,15 @@ func has_save(slot: int) -> bool:
 func save_to_slot(slot: int) -> bool:
 	slot = clamp_slot(slot)
 	active_slot = slot
+	var exploration_script := preload("res://scripts/ui/minimap_exploration.gd")
+	exploration_script.flush_all_dirty()
 	var data := {
 		"version": SAVE_VERSION,
 		"slot": slot,
 		"timestamp": Time.get_unix_time_from_system(),
+		"timestamp_offset_minutes": _local_offset_minutes(),
+		"play_time_seconds": floori(_elapsed_game_seconds),
+		"play_time_partial": _play_time_partial,
 		"chapter": GameState.current_chapter,
 		"player_faction": String(GameState.player_faction),
 		"skill_mastery": GameState.skill_mastery,
@@ -58,7 +76,39 @@ func save_to_slot(slot: int) -> bool:
 		"navigation": SceneRouter.get_navigation_state(),
 		"audio_volumes": AudioManager.get_volumes(),
 	}
-	return _write_slot_atomic(slot, JSON.stringify(data, "  "))
+	var payload := JSON.stringify(data, "  ")
+	var ok := _write_slot_atomic(slot, payload)
+	if ok:
+		var steam_node := get_node_or_null("/root/SteamAchievements")
+		if steam_node != null and steam_node.has_method("sync_save_to_cloud"):
+			steam_node.call("sync_save_to_cloud", slot, payload)
+	return ok
+
+
+func sync_from_steam_cloud() -> int:
+	## 启动时从 Steam Cloud 拉取全部槽位，仅当本地无档或云端时间戳更新时原子写入本地，避免覆盖更新的本地进度。
+	var steam_node := get_node_or_null("/root/SteamAchievements")
+	if steam_node == null or not steam_node.has_method("pull_save_from_cloud"):
+		return 0
+	var updated := 0
+	for slot in range(SLOT_COUNT):
+		var cloud_text := String(steam_node.call("pull_save_from_cloud", slot))
+		if cloud_text.is_empty():
+			continue
+		var parsed: Variant = JSON.parse_string(cloud_text)
+		if not (parsed is Dictionary):
+			continue
+		var cloud_dict: Dictionary = parsed
+		var cloud_ts := int(cloud_dict.get("timestamp", 0))
+		var local_ts := -1
+		if has_save(slot):
+			var local_data := _read_slot_data(slot)
+			if not local_data.is_empty():
+				local_ts = int(local_data.get("timestamp", 0))
+		if local_ts < 0 or cloud_ts > local_ts:
+			if _write_slot_atomic(slot, cloud_text):
+				updated += 1
+	return updated
 
 
 func load_from_slot(slot: int, world_map_upgrade_target: StringName = &"") -> bool:
@@ -98,6 +148,9 @@ func _apply_slot_data(slot: int, world_map_upgrade_target: StringName, data: Dic
 		if prepared_v15_navigation.is_empty(): return false
 
 	active_slot = slot
+	var saved_play_time := _saved_play_time(data)
+	_elapsed_game_seconds = float(maxi(0, saved_play_time))
+	_play_time_partial = saved_play_time < 0 or data.get("play_time_partial", false) == true
 	GameState.current_chapter = int(data.get("chapter", 1))
 	GameState.player_faction = StringName(data.get("player_faction", GameState.flags.get("player_faction", "")))
 	GameState.skill_mastery = data.get("skill_mastery", {})
@@ -215,6 +268,9 @@ func get_slot_meta(slot: int) -> Dictionary:
 		"slot": clamp_slot(slot),
 		"version": int(data.get("version", 0)),
 		"timestamp": int(data.get("timestamp", 0)),
+		"timestamp_offset_minutes": data.get("timestamp_offset_minutes"),
+		"play_time_seconds": _saved_play_time(data),
+		"play_time_partial": data.get("play_time_partial", false) == true,
 		"chapter": int(data.get("chapter", 1)),
 		"gold": int(data.get("gold", 0)),
 		"reputation": int(data.get("reputation", 0)),
@@ -223,10 +279,13 @@ func get_slot_meta(slot: int) -> Dictionary:
 	}
 
 
-func format_timestamp(ts: int) -> String:
+func format_timestamp(ts: int, offset_minutes: Variant = null) -> String:
 	if ts <= 0:
 		return "--"
-	var d := Time.get_datetime_dict_from_unix_time(ts)
+	# New saves carry the local offset at the moment of saving. Legacy files
+	# only store UTC and use the system's current local offset.
+	var bias := int(offset_minutes) if (offset_minutes is int or offset_minutes is float) and absf(offset_minutes) <= 14 * 60 else _local_offset_minutes()
+	var d := Time.get_datetime_dict_from_unix_time(ts + bias * 60)
 	return "%04d-%02d-%02d %02d:%02d" % [
 		int(d.get("year", 0)),
 		int(d.get("month", 0)),
@@ -234,6 +293,25 @@ func format_timestamp(ts: int) -> String:
 		int(d.get("hour", 0)),
 		int(d.get("minute", 0)),
 	]
+
+
+func _local_offset_minutes() -> int:
+	var local_calendar := Time.get_datetime_dict_from_system()
+	var local_as_utc := Time.get_unix_time_from_datetime_dict(local_calendar)
+	return roundi((local_as_utc - Time.get_unix_time_from_system()) / 60.0)
+
+
+func _saved_play_time(data: Dictionary) -> int:
+	var recorded: Variant = data.get("play_time_seconds")
+	return int(recorded) if (recorded is int or recorded is float) and recorded >= 0 else -1
+
+
+func format_play_time(seconds: int, partial: bool = false) -> String:
+	if seconds < 0:
+		return "未记录"
+	@warning_ignore("integer_division")
+	var duration := "%02d:%02d:%02d" % [seconds / 3600, seconds / 60 % 60, seconds % 60]
+	return duration + "（升级后）" if partial else duration
 
 
 func _read_slot_data(slot: int) -> Dictionary:

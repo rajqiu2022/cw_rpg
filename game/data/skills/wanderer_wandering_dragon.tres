@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"wanderer_wandering_dragon"
+display_name = "逍遥游龙式"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_sword_flurry_v1.png"
+description = "散修奇人「绝壁剑隐·顾苍溟」所传无双外功绝学，不限兵器。连出两记凌空绝杀，每段造成固定 28 + 攻击力 × 90% 外功伤害；配合破甲状态可打出毁灭性爆发。"
+origin = "顾苍溟避世绝壁，将刀剑枪拳之快意融为一式游龙。不拘兵器、不借门墙，专为散修封顶外功收割。"
+kind = 0
+target = 0
+delivery = 0
+mp_cost = 26
+quality = 4
+fixed_damage = 28
+attack_scaling = 90
+effect_value = 0
+hit_count = 2
+animation_id = &"wanderer_wandering_dragon"
+required_weapon_type = &""
+martial_category = &""
+damage_type = 0
+base_hit_chance = 0.96
+required_insight = 15
+max_level = 10
+school = "wanderer"
+is_internal_art = false
+motion_style = 3
+complemented_by = "wanderer_heaven_earth_art"
+complement_bonus_scaling = 22
+complement_bonus_desc = "配合天地同流诀时每段额外提升 22% 攻击系数"

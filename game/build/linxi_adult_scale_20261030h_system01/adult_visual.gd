@@ -2,7 +2,7 @@ extends RefCounted
 ## Visual-only post-catalog calibration. Existing bodies/areas/business stay owned
 ## by the original MainField/NPCNode; no new identity or metadata exemption.
 const SCENES := [&"linxi_tutorial",&"linxi_village_center",&"linxi_village_scrollmap"]
-const ADULT_REFERENCE := 140.0
+const ADULT_REFERENCE := NPCNode.CALIBRATED_ADULT_HEIGHT
 
 static func target_height(npc_id: String) -> float:
 	if "granny" in npc_id:return 120.0
@@ -40,6 +40,8 @@ static func apply(npc: NPCNode) -> Dictionary:
 	var bounds: Rect2i=npc._visible_bounds(npc.sprite.texture)
 	var old_height: float=float(bounds.size.y)*npc.sprite.scale.y
 	var target: float=target_height(npc.npc_id)
+	if npc._standing_adult:
+		target = maxf(target, ADULT_REFERENCE)
 	npc._calibrate_adult_body=true
 	npc.sprite_scale=target/ADULT_REFERENCE
 	npc._apply_sprite_scale()

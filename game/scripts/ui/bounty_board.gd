@@ -99,13 +99,15 @@ func _make_page_button(label: String,left: float,delta: int) -> Button:
 	return button
 
 func _refresh() -> void:
-	_reputation_label.text = "江湖声望 %d · %s" % [GameState.reputation, GameState.get_reputation_title()]
 	for child: Node in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
 	var entries := BountyManager.get_board_entries(_city_id)
 	var page_count := maxi(1,ceili(entries.size()/2.0))
 	_page=clampi(_page,0,page_count-1)
+	_reputation_label.text = "江湖声望 %d · %s　|　共 %d 案 · 第 %d / %d 页" % [
+		GameState.reputation, GameState.get_reputation_title(), entries.size(), _page + 1, page_count
+	]
 	_previous_page.visible=page_count>1
 	_previous_page.disabled=_page==0
 	_next_page.visible=page_count>1
@@ -119,6 +121,13 @@ func _refresh() -> void:
 	var visible_entries: Array = entries.slice(_page*2, _page*2+2)
 	for entry_index: int in range(visible_entries.size()):
 		_list.add_child(_build_entry(visible_entries[entry_index], entry_index))
+	if visible_entries.size() == 1:
+		var spacer := Control.new()
+		spacer.name = "BottomSlotSpacer"
+		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		spacer.custom_minimum_size = Vector2(0, 244)
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_list.add_child(spacer)
 
 
 func _build_entry(entry: Dictionary, entry_index: int = 0) -> Control:
@@ -153,21 +162,23 @@ func _build_entry(entry: Dictionary, entry_index: int = 0) -> Control:
 	text_box.add_theme_constant_override("separation", 2)
 	_place(text_box, 0.195, 0.160 + row_shift, 0.780, 0.920 + row_shift)
 	content.add_child(text_box)
-	var name_label := _make_label(31, Color("24140d"))
+	var name_label := _make_label(24, Color("24140d"))
 	name_label.name = "Name"
-	name_label.text = "%s　「%s」" % [entry.display_name, entry.title]
+	var tier_tag := "[%s] " % String(entry.get("tier_label", "一阶 · 州镇新案"))
+	name_label.text = "%s%s　「%s」" % [tier_tag, entry.display_name, entry.title]
 	text_box.add_child(name_label)
-	var level := _make_label(22, Color("17453e"))
+	var level := _make_label(18, Color(String(entry.get("tier_color", "#17453e"))))
 	level.name = "LevelAndStatus"
-	level.text = "建议抓捕等级：%s　　状态：%s" % [entry.level_text, STATUS_LABELS.get(String(entry.status), "未知")]
+	var tactic := String(entry.get("tactic_hint", ""))
+	level.text = "建议等级：%s　状态：%s%s" % [entry.level_text, STATUS_LABELS.get(String(entry.status), "未知"), ("　·　" + tactic) if not tactic.is_empty() else ""]
 	text_box.add_child(level)
-	var description := _make_label(22, Color("30271f"))
+	var description := _make_label(18, Color("30271f"))
 	description.name = "Description"
 	description.text = String(entry.description)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	text_box.add_child(description)
-	var location := _make_label(22, Color("59300e"))
+	var location := _make_label(19, Color("59300e"))
 	location.name = "Location"
 	match StringName(entry.status):
 		&"evidence": location.text = "交验地点：%s" % entry.location_label
@@ -175,7 +186,7 @@ func _build_entry(entry: Dictionary, entry_index: int = 0) -> Control:
 		&"decision": location.text = "回去听他解释：%s" % entry.location_label
 		_: location.text = "藏身范围：接榜后查明"
 	text_box.add_child(location)
-	var rewards := _make_label(22, Color("103d29"))
+	var rewards := _make_label(19, Color("103d29"))
 	rewards.name = "Rewards"
 	rewards.text = "交验奖励：%s" % entry.reward_text
 	rewards.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

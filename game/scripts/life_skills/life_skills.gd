@@ -5,7 +5,6 @@ const CRAFT_PANEL=preload("res://scripts/life_skills/crafting_panel.gd")
 const GATHER=preload("res://scripts/life_skills/gathering_service.gd")
 const INTERACTION_GLOW := preload("res://scripts/field/interaction_glow.gd")
 const GATHER_ACTION=preload("res://build/gather_actions_20261030l_system01/gather_action.gd")
-const THEME=preload("res://scripts/ui/wuxia_theme.gd")
 const JOURNAL := preload("res://scripts/ui/life_skills_journal.gd")
 const FIELD_MENU := preload("res://scripts/ui/field_menu_runtime.gd")
 const SMITHS: Array[String]=["linxi_du_smithy","gufeng_smithy","luoyang_services_20261025h/smith"]
@@ -21,7 +20,6 @@ var _ui: CanvasLayer
 var _scan_clock: float=0
 var _field_id: String=""
 var _nearest: String=""
-var _hint: Label
 var _medicine_owner: Node
 var _journal: Control
 var _gather_action: Node
@@ -33,9 +31,6 @@ func _ready() -> void:
 	_gather_action=GATHER_ACTION.new();_gather_action.name="GatherAction";add_child(_gather_action)
 	_gather_action.finished.connect(_on_gather_action_finished)
 	_ui=CanvasLayer.new();_ui.name="LifeSkillsUI";_ui.layer=90;add_child(_ui)
-	_hint=Label.new();_hint.position=Vector2(660,960);_hint.size=Vector2(600,44)
-	_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;_hint.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	THEME.style_label(_hint,23,THEME.GOLD_LIGHT);_ui.add_child(_hint);_hint.hide()
 	EventBus.battle_ended.connect(GATHER.record_battle)
 	Inventory.slots_changed.connect(_refresh_panel)
 	EventBus.gold_changed.connect(_gold_changed)
@@ -114,8 +109,10 @@ func _attach_smith(shop: Node) -> void:
 	var data: ShopDef=shop.get("_shop") as ShopDef
 	var parent: Control=shop.get_node_or_null("Panel") as Control
 	if data==null or parent==null or not _offers_tempering(data.shop_id) or parent.has_node("LifeSmithButton"):return
-	var button:=Button.new();button.name="LifeSmithButton";button.text="升级兵器" if String(data.shop_id)==UPGRADE_COUNTER else "升级／打造"
-	button.position=Vector2(82,151);button.size=Vector2(220,48);CRAFT_PANEL.style_button(button);parent.add_child(button)
+	var upgrade_only := String(data.shop_id)==UPGRADE_COUNTER
+	var button:=Button.new();button.name="LifeSmithButton";button.text="升级兵器" if upgrade_only else "打造"
+	button.set_meta("upgrade_only", upgrade_only)
+	button.position=Vector2(530,140);button.size=Vector2(207,61);CRAFT_PANEL.style_button(button);parent.add_child(button)
 	button.pressed.connect(func()->void:
 		var confirmation: Control=shop.get("confirm_overlay") as Control
 		if shop==_interaction_host() and (confirmation==null or not confirmation.visible):_open_panel("blacksmith",data.stock,shop)
@@ -191,7 +188,6 @@ func _clear_sites() -> void:
 	if is_instance_valid(_gather_action):_gather_action.cancel("SITE_ROOT_CLEARED")
 	if is_instance_valid(_site_root):_site_root.queue_free()
 	_site_root=null;_field=null;_world=null;_site_nodes.clear();_active_sites.clear();_nearest="";_field_id=""
-	if is_instance_valid(_hint):_hint.hide()
 
 func _install_sites(field: Node, id: String) -> void:
 	_clear_sites();_field=field;_field_id=id
@@ -214,6 +210,7 @@ func _install_sites(field: Node, id: String) -> void:
 		ring.hide()
 		point.add_child(ring)
 		var sprite:=Sprite2D.new();sprite.texture=load(String(site.texture));sprite.centered=false
+		sprite.name = "ResourceVisual"
 		sprite.offset=-Vector2(site.source_foot[0],site.source_foot[1]);sprite.scale=Vector2.ONE*float(site.scale)
 		sprite.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 		point.add_child(sprite)
@@ -249,7 +246,6 @@ func _set_nearest(id: String) -> void:
 	_nearest = id
 	if _site_nodes.has(id):
 		_site_nodes[id].get_node("GatherGlow").show()
-	_hint.hide()
 
 func _physics_process(_delta: float) -> void:
 	if not _can_interact():
@@ -290,7 +286,6 @@ func _on_gather_action_finished(result: Dictionary) -> void:
 	_refresh_sites()
 	if not _nearest.is_empty() and not GATHER.is_available(_nearest):
 		_nearest=""
-		_hint.hide()
 	# A successful commit already sends item_picked_up for the standard HUD notice.
 	if (result.get("completed")==true and result.get("ok")!=true) or String(result.get("cancel_reason","")) in ["ESCAPE","MOVE_INPUT","FINAL_VALIDATION"]:
 		EventBus.toast_requested.emit(String(result.get("message","采集已取消。")))
@@ -306,9 +301,10 @@ func _validate_gather(id: String, allow_owned_action: bool=false) -> Dictionary:
 	if not _site_reachable(actor, _active_sites[id].runtime_foot):return rejected
 	return GATHER.preview(id)
 
-func _site_reachable(actor: Player, foot: Vector2) -> bool:
-	if _world.to_local(actor.global_position).distance_to(foot)>82:return false
-	var ray:=PhysicsRayQueryParameters2D.create(actor.global_position,_world.to_global(foot),actor.collision_mask,[actor.get_rid()])
+func _site_reachable(actor: Player, foot: Vector2, from: Vector2 = Vector2.INF) -> bool:
+	var origin := from if from.is_finite() else actor.global_position
+	if _world.to_local(origin).distance_to(foot)>82:return false
+	var ray:=PhysicsRayQueryParameters2D.create(origin,_world.to_global(foot),actor.collision_mask,[actor.get_rid()])
 	ray.collide_with_areas=false
 	if not actor.get_world_2d().direct_space_state.intersect_ray(ray).is_empty():return false
 	# Full original foot shape at the gather point, not a center-only sample.
@@ -327,12 +323,25 @@ func interact_nearby(field: Node) -> bool:
 	return true
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F and not _nearest.is_empty():
-		try_gather(_nearest);get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and _can_interact():
-		for id: String in _site_nodes:
-			var point: Node2D=_site_nodes[id]
-			if not point.is_visible_in_tree() or not GATHER.is_available(id):continue
-			var screen: Vector2=point.get_global_transform_with_canvas().origin
-			if event.position.distance_to(screen)<38:
-				try_gather(id);get_viewport().set_input_as_handled();break
+	if not event.is_echo() and event.is_action_pressed("interact") and interact_nearby(get_tree().current_scene):
+		get_viewport().set_input_as_handled()
+
+
+func pointer_resources(field: Node) -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if field != _field or not _can_interact():
+		return targets
+	var actor := _field.get("_player") as Player
+	if not is_instance_valid(actor):
+		return targets
+	for id: String in _site_nodes:
+		var node := _site_nodes[id] as Node2D
+		if not is_instance_valid(node) or not node.is_visible_in_tree():
+			continue
+		var foot: Vector2 = _active_sites[id].runtime_foot
+		targets.append({
+			"node": node, "sprite": node.get_node("ResourceVisual"),
+			"reach": func(origin: Vector2) -> bool: return _site_reachable(actor, foot, origin),
+			"activate": try_gather.bind(id)
+		})
+	return targets

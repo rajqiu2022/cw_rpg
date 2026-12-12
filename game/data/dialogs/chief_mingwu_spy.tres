@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogScript" format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="node"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("node")
+node_id = &"start"
+speaker = "西栈掌灯人"
+text = "空篓也值得查？我只替人照个亮，换封的事，问盐铺去。"
+choices = Array[Dictionary]([{"text": "把两笔封记并排，亮出乌针和青蜡。", "next": "caught"}, {"text": "收起证物，暂缓对质。", "next": "wait"}])
+
+[sub_resource type="Resource" id="caught"]
+script = ExtResource("node")
+node_id = &"caught"
+speaker = "西栈掌灯人"
+text = "……第二道封是我换的。上家叫我盯着背篓的人，见他倒下就挑灯报信。这是暗号簿，你拿走吧。"
+set_flags = Array[Dictionary]([{"key":"chief_mingwu_resolved","value":true}])
+
+[sub_resource type="Resource" id="wait"]
+script = ExtResource("node")
+node_id = &"wait"
+speaker = "冷孤云"
+text = "那就等我把封记核对清楚，再来找你。"
+
+[resource]
+script = ExtResource("script")
+dialog_id = &"chief_mingwu_spy"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start"), SubResource("caught"), SubResource("wait")])

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="WalkableMapLayout" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/walkable_map_layout.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+schema_version = 2
+design_size = Vector2i(2048, 1488)
+display_at_native_size = true
+walkable_regions = Array[PackedVector2Array]([
+	PackedVector2Array(0.429,0.993, 0.571,0.993, 0.568,0.934, 0.566,0.772, 0.851,0.772, 0.833,0.357, 0.577,0.357, 0.572,0.319, 0.431,0.319, 0.425,0.357, 0.167,0.357, 0.148,0.772, 0.434,0.772, 0.432,0.934)
+])
+visual_objects = [
+	{"id":"courtyard_ground","texture":"res://art/modules/mingwu_alliance_court_20261127/courtyard_ground.png","pos":Vector2(0,0),"centered":false,"render_size_px":Vector2(2048,1488),"z_index":-1000},
+	{"id":"north_court","texture":"res://art/modules/mingwu_alliance_court_20261127/north_court.png","pos":Vector2(0.1171875,0.00672),"centered":false,"render_size_px":Vector2(1568,542),"sort_by_feet":true,"depth_sort_foot_y":0.328},
+	{"id":"seal_station","texture":"res://art/modules/mingwu_alliance_court_20261127/seal_station.png","pos":Vector2(0.300,0.411),"render_size_px":Vector2(284,118),"sort_by_feet":true,"depth_sort_foot_y":0.448,"collision_offset":Vector2(0,0.036),"ground_shadow_size_px":Vector2(253,38)}
+]
+blockers = [
+	{"id":"west_gallery_plinth","pos":Vector2(0.281,0.355),"size":Vector2(0.288,0.023),"walkability_margin":0.0},
+	{"id":"east_gallery_plinth","pos":Vector2(0.717,0.355),"size":Vector2(0.288,0.023),"walkability_margin":0.0},
+	{"id":"seal_station_feet","pos":Vector2(0.300,0.448),"size":Vector2(0.127,0.034),"walkability_margin":0.0}
+]
+portals = Array[Dictionary]([
+	{"id":"return_to_mechanism_gallery","pos":Vector2(0.50,0.927),"size":Vector2(0.103,0.086),"label":"返回会盟机关廊","target_scene":"ch8_s4_alliance_mechanism_gallery","target_pos":Vector2(0.5, 0.426),"marker_rotation_degrees":180.0},
+	{"id":"enter_mingwu_main_hall","pos":Vector2(0.50,0.340),"size":Vector2(0.081,0.080),"label":"进入茗雾主厅","target_scene":"ch8_s6_mingwu_main_hall","target_pos":Vector2(0.5,0.688),"require_quest_completed":"q_ch8_main_07_su_first_confrontation"}
+])
+walkable_probes = Array[Dictionary]([
+	{"id":"south_stair_spawn","pos":Vector2(0.5,0.86)}, {"id":"gallery_stair_bottom","pos":Vector2(0.5,0.927)},
+	{"id":"south_stair_top","pos":Vector2(0.5,0.77)}, {"id":"stone_inlay","pos":Vector2(0.5,0.52)},
+	{"id":"registrar_front","pos":Vector2(0.30,0.48)}, {"id":"courier_lane","pos":Vector2(0.68,0.42)},
+	{"id":"west_viewing_aisle","pos":Vector2(0.21,0.42)}, {"id":"east_viewing_aisle","pos":Vector2(0.79,0.42)},
+	{"id":"hall_step","pos":Vector2(0.5,0.34)}, {"id":"hall_return_apron","pos":Vector2(0.5,0.365)}
+])
+blocked_probes = Array[Dictionary]([
+	{"id":"west_drain_edge","pos":Vector2(0.145,0.54)}, {"id":"east_drain_edge","pos":Vector2(0.855,0.54)},
+	{"id":"south_retaining_face","pos":Vector2(0.3,0.83)}, {"id":"south_stair_rail","pos":Vector2(0.425,0.86)},
+	{"id":"seal_station_feet","pos":Vector2(0.30,0.448)}, {"id":"west_gallery_plinth","pos":Vector2(0.30,0.363)},
+	{"id":"east_gallery_plinth","pos":Vector2(0.70,0.363)}
+])

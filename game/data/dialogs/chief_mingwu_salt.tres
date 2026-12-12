@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogScript" format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="node"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("node")
+node_id = &"start"
+speaker = "晒盐村民"
+text = "盐花见水就散。这根绳沾湿了，青蜡却凝在针眼，捻开的地方还有乌印。你看是怎么下的手？"
+choices = Array[Dictionary]([{"text": "有人把毒混进整车粗盐。", "next": "wrong"}, {"text": "青蜡封过毒针，受压才刺破手掌。", "next": "right"}])
+
+[sub_resource type="Resource" id="wrong"]
+script = ExtResource("node")
+node_id = &"wrong"
+speaker = "晒盐村民"
+text = "整车盐伤的就该是一群人了。你再摸摸针眼外头那圈蜡。"
+
+[sub_resource type="Resource" id="right"]
+script = ExtResource("node")
+node_id = &"right"
+speaker = "晒盐村民"
+text = "对，这青蜡是有人换封。潮门港西栈收夜货才用这种蜡。我只认封，不认人，得去找货栈账房查簿。"
+set_flags = Array[Dictionary]([{"key":"chief_mingwu_salt","value":true}])
+
+[resource]
+script = ExtResource("script")
+dialog_id = &"chief_mingwu_salt"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start"), SubResource("wrong"), SubResource("right")])

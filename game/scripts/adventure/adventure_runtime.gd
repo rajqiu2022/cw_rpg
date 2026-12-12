@@ -33,7 +33,22 @@ const RIDGE_WOLF := "forest_wolf_ridge"
 const WOLF_DEN := "ch1_s4_cave_deep_den"
 const WOLF_IDLE := preload("res://art/sprites/battle/zhuwei_wolf_20261115/field_idle_frames.tres")
 
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and loc.has_method("is_chinese_locale") and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr_adv(text: String) -> String:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc == null or bool(loc.call("is_chinese_locale")):
+		return text
+	return String(loc.call("t_compound", text)) if loc.has_method("t_compound") else String(loc.call("t", text))
+
+
 func _ready() -> void:
+	# 在地图更新主角深度段之后再同步探索点与地面拾取物深度，避免遮挡角色
+	process_priority = 20
+	get_tree().node_added.connect(preload("res://scripts/city/south_market_paving.gd").on_layer_added)
 	var cooldown_error := _challenge_clock.load(CHALLENGE_CLOCK_PATH)
 	if cooldown_error != OK and cooldown_error != ERR_FILE_NOT_FOUND:
 		push_warning("[Adventure] Could not read challenge respawn times: %d" % cooldown_error)
@@ -59,6 +74,7 @@ func _ready() -> void:
 	world_links.name="AdventureWorldLinks31f";add_child(world_links)
 
 func _process(delta: float) -> void:
+	_update_feature_depths()
 	_clock+=delta
 	if _clock<.3:return
 	_clock=0
@@ -141,11 +157,6 @@ func _install(field: Node, logical: String) -> void:
 		_root.add_child(depth)
 	if logical == "ch1_s3_zhuwei_forest":
 		load("res://build/riverside_visual_20261101a_system01/natural_ground.gd").install(field,logical)
-		for zone: ExitZone in field.get("_exit_nodes"):
-			if zone.target_scene_id == "adventure_zhuwei_hunting_ground":
-				zone.exit_triggered.connect(func(target: String, _spawn: Vector2) -> void:
-					get_node("AdventureWorldLinks31f").local_connector_requested(field, target)
-				)
 	for row: Dictionary in _connectors:
 		if String(row.source_scene)!=logical:continue
 		if row.has("source_region_id") and String(row.source_region_id)!=physical:continue
@@ -175,7 +186,7 @@ func _install(field: Node, logical: String) -> void:
 		var feature: Dictionary=raw.duplicate(true);feature["foot"]=_point(raw.foot)
 		_add_feature(feature)
 	for signpost: Dictionary in spec.get("signposts",[]):
-		var label:=Label.new();label.text=String(signpost.text).replace("｜","\n")
+		var label:=Label.new();label.text=_tr_adv(String(signpost.text)).replace("｜","\n")
 		label.position=_point(signpost.foot)+Vector2(-170,-86);label.size=Vector2(340,64)
 		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		if logical=="adventure_zhuwei_hunting_ground":
@@ -226,7 +237,8 @@ func _add_feature(feature: Dictionary) -> void:
 		_update_wolf_depth(point)
 		_wolf_prompt_latched = _wolf_battle_return
 		_wolf_battle_return = false
-	var text:=Label.new();text.text=String(feature.label)
+	var text := Label.new()
+	text.text = _tr_adv(String(feature.label))
 	text.position=Vector2(-160,-172);text.size=Vector2(320,34)
 	if feature.get("trail_entrance",false):
 		point.z_as_relative=false
@@ -240,6 +252,9 @@ func _add_feature(feature: Dictionary) -> void:
 		text.position.y = -130
 	if feature.kind in ["clue", "cache"]:
 		text.free()
+	elif feature.kind == "challenge":
+		var levels := preload("res://scripts/domain/challenge_opponent.gd").encounter_levels(_challenge_enemy_ids(feature))
+		point.add_child(preload("res://scripts/field/challenge_nameplate.gd").decorate(text, _tr_adv(String(feature.label)), levels))
 	else:
 		point.add_child(text)
 	if feature.get("trail_entrance", false) or feature.get("visual_baked", false):
@@ -257,6 +272,9 @@ func _add_feature(feature: Dictionary) -> void:
 			marker.texture = trace
 			marker.scale = Vector2.ONE * (float(feature.get("trace_width", 24.0)) / maxf(1.0, trace.get_width()))
 			marker.position.y = -trace.get_height() * marker.scale.y * 0.35
+			feature["pickup_sprite"] = marker
+			point.z_as_relative = false
+			_update_wolf_depth(point)
 	if feature.kind=="challenge":
 		var enemy_ids := _challenge_enemy_ids(feature)
 		if not enemy_ids.is_empty():
@@ -286,20 +304,63 @@ func _add_feature(feature: Dictionary) -> void:
 					feature["patrol_marker"] = marker
 					feature["patrol_base"] = feature.foot
 	var glow := INTERACTION_GLOW.new()
+	glow.z_index = -1
 	glow.hide()
 	point.add_child(glow)
 	feature["glow"] = glow
 	point.add_child(marker)
 	feature["node"]=point
+	_update_feature_depths()
 
 func _can_use() -> bool:
 	return is_instance_valid(_owner) and _owner==get_tree().current_scene and is_instance_valid(_root) and not _root.is_queued_for_deletion() and not DialogPlayer.is_playing() and not bool(_owner.get("_system_panel_open")) and not bool(_owner.get("_scene_rebuilding")) and not bool(LoadingManager.get("_transition_active")) and not bool(LoadingManager.get("_external_active")) and String(SceneRouter.get_current_field_id())==_logical
 
 func _update_wolf_depth(point: Node2D) -> void:
+	if not is_instance_valid(_owner) or not is_instance_valid(point):
+		return
 	var actors := _owner.get("_actor_layer") as Node2D
 	var player := _owner.get("_player") as Player
 	var max_band := int(player.get_meta("depth_band_max", 255)) if player != null else 255
-	point.z_index = actors.z_index + clampi(floori(point.global_position.y / 8.0), 0, max_band)
+	var base_z := actors.z_index if actors != null else 20
+	point.z_index = base_z + clampi(floori(point.global_position.y / 8.0), 0, max_band)
+
+func _update_feature_depths() -> void:
+	if not is_instance_valid(_owner) or not is_instance_valid(_root):
+		return
+	var actor := _owner.get("_player") as Player
+	if not is_instance_valid(actor):
+		return
+	var actor_foot := actor.get_depth_sort_y()
+	var depth_limit := int(actor.get_meta("depth_band_max", 255))
+	var parent_depth := 0
+	var ancestor := actor.get_parent() as CanvasItem if actor.z_as_relative else null
+	while ancestor != null:
+		parent_depth += ancestor.z_index
+		if not ancestor.z_as_relative:
+			break
+		ancestor = ancestor.get_parent() as CanvasItem
+	var actor_depth := parent_depth + actor.z_index
+	for id: String in _features:
+		var feature: Dictionary = _features[id]
+		if feature.get("trail_entrance", false):
+			continue
+		var point := feature.get("node") as Node2D
+		if not is_instance_valid(point):
+			continue
+		var kind := String(feature.get("kind", ""))
+		if kind in ["cache", "clue"] or id == RIDGE_WOLF or kind == "challenge":
+			point.z_as_relative = false
+			var foot := point.global_position.y
+			var band := clampi(floori(foot / 8.0), 0, depth_limit)
+			var depth := parent_depth + band
+			if kind in ["cache", "clue"]:
+				# 地面油布包裹/残页/拾取光圈紧贴地面，玩家在近距离站立或经过其前方时必须始终压在地面道具之上
+				if absf(foot - actor_foot) < 180.0:
+					depth = maxi(depth, actor_depth + 1) if foot > actor_foot + 18.0 else mini(depth, actor_depth - 1)
+			else:
+				if absf(foot - actor_foot) < 160.0:
+					depth = maxi(depth, actor_depth + 1) if foot > actor_foot else mini(depth, actor_depth - 1)
+			point.z_index = clampi(depth, -4096, 4096)
 
 func _set_near(id: String) -> void:
 	if id == _near:
@@ -366,7 +427,10 @@ func _physics_process(delta: float) -> void:
 			var polygon:=PackedVector2Array()
 			for raw: Array in zone.polygon:polygon.append(_point(raw))
 			if Geometry2D.is_point_in_polygon(foot,polygon):
-				zone_label=String(zone.label)+( " · 自愿挑战，可绕行" if zone.kind=="danger" else " · 通行区")
+				if _is_en():
+					zone_label=_tr_adv(String(zone.label))+(" · Optional Challenge (Avoidable)" if zone.kind=="danger" else " · Safe Path")
+				else:
+					zone_label=String(zone.label)+( " · 自愿挑战，可绕行" if zone.kind=="danger" else " · 通行区")
 		if zone_label!=_zone:
 			_zone=zone_label
 			if not _zone.is_empty():EventBus.toast_requested.emit(_zone)
@@ -386,11 +450,13 @@ func _try_inner_confrontation(foot: Vector2) -> bool:
 	SceneRouter.resolve_action("dialog:" + dialog)
 	return true
 
-func _clearance(foot: Vector2) -> bool:
+func _clearance(foot: Vector2, from: Vector2 = Vector2.INF) -> bool:
 	var actor: Player=_owner.get("_player") as Player
-	if actor==null or _world.to_local(actor.global_position).distance_to(foot)>104:return false
+	if actor == null: return false
+	var origin := from if from.is_finite() else actor.global_position
+	if _world.to_local(origin).distance_to(foot)>104:return false
 	var space: PhysicsDirectSpaceState2D=actor.get_world_2d().direct_space_state
-	var ray:=PhysicsRayQueryParameters2D.create(actor.global_position,_world.to_global(foot),actor.collision_mask,[actor.get_rid()]);ray.collide_with_areas=false
+	var ray:=PhysicsRayQueryParameters2D.create(origin,_world.to_global(foot),actor.collision_mask,[actor.get_rid()]);ray.collide_with_areas=false
 	if not space.intersect_ray(ray).is_empty():return false
 	var shape: CollisionShape2D=actor.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape==null or shape.shape==null:return false
@@ -399,6 +465,24 @@ func _clearance(foot: Vector2) -> bool:
 	query.collision_mask=actor.collision_mask;query.collide_with_areas=false
 	if not space.intersect_shape(query,1).is_empty():return false
 	return not actor.movement_constraint.is_valid() or bool(actor.movement_constraint.call(_world.to_global(foot)))
+
+
+func pointer_resources(field: Node) -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if field != _owner or not _can_use():
+		return targets
+	for id: String in _features:
+		var feature: Dictionary = _features[id]
+		var sprite := feature.get("pickup_sprite") as Sprite2D
+		if not is_instance_valid(sprite) or not sprite.is_visible_in_tree():
+			continue
+		var foot: Vector2 = feature.foot
+		targets.append({
+			"node": feature.node, "sprite": sprite,
+			"reach": func(origin: Vector2) -> bool: return _clearance(foot, origin),
+			"activate": interact.bind(id)
+		})
+	return targets
 
 func interact(id: String) -> bool:
 	if not _can_use() or not _features.has(id):return false
@@ -426,10 +510,17 @@ func interact(id: String) -> bool:
 	_owner.call("_on_system_panel_opened")
 	if String(feature.get("kind","clue"))=="challenge":
 		var elite: bool=String(feature.get("tier","normal"))=="elite"
-		_dialog.show_confirm(String(feature.label),String(feature.text)+"\n[b]"+("精英队伍" if elite else "普通敌人")+"[/b]：主动交战才开始，亦可取消绕行。\n胜负、经验与掉落沿用现有战斗规则。","交战","暂避")
+		if _is_en():
+			_dialog.show_confirm(_tr_adv(_feature_caption(feature)), _tr_adv(String(feature.text)) + "\n[b]" + ("Elite Squad" if elite else "Standard Enemies") + "[/b]: Combat begins only if you engage; cancel to bypass.\nVictory, EXP, and loot follow standard combat rules.", "Engage", "Withdraw")
+		else:
+			_dialog.show_confirm(_feature_caption(feature),String(feature.text)+"\n[b]"+("精英队伍" if elite else "普通敌人")+"[/b]：主动交战才开始，亦可取消绕行。\n胜负、经验与掉落沿用现有战斗规则。","交战","暂避")
 	elif feature.kind == "cache":
-		_dialog.show_confirm(String(feature.label), String(feature.text), "取出", "先离开")
-	else:_dialog.show_notice(String(feature.label),String(feature.get("text","此处留下了一些旧痕。"))+"\n\n记入探索札记；不推进主线或领取新奖励。","记下")
+		_dialog.show_confirm(_tr_adv(String(feature.label)), _tr_adv(String(feature.text)), "Take" if _is_en() else "取出", "Leave" if _is_en() else "先离开")
+	else:
+		if _is_en():
+			_dialog.show_notice(_tr_adv(String(feature.label)), _tr_adv(String(feature.get("text","Old traces remain here."))) + "\n\nRecorded in Exploration Notes; does not advance main story or grant extra rewards.", "Note")
+		else:
+			_dialog.show_notice(String(feature.label),String(feature.get("text","此处留下了一些旧痕。"))+"\n\n记入探索札记；不推进主线或领取新奖励。","记下")
 	return true
 
 func _progress() -> Dictionary:
@@ -443,6 +534,13 @@ func _release_modal() -> void:
 
 func _cancel() -> void:
 	_pending.clear();_release_modal()
+
+func _feature_caption(feature: Dictionary) -> String:
+	var label := String(feature.label)
+	if feature.kind == "challenge":
+		return preload("res://scripts/domain/challenge_opponent.gd").encounter_name(label, _challenge_enemy_ids(feature))
+	return label
+
 
 func _challenge_enemy_ids(feature: Dictionary) -> Array[StringName]:
 	var ids: Array[StringName] = []
@@ -479,7 +577,7 @@ func _accept() -> void:
 			var item := Inventory.load_item_by_id(item_id)
 			if item == null:
 				return
-			var has_room := Inventory.slots.size() < Inventory.MAX_SLOTS
+			var has_room := Inventory.bag_slot_count() < Inventory.MAX_SLOTS
 			if not has_room and item.stackable:
 				for slot: Dictionary in Inventory.slots:
 					var stored := slot.get("item") as Item
@@ -487,7 +585,7 @@ func _accept() -> void:
 						has_room = true
 						break
 			if not has_room:
-				EventBus.toast_requested.emit("背包已满，东西仍留在原处。")
+				EventBus.toast_requested.emit("Inventory is full; the item remains in place." if _is_en() else "背包已满，东西仍留在原处。")
 				return
 		viewed[String(feature.id)]=true;state["viewed"]=viewed;GameState.flags[STATE_KEY]=state
 		_set_near("")
@@ -499,7 +597,7 @@ func _accept() -> void:
 		if feature.kind == "cache":
 			Inventory.add_item(StringName(feature.item_id), 1)
 		else:
-			EventBus.toast_requested.emit("已记下："+String(feature.label))
+			EventBus.toast_requested.emit(("Noted: " + _tr_adv(String(feature.label))) if _is_en() else ("已记下："+String(feature.label)))
 
 func _battle_ended(victory: bool,fled: bool) -> void:
 	if _battle_point.is_empty():return

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("2")
+node_id = &"start"
+speaker = "裴照"
+text = "刀留在鞘里。原卷我收，去古寺的路还给你。府上那册留底写着经手人和票号，你自己核。"
+add_evidence = Array[StringName]([&"ev_ch4_imperial_canal_receipt"])
+set_flags = Array[Dictionary]([{"key":"ch4_pei_transfer","value":"duel_lost"}])
+on_end = "scene:ch4_s4_ancient_temple"
+
+[resource]
+script = ExtResource("1")
+dialog_id = &"ch4_pei_seal_duel_lost"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start")])

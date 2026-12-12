@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quest_id = &"q_ch4_side_demo_rescue"
+title = "河畔薛宅"
+kind = 1
+chapter_independent = true
+desc_not_started = "洛阳南市有人借讨债强行带走了陆绣娘。"
+desc_in_progress = "薛万贯仗着五名打手，将陆绣娘带回河畔薛宅。备足伤药、练熟新招后，可从南市东南的河畔巷前往薛宅救人。"
+desc_completed = "陆绣娘平安回到了南市。薛万贯的打手已不敢再来纠缠。"
+tracker_hint = "洛阳南市东南 · 河畔薛宅"
+reward_gold = 360
+reward_exp = 160
+reward_items = Array[Dictionary]([{"item_id": "echo_jade", "count": 1}, {"item_id": "cinnabar_pendant", "count": 1}])

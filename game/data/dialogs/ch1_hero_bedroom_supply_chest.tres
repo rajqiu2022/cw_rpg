@@ -5,13 +5,13 @@
 
 [sub_resource type="Resource" id="node_start"]
 script = ExtResource("2_dnode")
-node_id = &"start"
+node_id = &"supplies"
 speaker = ""
 portrait_path = ""
-text = "[i]（木箱上压着一张短笺：路远风急，衣履和药物都替你备好了。莫要逞强。）[/i]"
+text = "木箱里放着二百两银子、一枚云纹护身玉和一双鹿皮靴。短笺上写着「莫要逞强」。"
 choices = []
-give_items = Array[Dictionary]([{"id": "hemp_shirt", "count": 1}, {"id": "straw_sandals", "count": 1}, {"id": "healing_pill_minor", "count": 2}, {"id": "mana_pill", "count": 1}])
-give_gold = 0
+give_items = Array[Dictionary]([{"id": "master_linxi_jade", "count": 1}, {"id": "deer_leather_boots", "count": 1}])
+give_gold = 200
 set_flags = Array[Dictionary]([{"key": "looted_hero_bedroom_supply_chest", "value": true}])
 accept_quest = &""
 complete_quest = &""
@@ -22,7 +22,7 @@ script = ExtResource("2_dnode")
 node_id = &"found"
 speaker = "冷孤云"
 portrait_path = "res://art/characters/protagonist_portrait.png"
-text = "师傅嘴上不说，连行装都替我收拾妥了。"
+text = "「莫要逞强」……师父，我记住了。"
 choices = []
 give_items = Array[Dictionary]([])
 give_gold = 0
@@ -34,5 +34,9 @@ on_end = "end"
 [resource]
 script = ExtResource("1_dscr")
 dialog_id = &"ch1_hero_bedroom_supply_chest"
-entry_node_id = &"start"
+entry_node_id = &"supplies"
 nodes = Array[Resource]([SubResource("node_start"), SubResource("node_found")])
+required_story_flag = &"master_training_done"
+blocked_story_flag = &"looted_hero_bedroom_supply_chest"
+required_free_inventory_slots = 2
+fallback_dialog_id = &"ch1_hero_bedroom_supply_chest_full"

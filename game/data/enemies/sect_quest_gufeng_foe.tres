@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"sect_quest_gufeng_foe"
+display_name = "截粮铁骑校尉"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_red_scar_ready.png"
+battle_actor_scale = 0.756
+battle_actor_use_exact_scale = true
+level = 14
+max_hp = 860
+max_mp = 90
+attack = 54
+defense = 38
+speed = 19
+skill_ids = Array[StringName]([&"heavy_swing", &"gufeng_liedi"])
+ai_type = 2
+reward_gold = 130
+reward_exp = 210
+is_boss = true
+description = "在雪岭断崖劫掠古峰护粮队的重甲校尉，须先破甲再强攻。"
+defense_stance = "heavy_armor"
+external_damage_resist_percent = 45
+internal_damage_resist_percent = 10

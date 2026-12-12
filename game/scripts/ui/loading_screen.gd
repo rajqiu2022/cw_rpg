@@ -56,12 +56,41 @@ func _restore_dialog_input() -> void:
 	_suspended_dialog_input = null
 
 
+func _loc(text: String) -> String:
+	if text.is_empty():
+		return ""
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc == null or not loc.has_method("t"):
+		return text
+	var direct := String(loc.call("t_compound", text)) if loc.has_method("t_compound") else String(loc.call("t", text))
+	if direct != text:
+		return direct
+	if bool(loc.call("is_chinese_locale")):
+		return text
+	# 动态拼接标题/状态兜底（如「进入XX」「前往XX」「返回XX」）
+	for pair in [["进入", "Entering %s"], ["前往", "Traveling to %s"], ["返回", "Returning to %s"], ["离开", "Leaving %s"]]:
+		var pref: String = pair[0]
+		if text.begins_with(pref):
+			var rest := text.trim_prefix(pref).strip_edges()
+			var tr_rest := String(loc.call("t_compound", rest)) if loc.has_method("t_compound") else String(loc.call("t", rest))
+			return String(pair[1]) % tr_rest
+	if text.contains("正在准备") or text.contains("正在读取"):
+		return "Loading scene assets..."
+	if text.contains("校验"):
+		return "Verifying map data..."
+	if text.contains("错误码"):
+		return "Failed to load scene. Please retry."
+	return text
+
+
 func configure(card: Dictionary, transition_title: String = "") -> void:
 	var image_path := String(card.get("image", ""))
 	background.texture = load(image_path) as Texture2D if not image_path.is_empty() else null
-	category_label.text = String(card.get("category", "江湖见闻"))
-	title_label.text = transition_title if not transition_title.is_empty() else String(card.get("title", "行至江湖深处"))
-	body_label.text = String(card.get("body", "风声会掩去脚步，却掩不住留下的因果。"))
+	category_label.text = _loc(String(card.get("category", "江湖见闻")))
+	var raw_title := transition_title if not transition_title.is_empty() else String(card.get("title", "行至江湖深处"))
+	title_label.text = _loc(raw_title)
+	body_label.text = _loc(String(card.get("body", "风声会掩去脚步，却掩不住留下的因果。")))
+	retry_button.text = _loc("重试")
 	retry_button.visible = false
 	_retry_action = Callable()
 	_start_background_motion()
@@ -187,12 +216,13 @@ func set_progress(ratio: float, stage_text: String) -> void:
 	percent_label.show()
 	progress_bar.value = clamped * 100.0
 	percent_label.text = "%d%%" % int(round(clamped * 100.0))
-	stage_label.text = stage_text
+	stage_label.text = _loc(stage_text)
 	retry_button.visible = false
 
 
 func show_failure(message: String, retry_action: Callable) -> void:
-	stage_label.text = message
+	stage_label.text = _loc(message)
+	retry_button.text = _loc("重试")
 	percent_label.hide()
 	progress_bar.hide()
 	_retry_action = retry_action

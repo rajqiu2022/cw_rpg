@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_lingyue_02_shadow_purge"
+title = "凌月门派·清扫暗桩网"
+kind = 1
+is_high_difficulty = true
+recommended_level = 17
+desc_not_started = "凌月阁查出三处伪装成茶商的监听暗桩，需在会盟前拔除。"
+desc_in_progress = "击破监听暗桩核心守卫，切断茗雾山庄对各派动向的窥探。"
+desc_completed = "暗桩尽毁，凌月阁得以顺利护送证人抵达会盟集结地。"
+tracker_hint = "凌月课业 · 茗雾外围"
+completion_triggers = Array[String](["flag_set:sect_lingyue_q2_done"])
+starts_in_chapter = 7
+completes_in_chapter = 7
+reward_gold = 220
+reward_exp = 340
+reward_items = Array[Dictionary]([])

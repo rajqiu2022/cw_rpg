@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogScript" format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="node"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("node")
+node_id = &"start"
+speaker = "古峰受伤弟子"
+text = "师兄，这一路我都扶着盐车走。沧浦东仓有我们的接应人，可那伙扣驿的堵住了仓门。"
+choices = Array[Dictionary]([{"text": "替他扎紧伤腿，一起走驿道。", "next": "escort"}, {"text": "你坐稳，我去做些准备。", "next": "wait"}])
+
+[sub_resource type="Resource" id="escort"]
+script = ExtResource("node")
+node_id = &"escort"
+speaker = "古峰受伤弟子"
+text = "我跟得上。甲头胸前扣着连环甲，先用卸甲斜劈打松甲扣，趁破绽还在，一口气拿下他！"
+set_flags = Array[Dictionary]([{"key":"chief_gufeng_escorting","value":true}])
+
+[sub_resource type="Resource" id="wait"]
+script = ExtResource("node")
+node_id = &"wait"
+speaker = "古峰受伤弟子"
+text = "好，我在盐仓门口等你。"
+
+[resource]
+script = ExtResource("script")
+dialog_id = &"chief_gufeng_meet"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start"), SubResource("escort"), SubResource("wait")])

@@ -73,6 +73,7 @@ const MAIN_QUEST_PROGRESS_ORDER: Array[StringName] = [
 	&"q_ch7_main_08_inner_office_authorization",
 	&"q_ch7_main_09_protect_witnesses",
 	&"q_ch7_main_10_personal_authorization",
+	&"q_ch7_main_pei_night_transfer",
 	&"q_ch7_main_11_disclosure_strategy",
 	&"q_ch8_main_01_alliance_muster",
 	&"q_ch8_main_02_mistwood_blockade",

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"bounty_poison_apothecary"
+display_name = "毒手药枭·莫枯"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_ink_hand_ready.png"
+battle_actor_scale = 0.86
+level = 17
+max_hp = 1760
+max_mp = 220
+attack = 138
+defense = 36
+speed = 24
+defense_stance = "qi_barrier"
+external_damage_resist_percent = 0
+internal_damage_resist_percent = 0
+breakable_armor = 0
+poison_weapons = true
+skill_ids = Array[StringName]([&"basic_attack", &"toxic_needle", &"mingwu_yinying_duoming"])
+aggression = 0.85
+drop_gold_min = 150
+drop_gold_max = 220
+drop_exp = 310
+drop_items = Array[StringName]([&"antidote_pill"])

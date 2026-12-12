@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_huashan_01_sword_trace"
+title = "华山门派·孤峰验剑痕"
+kind = 1
+is_high_difficulty = false
+recommended_level = 11
+desc_not_started = "华山掌门察觉伪烈云盟所用剑法暗含华山变招，令你查验真伪。"
+desc_in_progress = "追索盗谱剑客曲影，验明其剑痕来路，破除重甲防卫夺回证物。"
+desc_completed = "曲影已伏诛，其剑谱实为茗雾山庄收买外叛所盗，洗清了华山嫌疑。"
+tracker_hint = "华山课业 · 洛阳与雪岭"
+completion_triggers = Array[String](["flag_set:sect_huashan_q1_done"])
+starts_in_chapter = 4
+completes_in_chapter = 5
+reward_gold = 120
+reward_exp = 180
+reward_items = Array[Dictionary]([])

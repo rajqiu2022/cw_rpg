@@ -1,4 +1,5 @@
 extends RefCounted
+const LuoyangDetails=preload("res://scripts/city/luoyang_field_details.gd")
 ## New REGION_27D conversation owner. Legacy Field guards are never overridden.
 ## Existing Coordinator is used only as a pure authored Dialog graph builder.
 const SELF="res://build/luoyang_city_rectification_20261027d_system01/logical_context_bridge04_pure_presentation.gd"
@@ -291,7 +292,7 @@ func interaction(area: Area2D,action: String) -> Dictionary:
 	var logical: String=String(area.get_meta("region27d_logical_id",""));var data: Dictionary=area.get_meta("trigger_data",{})
 	if source_scene(StringName(logical))==null or String(data.get("action",""))!=action or not area in field.get("_trigger_areas") or area.get_parent()!=field.get("_interaction_layer") or player==null or not Compiler.safe_body(field.get("_region"),player.position,Vector2(17,12)): return fail("REGION_INTERACTION_LOGICAL_PAYLOAD")
 	var declared: Array=field.get("_region").interactions.filter(func(row: Dictionary) -> bool: return row.logical_id==logical and row.key==data.get("id",""))
-	if declared.size()!=1 or area.position!=declared[0].foot or player.global_position.distance_to(area.global_position)>maxf(118.0,declared[0].get("size_px",Vector2.ZERO).length()*.5): return fail("REGION_INTERACTION_DECLARED_FOOT_OR_DISTANCE")
+	if declared.size()!=1 or not area.position.is_equal_approx(LuoyangDetails.interaction_foot(declared[0])) or player.global_position.distance_to(area.global_position)>maxf(118.0,declared[0].get("size_px",Vector2.ZERO).length()*.5): return fail("REGION_INTERACTION_DECLARED_FOOT_OR_DISTANCE")
 	return {"ok":true,"matched":false,"source_logical_id":logical,"action":action}
 func abort(reason: String,keep_letter: bool=false) -> void:
 	if is_instance_valid(_tween): _tween.kill()

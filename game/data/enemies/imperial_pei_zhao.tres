@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+enemy_id = &"imperial_pei_zhao"
+display_name = "裴照"
+portrait_path = "res://art/characters/imperial_canal_20261211/pei_portrait.tres"
+battle_actor_path = "res://art/characters/imperial_canal_20261211/pei_guard.tres"
+battle_actor_scale = 0.50
+battle_actor_use_exact_scale = true
+battle_actor_flip_h = true
+ready_frame_paths = PackedStringArray("res://art/characters/imperial_canal_20261211/pei_guard.tres")
+move_frame_paths = PackedStringArray("res://art/characters/imperial_canal_20261211/pei_recover.tres", "res://art/characters/imperial_canal_20261211/pei_guard.tres")
+attack_frame_paths = PackedStringArray("res://art/characters/imperial_canal_20261211/pei_guard.tres", "res://art/characters/imperial_canal_20261211/pei_parry.tres", "res://art/characters/imperial_canal_20261211/pei_recover.tres")
+hit_frame_paths = PackedStringArray("res://art/characters/imperial_canal_20261211/pei_recover.tres")
+level = 10
+max_hp = 390
+max_mp = 44
+attack = 67
+defense = 17
+speed = 16
+skill_ids = Array[StringName]([&"basic_attack", &"imperial_pei_bind"])
+aggression = 0.66

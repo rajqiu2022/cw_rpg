@@ -35,6 +35,8 @@ const NARRATION_TEXT_FONT_SIZE: int = 22
 
 var _portrait_frame_texture: Texture2D
 var _narration_frame_texture: Texture2D
+var _frame_base_bottom_offset := 0.0
+var _frame_base_recorded := false
 
 
 func _ready() -> void:
@@ -43,8 +45,28 @@ func _ready() -> void:
 	DialogPlayer.dialog_ended.connect(_on_dialog_ended)
 	_apply_visual_style()
 	_load_frame_textures()
+	var frame_node := get_node_or_null("Frame") as Control
+	if frame_node != null:
+		_frame_base_bottom_offset = frame_node.offset_bottom
+		_frame_base_recorded = true
+		_apply_safe_bottom_inset()
+		if PlatformBridge.has_signal("safe_area_changed"):
+			PlatformBridge.safe_area_changed.connect(func(_rect: Rect2i) -> void: _apply_safe_bottom_inset())
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _apply_safe_bottom_inset() -> void:
+	if not _frame_base_recorded:
+		return
+	var frame_node := get_node_or_null("Frame") as Control
+	if frame_node == null:
+		return
+	var safe := PlatformBridge.get_safe_margins()
+	var height := frame_node.size.y
+	frame_node.offset_bottom = _frame_base_bottom_offset - safe.w
+	if height > 0.0:
+		frame_node.offset_top = frame_node.offset_bottom - height
 
 
 func _load_frame_textures() -> void:

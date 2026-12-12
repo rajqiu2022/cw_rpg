@@ -2,9 +2,9 @@ extends RefCounted
 ## Read-only service semantics. Never infer services from a label or texture name.
 const SELF := "res://build/city_navigation_minimap_20261101d_candidate01/service_semantics.gd"
 const AUTHOR := "res://build/luoyang_pawnshop_repair_20261026a_system01/services_author02_CANDIDATE.json"
-const AUTHOR_SHA := "44053da474186c16863df81e6c266d21e0815c1af2e6d8d4b1a78d0effe1db1e"
+const AUTHOR_SHA := "8ae5a66ab750b5d925fab129a8c88c98615ce9bcd22e4157537b679ee2e31efa"
 const SERVICE_RUNTIME := "res://build/luoyang_city_finish_20261025i_source01/pawnshop_only_repair01/unified22_READY01/services_runtime_READY.gd"
-const SERVICE_RUNTIME_SHA := "4c8371436aac631ea36523626a2696e1871f0a29e9db5fb5e1a64116fcb706e8"
+const SERVICE_RUNTIME_SHA := "5fd525a19513df7bb26c18c4d3d69e8b159fbc00cbacf6bc54b6890199275cbc"
 const ROLES := {"herbal":"medicine", "smith":"smith", "inn":"inn", "pawn":"pawn"}
 const LABELS := {"medicine":"药", "smith":"匠", "inn":"栈", "pawn":"当"}
 

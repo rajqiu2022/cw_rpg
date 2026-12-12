@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WalkableMapLayout" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/walkable_map_layout.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+schema_version = 2
+design_size = Vector2i(1536, 1024)
+display_at_native_size = true
+fill_viewport = false
+walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.15, 0.343, 0.846, 0.343, 0.904, 0.679, 0.581, 0.679, 0.581, 0.910, 0.419, 0.910, 0.419, 0.679, 0.097, 0.679)])
+visual_objects = [
+	{"id":"shell_front_left","texture":"res://art/modules/scenes_rework_20261206/front/weaver_left.tres","pos":Vector2(0.5,0.5),"render_layer":"foreground","z_index":0},
+	{"id":"shell_front_right","texture":"res://art/modules/scenes_rework_20261206/front/weaver_right.tres","pos":Vector2(0.5,0.5),"render_layer":"foreground","z_index":0},
+	{"id":"bolt_rack","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/cloth_roll_rack_v1.png","pos":Vector2(0.2500, 0.3570),"render_size_px":Vector2(252.0, 168.0),"sort_by_feet":true,"depth_sort_foot_y":0.4180,"ground_shadow_size_px":Vector2(137,73),"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.04245),"modulate":Color(0.89,0.79,0.68,1)},
+	{"id":"cutting_bench","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/cutting_table_v1.png","pos":Vector2(0.3230, 0.4880),"render_size_px":Vector2(258.0, 172.0),"sort_by_feet":true,"depth_sort_foot_y":0.5480,"ground_shadow_size_px":Vector2(124,68),"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.04285),"modulate":Color(0.89,0.79,0.68,1)},
+	{"id":"mending_bench","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/long_bench_v1.png","pos":Vector2(0.3300, 0.5850),"render_size_px":Vector2(170.0, 113.3),"sort_by_feet":true,"depth_sort_foot_y":0.6160,"ground_shadow_size_px":Vector2(117,44),"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.02225),"modulate":Color(0.89,0.79,0.68,1)},
+	{"id":"clothes_drying","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/garment_rack_v1.png","pos":Vector2(0.7050, 0.3510),"render_size_px":Vector2(210.0, 140.0),"sort_by_feet":true,"depth_sort_foot_y":0.4120,"ground_shadow_size_px":Vector2(98,49),"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.0505),"modulate":Color(0.89,0.79,0.68,1)},
+	{"id":"partition","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/folding_screen_v1.png","pos":Vector2(0.6400, 0.5180),"render_size_px":Vector2(211.0, 140.7),"sort_by_feet":true,"depth_sort_foot_y":0.5810,"ground_shadow_size_px":Vector2(69,44),"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.05425),"modulate":Color(0.89,0.79,0.68,1)},
+	{"id":"bedding","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/household_bed_v1.png","pos":Vector2(0.7750, 0.5110),"render_size_px":Vector2(224.0, 149.3),"sort_by_feet":true,"depth_sort_foot_y":0.5700,"ground_shadow_size_px":Vector2(121,87),"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.04012),"modulate":Color(0.89,0.79,0.68,1)},
+	{"id":"chest","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/wood_wardrobe_v1.png","pos":Vector2(0.8330, 0.3920),"render_size_px":Vector2(205.0, 136.7),"sort_by_feet":true,"depth_sort_foot_y":0.4480,"ground_shadow_size_px":Vector2(68,55),"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.0434),"modulate":Color(0.89,0.79,0.68,1)}
+]
+blockers = [
+	{"id":"bolt_rack","pos":Vector2(0.2500, 0.3936),"size":Vector2(0.0950, 0.0530)},
+	{"id":"cutting_bench","pos":Vector2(0.3230, 0.5255),"size":Vector2(0.0860, 0.0490)},
+	{"id":"mending_bench","pos":Vector2(0.3300, 0.6045),"size":Vector2(0.0810, 0.0250)},
+	{"id":"clothes_drying","pos":Vector2(0.7050, 0.3982),"size":Vector2(0.0680, 0.0300)},
+	{"id":"partition","pos":Vector2(0.6400, 0.5695),"size":Vector2(0.0480, 0.0250)},
+	{"id":"bedding","pos":Vector2(0.7750, 0.5392),"size":Vector2(0.0840, 0.0670)},
+	{"id":"chest","pos":Vector2(0.8330, 0.4314),"size":Vector2(0.0470, 0.0360)}
+]
+interactions = []
+portals = [{"id": "return_south", "pos": Vector2(0.500, 0.869), "size": Vector2(0.127, 0.062), "label": "离开织户小屋", "target_scene": "linxi_village_scrollmap", "target_pos": Vector2(0.906, 0.325)}]
+walkable_probes = [
+	{"id":"center","pos":Vector2(0.5, 0.65)},
+	{"id":"exit","pos":Vector2(0.5, 0.869)}
+]
+blocked_probes = [
+	{"id":"bolt_rack","pos":Vector2(0.2500, 0.3936)},
+	{"id":"cutting_bench","pos":Vector2(0.3230, 0.5255)},
+	{"id":"mending_bench","pos":Vector2(0.3300, 0.6045)},
+	{"id":"clothes_drying","pos":Vector2(0.7050, 0.3982)},
+	{"id":"partition","pos":Vector2(0.6400, 0.5695)},
+	{"id":"bedding","pos":Vector2(0.7750, 0.5392)},
+	{"id":"chest","pos":Vector2(0.8330, 0.4314)},
+	{"id":"wall_l","pos":Vector2(0.398, 0.735)},
+	{"id":"wall_r","pos":Vector2(0.602, 0.735)},
+	{"id":"back","pos":Vector2(0.500, 0.285)}
+]

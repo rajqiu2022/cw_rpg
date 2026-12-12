@@ -5,7 +5,7 @@ func _initialize() -> void:
 
 func collect() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1:
+	if args.is_empty() or args.size() > 2:
 		quit(1)
 		return
 	var out := FileAccess.open(args[0], FileAccess.WRITE)
@@ -31,5 +31,23 @@ func collect() -> void:
 				quit(3)
 				return
 			out.store_line(path.trim_prefix("res://"))
+	if args.size() == 2 and args[1] == "demo":
+		var entry := load("res://build/luoyang_regions_20261027d_source01/region_entry.gd")
+		var router := root.get_node("SceneRouter")
+		var manifest_sha: String = router.REGION27D_AUTHOR_SHA
+		var manifest: Dictionary = entry._manifest(manifest_sha)
+		var regions: Array[String] = [
+			"luoyang_civic_market_region_27d", "luoyang_estate_region_27d",
+			"estate27d_living_hall", "estate27d_west_study", "estate27d_east_bedroom",
+			"luoyang_temple_region_27d", "temple27d_main_hall", "temple27d_monks_room", "temple27d_sutra_room",
+		]
+		for region in regions:
+			var content: Dictionary = entry._load_region(manifest, region, manifest_sha)
+			if not content.get("ok", false):
+				printerr("Cannot enumerate demo Luoyang region ", region, ": ", content.get("error"))
+				quit(4)
+				return
+			for source: String in content.sources:
+				out.store_line(source.trim_prefix("res://"))
 	out.close()
 	quit()

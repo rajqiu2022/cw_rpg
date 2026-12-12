@@ -1,5 +1,7 @@
 extends Control
 
+const LACQUER := preload("res://scripts/ui/lacquer_ui.gd")
+const BATTLE_UI := preload("res://scripts/battle/battle_ui_skin.gd")
 const WILDERNESS_ELITE := preload("res://scripts/battle/wilderness_elite.gd")
 
 ## 极简回合制战斗控制器（数据驱动版本）。
@@ -16,6 +18,7 @@ const WILDERNESS_ELITE := preload("res://scripts/battle/wilderness_elite.gd")
 enum State { INTRO, PLAYER_TURN, EXECUTE, ENEMY_TURN, RESOLVE, ENDED }
 const EnemySignatureFrames := preload("res://art/characters/combat_forms_20261112/enemy_frames.gd")
 const StoryBossTactics := preload("res://scripts/battle/story_boss_tactics.gd")
+const SKILL_AUDIO := preload("res://scripts/battle/battle_skill_audio.gd")
 const POISON_STATUS := preload("res://data/status_effects/poison.tres")
 const VENOM_STATUS := preload("res://data/status_effects/venom.tres")
 
@@ -45,50 +48,34 @@ const BATTLE_ARENA_PATHS := {
 	&"mingwu_sanctum": "res://art/backgrounds/bg_battle_mingwu_rear_sanctum_v1.png",
 }
 const BATTLE_ARENA_BGM := {
-	&"bamboo_platforms": "res://art/audio/bgm/wuxia_20261011/battle_spar.wav",
-	&"river_skirmish": "res://art/audio/bgm/wuxia_20261011/battle_river.wav",
-	&"courtyard_wedge": "res://art/audio/bgm/wuxia_20261011/battle_mountain.wav",
-	&"village_square": "res://art/audio/bgm/wuxia_20261011/battle_village.wav",
-	&"city_street": "res://art/audio/bgm/wuxia_20261011/battle_village.wav",
-	&"outskirts_road": "res://art/audio/bgm/wuxia_20261011/battle_mountain.wav",
-	&"cave_depths": "res://art/audio/bgm/wuxia_20261011/battle_mountain.wav",
-	&"sect_courtyard": "res://art/audio/bgm/wuxia_20261011/battle_spar.wav",
-	&"snow_peak": "res://art/audio/bgm/wuxia_20261011/battle_mountain.wav",
-	&"grassland": "res://art/audio/bgm/wuxia_20261011/battle_river.wav",
-	&"mingwu_sanctum": "res://art/audio/bgm/wuxia_20261011/battle_boss.wav",
+	&"bamboo_platforms": "res://art/audio/bgm/wuxia_20261011/battle_spar.ogg",
+	&"river_skirmish": "res://art/audio/bgm/wuxia_20261011/battle_river.ogg",
+	&"courtyard_wedge": "res://art/audio/bgm/wuxia_20261011/battle_mountain.ogg",
+	&"village_square": "res://art/audio/bgm/wuxia_20261011/battle_village.ogg",
+	&"city_street": "res://art/audio/bgm/wuxia_20261011/battle_village.ogg",
+	&"outskirts_road": "res://art/audio/bgm/wuxia_20261011/battle_mountain.ogg",
+	&"cave_depths": "res://art/audio/bgm/wuxia_20261011/battle_mountain.ogg",
+	&"sect_courtyard": "res://art/audio/bgm/wuxia_20261011/battle_spar.ogg",
+	&"snow_peak": "res://art/audio/bgm/wuxia_20261011/battle_mountain.ogg",
+	&"grassland": "res://art/audio/bgm/wuxia_20261011/battle_river.ogg",
+	&"mingwu_sanctum": "res://art/audio/bgm/wuxia_20261011/battle_boss.ogg",
 }
-const BATTLE_BOSS_BGM := "res://art/audio/bgm/wuxia_20261011/battle_boss.wav"
+const BATTLE_BOSS_BGM := "res://art/audio/bgm/wuxia_20261011/battle_boss.ogg"
 const BATTLE_CHARACTER_SCALE_TRIAL := 1.30
 const LEGACY_BATTLE_ACTOR_SCALE := 0.48 * BATTLE_CHARACTER_SCALE_TRIAL
 const PROTAGONIST_FORMATION_SCALE_FACTOR := 1.28
 const UI_THEME := preload("res://scripts/ui/wuxia_theme.gd")
 const INVENTORY_PANEL_SCENE := preload("res://scenes/ui/inventory_panel.tscn")
 const FORMAL_CONFIRM_SCENE := preload("res://scenes/ui/formal_confirm_dialog.tscn")
+const CANAL_OBJECTIVE := preload("res://scripts/battle/imperial_canal_objective.gd")
+var _canal := CANAL_OBJECTIVE.new()
+var _canal_duel_snapshot: Array[Dictionary] = []
 const UI_LAYER_POLICY := preload("res://scripts/ui/ui_layer_policy.gd")
 const BATTLE_HUD_ATLAS_PATH := "res://art/ui/frame/ui_cold_wuxia_battle_hud_v1.png"
-## Battle UI V3 deliberately uses one restrained generated kit.  Mixing the
-## older wide command art with the decorated candidate rows caused the text
-## baseline to drift and made the action rail look like several unrelated UIs.
-const BATTLE_COMMAND_NORMAL_PATH := "res://art/ui/battle/formal/v3/battle_command_button_v3.png"
-const BATTLE_COMMAND_HOVER_PATH := "res://art/ui/battle/formal/v3/battle_command_button_v3.png"
-const BATTLE_COMMAND_PRESSED_PATH := "res://art/ui/battle/formal/v3/battle_command_button_v3.png"
-const BATTLE_LOG_PANEL_PATH := "res://art/ui/battle/formal/battle_log_panel_v3.png"
-const BATTLE_SKILL_PANEL_PATH := "res://art/ui/battle/formal/v3/battle_skill_panel_v3.png"
-const BATTLE_SKILL_ROW_PATH := "res://art/ui/battle/formal/v3/battle_skill_row_v3.png"
-const ATTR_ICON_ATLAS_PATH := "res://art/ui/icon/ui_cold_wuxia_attribute_icons_v1.png"
 const BATTLE_FRAME_REGIONS := {
 	"enemy": Rect2(762, 29, 334, 386),
 	"player": Rect2(1130, 29, 335, 387),
 	"log": Rect2(55, 417, 1410, 231),
-}
-const ATTR_ICON_REGIONS := {
-	"筋骨": Rect2(37, 55, 203, 204),
-	"机敏": Rect2(290, 55, 201, 204),
-	"内劲": Rect2(544, 55, 200, 204),
-	"悟性": Rect2(794, 55, 195, 203),
-	"生命": Rect2(1033, 55, 197, 204),
-	"内力": Rect2(1281, 55, 196, 204),
-	"防御": Rect2(38, 293, 202, 207),
 }
 
 @onready var battle_background: TextureRect = $Background
@@ -120,6 +107,7 @@ const ATTR_ICON_REGIONS := {
 @onready var btn_item: Button = %BtnItem
 var _skill_popup: PopupPanel = null
 var _skill_list: VBoxContainer = null
+var _skill_scroll: ScrollContainer
 var _battle_inventory_panel: Control = null
 var _flee_confirm_dialog: FormalConfirmDialog = null
 var _player_action_points: int = 1
@@ -128,6 +116,7 @@ var _system_ui_canvas_layer: CanvasLayer = null
 
 var _player_mp_label: Label = null
 var _turn_label: Label = null
+var _canal_objective_label: Label
 var _command_title: Label = null
 var _player_status_label: Label = null
 var _enemy_status_label: Label = null
@@ -160,7 +149,6 @@ var _complement_reflect_active: bool = false  ## 武当互补：受击时反射 
 # 动态技能列表
 var _player_skills: Array[Skill] = []
 var _current_skill_index: int = 1
-var _action_icon_atlas: Texture2D = null
 
 # Team battle runtime. The legacy 1v1 path below remains unchanged.
 var _team_mode: bool = false
@@ -169,26 +157,45 @@ var _team_enemies: Array[BattleCombatant] = []
 var _team_turn_queue: Array[BattleCombatant] = []
 var _team_active_unit: BattleCombatant = null
 var _team_pending_skill_index: int = -1
+var _cancel_target_button: Button
+var _touch_target_enemy_id: StringName = &""
+var _touch_target_finger: int = -1
+var _mouse_target_dragging: bool = false
 var _team_player_party_payload: Array[Dictionary] = []
 const OFFICE_PATROL_VICTORIES := ["dialog:ch7_pulse_wrist_won", "dialog:ch7_pulse_current_won"]
 const OFFICE_FINAL_VICTORY := "dialog:ch7_inner_office_destroyers_victory"
 var _office_victory_action := ""
 var _story_boss_tactics := StoryBossTactics.new()
+var _formation_lead: EnemyDef
 
 
 func _ready() -> void:
 	_init_ui_canvas_layers()
 	_player = GameState.player
+	# 开战前气血兜底：绝不允许主角或出战同伴以 0 血（空血）直接进入战斗
+	if _player != null and _player.hp <= 0:
+		_player.hp = _player.max_hp
+		_player.mp = maxi(_player.mp, _player.max_mp)
+	for member: CharacterStats in GameState.party:
+		if member != null and member.hp <= 0:
+			member.hp = member.max_hp
+			member.mp = maxi(member.mp, member.max_mp)
 	var payload := SceneRouter.get_battle_payload()
 	if AudioManager != null:
 		AudioManager.play_bgm(_battle_bgm_for_payload(payload), 0.08, _battle_bgm_context(payload))
 
 	var enemy_id: String = String(payload.get("enemy_id", "thug_lone"))
 	_enemy_def = _load_enemy(enemy_id)
+	if not _is_sparring_battle() and not payload.get("solo_player", false) and not payload.get("overworld_random", false):
+		_formation_lead = StoryBossTactics.formation_lead(_enemy_def, payload.get("enemy_ids", []))
+		_enemy_def = _formation_lead
 	_enemy = _enemy_def.to_runtime_stats()
 	_apply_battle_arena(payload)
 	formation_view.actor_created.connect(_on_team_actor_created)
 	_setup_team_formation(payload)
+	_canal.configure(payload, _team_enemies)
+	if _canal.route == "duel":
+		_canal_duel_snapshot.append({"character_id": _player.character_id, "hp": _player.hp, "mp": _player.mp})
 
 	# 动态加载玩家所有技能
 	for sid in _player.skills:
@@ -205,12 +212,13 @@ func _ready() -> void:
 		player_actor.visible = false
 		enemy_actor.visible = false
 	_build_formal_battle_layout()
+	RenderingServer.frame_pre_draw.connect(_refresh_actor_depth)
 	_apply_visual_style()
 	_apply_hud_art_overlays()
 	_refresh_hud()
 	_refresh_skill_button()
 
-	btn_attack.pressed.connect(func(): _player_action_skill_use(0))
+	btn_attack.pressed.connect(_on_basic_attack_pressed)
 	btn_skill.pressed.connect(_show_skill_popup)
 	btn_equip.pressed.connect(_open_battle_inventory)
 	btn_defend.pressed.connect(func(): _player_action_defend())
@@ -231,19 +239,38 @@ func _ready() -> void:
 	EventBus.battle_started.emit(StringName(enemy_id))
 	EventBus.status_cured.connect(_on_status_cured)
 	EventBus.equipment_changed.connect(_on_battle_equipment_changed)
+	player_actor.retain_on_defeat = true
 	player_actor.sound_requested.connect(_on_actor_sound_requested.bind(false))
 	enemy_actor.retain_on_defeat = true
 	enemy_actor.sound_requested.connect(_on_actor_sound_requested.bind(true))
 	formation_view.target_selected.connect(_on_team_target_selected)
+	if _team_mode and PlatformBridge.is_mobile_runtime():
+		_create_cancel_target_button()
 
-	var opening_label := "切磋开始" if _is_sparring_battle() else "遭遇战开始"
-	_log("[color=#e5c06b]%s[/color]  ——  %s 对阵 %s" % [opening_label, _player.display_name, _enemy.display_name])
-	_log("（提示：已装备 %d 件，攻 +%d 防 +%d）" % [
-		Inventory.equipped.size(),
-		Inventory.get_atk_bonus(),
-		Inventory.get_def_bonus(),
-	])
+	var opening_label := ("Sparring Match" if _is_sparring_battle() else "Encounter") if _is_en() else ("切磋开始" if _is_sparring_battle() else "遭遇战开始")
+	if _is_en():
+		_log("[color=#e5c06b]%s[/color]  —  %s vs %s" % [opening_label, _tr(_player.display_name), _tr(_enemy.display_name)])
+		_log("(Equipped: %d items, ATK +%d, DEF +%d)" % [
+			Inventory.equipped.size(),
+			Inventory.get_atk_bonus(),
+			Inventory.get_def_bonus(),
+		])
+	else:
+		_log("[color=#e5c06b]%s[/color]  ——  %s 对阵 %s" % [opening_label, _player.display_name, _enemy.display_name])
+		_log("（提示：已装备 %d 件，攻 +%d 防 +%d）" % [
+			Inventory.equipped.size(),
+			Inventory.get_atk_bonus(),
+			Inventory.get_def_bonus(),
+		])
 	if _team_mode:
+		if _story_boss_tactics.leader != null:
+			_log("首领压制：首领增伤70%，我方对其伤害降低75%。未破势时，首领濒死会回复一半气血。")
+			if _story_boss_tactics.advanced_move_required:
+				_log("破势：主角%d级起须用紫色或橙色招式，%d级起不限品质。招式和运转心法均需%d重，并由同伴攻击或辅助。" % [_story_boss_tactics.minimum, StoryBossTactics.SU_STANDARD_LEVEL, _story_boss_tactics.rank_required])
+			else:
+				_log("破势：主角%d级、招式和运转心法均达%d重，以达标招式攻首领，同伴攻击或辅助。" % [_story_boss_tactics.minimum, _story_boss_tactics.rank_required])
+		if _story_boss_tactics.final_phase == StoryBossTactics.FinalPhase.RETINUE:
+			_log("护钟使在阵，苏雾笙的气血不会低于七成。先击退两使。")
 		for ally in _team_allies:
 			var injury := int(ally.status_effects.get("internal_injury", 0))
 			if injury > 0:
@@ -259,6 +286,17 @@ func _ready() -> void:
 					_log("%s · 截脉封针：封针散手命中积累100内伤，防御时减半。冰心玉可护脉，回春引或清心露可解封。" % foe.display_name)
 			if trait_def.breakable_armor > 0:
 				_log("%s · %s：防御额外 +%d，破甲可卸去这层防御。" % [foe.display_name, trait_def.trait_caption, trait_def.breakable_armor])
+			match trait_def.defense_stance:
+				"heavy_armor":
+					foe.status_effects["stance_mode"] = 1
+					_log("[color=#e5ba73]%s · 重甲护身：外功受大幅减伤；先施【破甲】卸甲，外功可触发 +35%% 破甲重创（或以无视防御的毒伤磨血）。[/color]" % foe.display_name)
+				"qi_barrier":
+					foe.status_effects["stance_mode"] = 2
+					_log("[color=#8ec7f0]%s · 罡气护脉：普通外功极易被偏斜；先以【内功】叠出内伤，后续内功可触发 +30%%～50%% 震脉内爆！[/color]" % foe.display_name)
+				"dual_master":
+					foe.status_effects["stance_mode"] = 1
+					foe.status_effects["stance_ticks"] = 0
+					_log("[color=#f0c27b]%s · 双态宗师：每两回合在【重甲护身】与【罡气护脉】间切换，请灵活搭配破甲外攻、内伤震脉或无视防御的毒伤持久破局！[/color]" % foe.display_name)
 			if trait_def.evasion_penalty > 0.0:
 				_log("%s · %s：对其命中率降低 %d 个百分点，必中可识破身法。" % [foe.display_name, trait_def.trait_caption, roundi(trait_def.evasion_penalty * 100)])
 		await formation_view.play_team_enter()
@@ -383,7 +421,7 @@ func _setup_team_formation(payload: Dictionary) -> void:
 		enemy_entries.append({
 			"unit_id": unit_key,
 			"display_name": def.display_name,
-			"enemy_level": def.level,
+			"enemy_level": preload("res://scripts/domain/challenge_opponent.gd").display_level(def),
 			"wild_elite": WILDERNESS_ELITE.is_elite(id),
 			"boss_caption": "狼王-Boss" if id == &"zhuwei_cave_wolf" else def.trait_caption,
 			"texture": texture,
@@ -410,6 +448,8 @@ func _setup_team_formation(payload: Dictionary) -> void:
 		if ResourceLoader.exists(actor_path):
 			player_texture = load(actor_path) as Texture2D
 		party_entry["texture"] = player_texture
+		var stats := party_entry.get("stats_ref") as CharacterStats
+		party_entry["ally_level"] = stats.level if stats != null else party_entry.get("level", 1)
 		if StringName(party_entry.get("unit_id", &"")) == &"player":
 			party_entry["ready_frames"] = _load_player_frames("ready")
 			party_entry["move_frames"] = _load_player_frames("move")
@@ -420,10 +460,7 @@ func _setup_team_formation(payload: Dictionary) -> void:
 			var sprite_root: String = str(party_entry.get("battle_sprite_root", ""))
 			var sprite_prefix: String = str(party_entry.get("battle_sprite_prefix", ""))
 			if not sprite_root.is_empty() and not sprite_prefix.is_empty():
-				var ready_root := sprite_root
-				if StringName(party_entry.get("unit_id", &"")) == &"tang_xingzhou":
-					ready_root = "res://art/sprites/battle/companions_v2/tang_xingzhou"
-				party_entry["ready_frames"] = _load_standard_frames(ready_root, sprite_prefix, "ready")
+				party_entry["ready_frames"] = _load_standard_frames(sprite_root, sprite_prefix, "ready")
 				party_entry["move_frames"] = _load_standard_frames(sprite_root, sprite_prefix, "move")
 				party_entry["attack_frames"] = _load_standard_frames(sprite_root, sprite_prefix, "attack")
 				party_entry["hit_frames"] = _load_standard_frames(sprite_root, sprite_prefix, "hit")
@@ -440,6 +477,8 @@ func _setup_team_formation(payload: Dictionary) -> void:
 		var protagonist_factor := PROTAGONIST_FORMATION_SCALE_FACTOR if StringName(party_entry.get("unit_id", &"")) == &"player" else 1.0
 		party_entry["scale"] = formation_base_scale * authored_scale / 0.42 * protagonist_factor
 		ally_entries.append(party_entry)
+	if enemy_ids[0] == &"ch8_su_wusheng_final" and not _is_sparring_battle():
+		formation_view.set_formation_profile(&"su_final")
 	formation_view.build_formations(
 		ally_entries,
 		enemy_entries,
@@ -527,6 +566,7 @@ func _setup_team_runtime(enemy_ids: Array[StringName], party_entries: Array[Dict
 		&"defeat": def.defeat_sfx_path,
 		}
 		_team_enemies.append(enemy_unit)
+	_story_boss_tactics.prepare(_team_enemies, _team_allies, _player, SceneRouter.get_battle_payload())
 	_sync_team_health()
 
 
@@ -562,6 +602,8 @@ func _on_team_actor_created(actor: BattleActor, enemy_side: bool) -> void:
 func _on_team_actor_sound_requested(cue: StringName, actor: BattleActor, enemy_side: bool) -> void:
 	if not _team_mode:
 		return
+	if cue == &"attack" and not _is_basic_attack(actor.action_skill):
+		return
 	var unit: BattleCombatant = _team_find_unit_for_actor(actor, enemy_side)
 	if enemy_side and cue == &"defeat":
 		var enemy_def := _load_enemy(String(unit.definition_id)) if unit != null else null
@@ -573,7 +615,7 @@ func _on_team_actor_sound_requested(cue: StringName, actor: BattleActor, enemy_s
 		if path.is_empty() and cue == &"attack":
 			var enemy_def := _load_enemy(String(unit.definition_id)) if enemy_side else null
 			var style := _player_weapon_type() if unit.unit_id == &"player" and not enemy_side else _basic_attack_weapon_type(unit.stats, enemy_def)
-			path = _weapon_attack_sfx(style)
+			path = _basic_attack_sfx(style, cue)
 		if path.is_empty():
 			path = _default_sfx_for_cue(cue)
 		EventBus.sfx_requested.emit(path, 0.0)
@@ -597,6 +639,9 @@ func _team_find_unit_for_actor_side(_cue: StringName, enemy_side: bool) -> Battl
 
 
 func _on_actor_sound_requested(cue: StringName, enemy_side: bool) -> void:
+	var actor := enemy_actor if enemy_side else player_actor
+	if cue == &"attack" and not _is_basic_attack(actor.action_skill):
+		return
 	if enemy_side and cue == &"defeat":
 		if not _is_nonlethal_story_boss(_enemy_def):
 			_play_enemy_vanish_sfx()
@@ -606,7 +651,7 @@ func _on_actor_sound_requested(cue: StringName, enemy_side: bool) -> void:
 		path = _enemy_def.attack_sfx_path if cue == &"attack" else _enemy_def.hit_sfx_path
 	if path.is_empty() and cue == &"attack":
 		var style := _basic_attack_weapon_type(_enemy, _enemy_def) if enemy_side else _player_weapon_type()
-		path = _weapon_attack_sfx(style)
+		path = _basic_attack_sfx(style, cue)
 	if path.is_empty():
 		path = _default_sfx_for_cue(cue)
 	EventBus.sfx_requested.emit(path, 0.0)
@@ -636,11 +681,23 @@ func _default_sfx_for_cue(cue: StringName) -> String:
 
 # --- 数据加载 ---
 
+var _sparring_enemies: Dictionary = {}
+var _last_sparring_move: StringName
+
+
 func _load_enemy(enemy_id: String) -> EnemyDef:
+	if _formation_lead != null and _formation_lead.enemy_id == StringName(enemy_id):
+		return _formation_lead
+	if _sparring_enemies.has(enemy_id):
+		return _sparring_enemies[enemy_id]
 	var path := "%s%s.tres" % [ENEMY_DIR, enemy_id]
 	if ResourceLoader.exists(path):
 		var res: Resource = load(path)
 		if res is EnemyDef:
+			if _is_sparring_battle():
+				var opponent := preload("res://scripts/domain/challenge_opponent.gd").sparring_opponent(res, StringName(SceneRouter.get_battle_payload().get("spar_id", "")))
+				_sparring_enemies[enemy_id] = opponent
+				return opponent
 			return res
 	push_warning("[Battle] enemy not found: %s, using fallback" % enemy_id)
 	var fallback: EnemyDef = EnemyDef.new()
@@ -665,7 +722,8 @@ func _load_skill(skill_id: StringName) -> Skill:
 
 
 func _play_skill_sfx(path: String) -> void:
-	EventBus.sfx_requested.emit(path if not path.is_empty() else AudioManager.DEFAULT_SKILL_SFX, 0.0)
+	if not path.is_empty():
+		EventBus.sfx_requested.emit(path, 0.0)
 
 
 func _has_distinct_hit_sfx(path: String) -> bool:
@@ -673,40 +731,24 @@ func _has_distinct_hit_sfx(path: String) -> bool:
 
 
 func _arm_skill_strike_audio(actor: BattleActor, skill: Skill) -> void:
-	if actor == null or skill == null or skill.skill_id == &"basic_attack":
+	if actor == null or _is_basic_attack(skill):
 		return
-	if skill.cast_sfx_path.is_empty() and actor.unit_id == &"player":
-		var appearance := get_node_or_null("/root/LayeredAppearanceRuntime")
-		if appearance != null and actor.HERO_COMBAT.uses_kaishan_poses(actor, appearance.manifest.get("clips", {})):
-			return
-	_play_skill_sfx(_skill_cast_sfx(skill))
+	if skill.animation_id in [&"tang_staff_sweep", &"tang_staff_breaker"]:
+		actor.strike_reached.connect(battle_vfx_layer.play_staff_plant.bind(skill.animation_id, actor), CONNECT_ONE_SHOT)
+	actor.strike_reached.connect(_play_skill_sfx.bind(SKILL_AUDIO.release(skill)), CONNECT_ONE_SHOT)
 
 
-func _skill_cast_sfx(skill: Skill) -> String:
-	if not skill.cast_sfx_path.is_empty():
-		return skill.cast_sfx_path
-	var style := skill.required_weapon_type
-	if style == &"" and not skill.is_internal_art and skill.kind in [Skill.Kind.ATTACK, Skill.Kind.DEBUFF]:
-		style = skill.martial_category if skill.martial_category != &"" else skill.get_bonus_weapon_style()
-	var path := _weapon_attack_sfx(style)
-	return path if not path.is_empty() else AudioManager.PALM_ATTACK_SFX
+func _is_basic_attack(skill: Skill) -> bool:
+	return skill == null or skill.skill_id == &"basic_attack"
 
 
-func _weapon_attack_sfx(style: StringName) -> String:
-	match Equipment.normalize_weapon_type(style):
-		&"sword": return AudioManager.SWORD_ATTACK_SFX
-		&"blade": return AudioManager.BLADE_ATTACK_SFX
-		&"staff": return AudioManager.STAFF_ATTACK_SFX
-		&"palm": return AudioManager.PALM_ATTACK_SFX
-		_: return ""
+func _basic_attack_sfx(style: StringName, cue: StringName) -> String:
+	var sounds: Dictionary = AudioManager.BASIC_WEAPON_SFX.get(Equipment.normalize_weapon_type(style), {})
+	return sounds.get(cue, _default_sfx_for_cue(cue))
 
 
-func _skill_impact_sfx(skill: Skill) -> String:
-	if not skill.impact_sfx_path.is_empty():
-		return skill.impact_sfx_path
-	if skill.required_weapon_type == &"sword" or skill.required_weapon_type == &"blade":
-		return AudioManager.METAL_HIT_SFX
-	return AudioManager.DEFAULT_HIT_SFX
+func _play_basic_attack_impact(style: StringName) -> void:
+	EventBus.sfx_requested.emit(_basic_attack_sfx(style, &"hit"), 0.0)
 
 
 # --- UI ---
@@ -755,7 +797,12 @@ func _bind_portraits() -> void:
 	# baseline; bosses can opt into a modest authored multiplier in EnemyDef.
 	enemy_actor.scale = Vector2.ONE * LEGACY_BATTLE_ACTOR_SCALE * _enemy_def.get_battle_actor_scale(0.85)
 	player_name.text = _player.display_name
-	enemy_name.text = "%s · %d级" % [_enemy.display_name, _enemy.level]
+	const CHALLENGE := preload("res://scripts/domain/challenge_opponent.gd")
+	var shown := CHALLENGE.display_level(_enemy_def)
+	enemy_name.text = "%s · %s" % [_enemy.display_name, CHALLENGE.level_text(shown)]
+	if shown == CHALLENGE.HIDDEN_LEVEL:
+		CHALLENGE.use_skull_font(enemy_name)
+		enemy_name.add_theme_color_override("font_color", Color("#ff7d7d"))
 	if WILDERNESS_ELITE.is_elite(_enemy_def.enemy_id):
 		enemy_name.text = "◆ 精英 · " + enemy_name.text
 
@@ -823,6 +870,15 @@ func _player_weapon_type() -> StringName:
 
 
 func _basic_attack_weapon_type(stats: CharacterStats, enemy_def: EnemyDef = null) -> StringName:
+	if enemy_def != null:
+		# A boss may carry a blade and also have a throwing technique.
+		match enemy_def.attack_sfx_path:
+			AudioManager.SWORD_ATTACK_SFX: return &"sword"
+			AudioManager.BLADE_ATTACK_SFX: return &"blade"
+			AudioManager.STAFF_ATTACK_SFX: return &"staff"
+			AudioManager.PALM_ATTACK_SFX: return &"palm"
+		if enemy_def.attack_sfx_path.begins_with("res://art/audio/animals/"):
+			return &""
 	var style: StringName = &"" if enemy_def != null else &"palm"
 	if stats != null:
 		var equipped := Inventory.get_equipped_for(StringName(stats.character_id), Equipment.Slot.WEAPON)
@@ -923,7 +979,44 @@ func _load_standard_frames(root: String, prefix: String, state_name: String) -> 
 	var paths := PackedStringArray()
 	for frame_index in range(1, 5):
 		paths.append("%s/%s_%s_%02d.png" % [root, prefix, state_name, frame_index])
-	return _load_texture_frames(paths)
+	var frames := _load_texture_frames(paths)
+	if prefix == "shen_qinghe" and root.ends_with("/companions_v4/shen_qinghe") and frames.size() == 4:
+		if state_name == "attack":
+			# The third cel is the impact pose; its original ink omitted the
+			# blade ahead of the clenched hand. Reuse the actual preceding blade.
+			frames[2] = _restore_qinghe_blade(frames[2], frames[1], Vector2i(365, 181), Vector2i(449, 183), Vector2i(54, -13))
+		elif state_name == "move":
+			frames[0] = _restore_qinghe_blade(frames[0], frames[1], Vector2i(215, 211), Vector2i(98, 277), Vector2i(11, 10))
+	return frames
+
+
+func _restore_qinghe_blade(body: Texture2D, donor: Texture2D, guard: Vector2i, tip: Vector2i, delta: Vector2i) -> Texture2D:
+	var base := body.get_image()
+	var ink := donor.get_image()
+	if base == null or ink == null or base.get_size() != Vector2i(512, 384) or base.get_size() != ink.get_size():
+		return body
+	if base.is_compressed() and base.decompress() != OK:
+		return body
+	if ink.is_compressed() and ink.decompress() != OK:
+		return body
+	base.convert(Image.FORMAT_RGBA8)
+	# Only transfer the blade corridor. The body keeps priority, so the weapon
+	# never paints over her fingers or borrows cloth from the adjacent pose.
+	var lo := guard.min(tip) - Vector2i(5, 5)
+	var hi := guard.max(tip) + Vector2i(5, 5)
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			var p := Vector2i(x, y)
+			var target := p + delta
+			if not Rect2i(Vector2i.ZERO, base.get_size()).has_point(target):
+				continue
+			var nearest := Geometry2D.get_closest_point_to_segment(Vector2(p), Vector2(guard), Vector2(tip))
+			if nearest.distance_squared_to(Vector2(p)) > 25.0:
+				continue
+			var sword := ink.get_pixelv(p)
+			if sword.a > 0.0:
+				base.set_pixelv(target, sword.blend(base.get_pixelv(target)))
+	return ImageTexture.create_from_image(base)
 
 
 func _load_texture_frames(paths: PackedStringArray) -> Array[Texture2D]:
@@ -957,20 +1050,61 @@ func _build_formal_battle_layout() -> void:
 	enemy_hud.offset_bottom = 158
 	# The turn feed is supporting information, not a modal. Keep it clear of the
 	# lower-left party formation and let the arena remain readable.
+	var is_mobile_battle := PlatformBridge.is_mobile_runtime()
+	var safe_battle := PlatformBridge.get_safe_margins() if PlatformBridge != null else Vector4.ZERO
 	log_panel.anchor_left = 1.0
 	log_panel.anchor_top = 1.0
 	log_panel.anchor_right = 1.0
 	log_panel.anchor_bottom = 1.0
-	# The generated panel is a 3:2 frame. Keep the RichTextLabel inside this
-	# single frame; do not place a second black panel or a floating title over it.
-	log_panel.offset_left = -840
-	log_panel.offset_top = -330
-	log_panel.offset_right = -300
-	log_panel.offset_bottom = -48
-	action_panel.offset_left = -306
-	action_panel.offset_top = -378
-	action_panel.offset_right = -42
-	action_panel.offset_bottom = -50
+	if is_mobile_battle:
+		# 手机端放大右侧操作栏（宽 360px、高 488px），日志区自动左移避让并避开右侧安全区
+		var right_pad := 36.0 + safe_battle.z
+		action_panel.offset_left = -(360.0 + right_pad)
+		action_panel.offset_top = -520.0
+		action_panel.offset_right = -right_pad
+		action_panel.offset_bottom = -32.0
+		log_panel.offset_left = -(950.0 + right_pad)
+		log_panel.offset_top = -278.0
+		log_panel.offset_right = -(392.0 + right_pad)
+		log_panel.offset_bottom = -32.0
+	else:
+		log_panel.offset_left = -842
+		log_panel.offset_top = -284
+		log_panel.offset_right = -308
+		log_panel.offset_bottom = -30
+		action_panel.offset_left = -279
+		action_panel.offset_top = -343
+		action_panel.offset_right = -48
+		action_panel.offset_bottom = -46
+	var command_frame := Panel.new()
+	command_frame.name = "BattleCommandFrame"
+	command_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	command_frame.add_theme_stylebox_override("panel", BATTLE_UI.card(Vector4.ZERO))
+	_hud_canvas_layer.add_child(command_frame)
+	_hud_canvas_layer.move_child(command_frame, action_panel.get_index())
+	var sync_command_frame := func() -> void:
+		command_frame.position = action_panel.position - Vector2(15.0, 14.0)
+		command_frame.size = action_panel.size + Vector2(30.0, 28.0)
+		command_frame.visible = action_panel.visible
+	action_panel.item_rect_changed.connect(sync_command_frame)
+	action_panel.visibility_changed.connect(sync_command_frame)
+	sync_command_frame.call()
+
+	var log_content := VBoxContainer.new()
+	log_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_content.add_theme_constant_override("separation", 3)
+	log_panel.add_child(log_content)
+	battle_log.reparent(log_content, false)
+	battle_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var log_title := Label.new()
+	log_title.text = "战斗记录"
+	UI_THEME.style_label(log_title, 20 if is_mobile_battle else 16, UI_THEME.GOLD_LIGHT)
+	log_content.add_child(log_title)
+	log_content.move_child(log_title, 0)
+	var log_rule := HSeparator.new()
+	log_rule.add_theme_stylebox_override("separator", _battle_header_rule())
+	log_content.add_child(log_rule)
+	log_content.move_child(log_rule, 1)
 
 	if _turn_label == null:
 		_turn_label = Label.new()
@@ -989,6 +1123,25 @@ func _build_formal_battle_layout() -> void:
 	# Turn text is also written into BattleLog. Keeping this legacy label hidden
 	# prevents a second text block from escaping the generated frame.
 	_turn_label.visible = false
+	var objective_hint := _canal.hint()
+	if objective_hint.is_empty():
+		objective_hint = _story_boss_tactics.hint()
+	if not objective_hint.is_empty():
+		var objective_panel := PanelContainer.new()
+		objective_panel.name = "StoryBattleObjective"
+		objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		objective_panel.add_theme_stylebox_override("panel", BATTLE_UI.card(Vector4(18, 9, 18, 9)))
+		_hud_canvas_layer.add_child(objective_panel)
+		objective_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		objective_panel.offset_left = -350
+		objective_panel.offset_right = 350
+		objective_panel.offset_top = 24 + safe_battle.y
+		_canal_objective_label = Label.new()
+		_canal_objective_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_canal_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_canal_objective_label.text = objective_hint
+		UI_THEME.style_label(_canal_objective_label, 24 if is_mobile_battle else 20, UI_THEME.GOLD_LIGHT)
+		objective_panel.add_child(_canal_objective_label)
 
 	if _player_mp_label == null:
 		_player_mp_label = Label.new()
@@ -1013,8 +1166,12 @@ func _build_formal_battle_layout() -> void:
 		_command_title.name = "CommandTitle"
 		_command_title.text = "出招"
 		_command_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		action_panel.add_child(_command_title)
-		action_panel.move_child(_command_title, 0)
+		var command_header := PanelContainer.new()
+		command_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		command_header.add_theme_stylebox_override("panel", BATTLE_UI.card(Vector4(12, 7, 12, 8), 2))
+		action_panel.add_child(command_header)
+		action_panel.move_child(command_header, 0)
+		command_header.add_child(_command_title)
 
 
 func _apply_visual_style() -> void:
@@ -1028,13 +1185,11 @@ func _apply_visual_style() -> void:
 	battle_log.fit_content = false
 	battle_log.scroll_active = true
 	battle_log.scroll_following = true
-	battle_log.add_theme_constant_override("line_separation", 5)
-	var log_frame := _cropped_generated_texture_style(BATTLE_LOG_PANEL_PATH, 22.0, 72.0, 50.0, 44.0, 44.0)
-	if log_frame != null:
-		log_panel.add_theme_stylebox_override("panel", log_frame)
-	else:
-		log_panel.add_theme_stylebox_override("panel", UI_THEME.panel(Color(0.025, 0.045, 0.060, 0.72), Color(0.34, 0.66, 0.68, 0.86), 7, 1))
-	UI_THEME.style_rich_text(battle_log, 18)
+	battle_log.add_theme_constant_override("line_separation", 2)
+	var is_mobile_battle := PlatformBridge.is_mobile_runtime()
+	log_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	log_panel.add_theme_stylebox_override("panel", BATTLE_UI.log_frame(Vector4(24, 18, 24, 18)))
+	UI_THEME.style_rich_text(battle_log, 18 if is_mobile_battle else 13)
 	# style_rich_text installs an opaque normal style. The generated frame is
 	# the single panel here, so clear that duplicate inner background afterward.
 	battle_log.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
@@ -1047,7 +1202,7 @@ func _apply_visual_style() -> void:
 	if _turn_label != null:
 		UI_THEME.style_label(_turn_label, 18, UI_THEME.GOLD_LIGHT)
 	if _command_title != null:
-		UI_THEME.style_label(_command_title, 24, UI_THEME.GOLD_LIGHT)
+		UI_THEME.style_label(_command_title, 28 if is_mobile_battle else 20, UI_THEME.GOLD_LIGHT)
 	if _player_status_label != null:
 		UI_THEME.style_label(_player_status_label, 15, UI_THEME.JADE, false)
 	if _enemy_status_label != null:
@@ -1055,13 +1210,32 @@ func _apply_visual_style() -> void:
 	UI_THEME.style_progress(player_hp_bar, Color(0.58, 0.14, 0.20, 1.0))
 	UI_THEME.style_progress(enemy_hp_bar, Color(0.58, 0.14, 0.20, 1.0))
 	UI_THEME.style_progress(player_mp_bar, Color(0.28, 0.62, 0.78, 1.0))
-	for b in [btn_attack, btn_skill, btn_equip, btn_defend, btn_flee, btn_item]:
-		UI_THEME.style_button(b, 18, UI_THEME.TEXT)
-		_apply_generated_command_style(b)
+	var commands: Array[Button] = [btn_attack, btn_skill, btn_defend, btn_flee, btn_item]
+	for index in commands.size():
+		var button := commands[index]
+		UI_THEME.style_button(button, 28 if is_mobile_battle else 19, UI_THEME.TEXT)
+		BATTLE_UI.style_command(button, index as BATTLE_UI.Command, is_mobile_battle)
+		button.custom_minimum_size.y = 74.0 if is_mobile_battle else 47.0
 	btn_attack.text = "普通攻击"
 	btn_defend.text = "防御架势"
 	btn_flee.text = "切磋中" if _is_sparring_battle() else "撤离"
-	action_panel.add_theme_constant_override("separation", 10)
+	if not _can_retreat() and not _is_sparring_battle():
+		btn_flee.text = "无法撤离"
+	action_panel.add_theme_constant_override("separation", 8 if is_mobile_battle else 5)
+
+
+func _battle_header_rule() -> StyleBoxLine:
+	var rule := StyleBoxLine.new()
+	rule.color = Color(0.68, 0.54, 0.36, 0.50)
+	rule.thickness = 1
+	return rule
+
+
+func _refresh_actor_depth() -> void:
+	if _team_mode:
+		BattleActor.sort_by_ground_contact(formation_view.ally_actors + formation_view.enemy_actors, 2)
+	else:
+		BattleActor.sort_by_ground_contact([player_actor, enemy_actor], 5)
 
 
 func _refresh_hud() -> void:
@@ -1091,7 +1265,6 @@ func _refresh_hud() -> void:
 	if enemy_status.size() > 0:
 		enemy_hp_label.text += "  [%s]" % ", ".join(enemy_status)
 	btn_skill.disabled = not _has_available_active_skill()
-	_refresh_command_button_visual(btn_skill)
 
 
 func _apply_hud_art_overlays() -> void:
@@ -1136,141 +1309,6 @@ func _attach_hud_overlay(name: String, atlas: Texture2D, region: Rect2, target: 
 	overlay.visible = target.visible
 
 
-func _apply_action_button_icons() -> void:
-	if _action_icon_atlas == null and ResourceLoader.exists(ATTR_ICON_ATLAS_PATH):
-		_action_icon_atlas = load(ATTR_ICON_ATLAS_PATH)
-	if _action_icon_atlas == null:
-		return
-	_apply_button_icon(btn_attack, "筋骨", UI_THEME.GOLD)
-	_apply_button_icon(btn_skill, "内劲", UI_THEME.JADE)
-	_apply_button_icon(btn_defend, "防御", UI_THEME.BLUE_STEEL)
-	_apply_button_icon(btn_flee, "机敏", UI_THEME.CRIMSON)
-
-
-func _generated_texture_style(path: String, left: float, right: float, top: float, bottom: float) -> StyleBox:
-	if not ResourceLoader.exists(path):
-		return null
-	var texture := load(path) as Texture2D
-	if texture == null:
-		return null
-	var style: StyleBoxTexture = StyleBoxTexture.new() as StyleBoxTexture
-	style.texture = texture
-	style.texture_margin_left = left
-	style.texture_margin_right = right
-	style.texture_margin_top = top
-	style.texture_margin_bottom = bottom
-	style.content_margin_left = left * 0.5
-	style.content_margin_right = right * 0.5
-	style.content_margin_top = top * 0.42
-	style.content_margin_bottom = bottom * 0.42
-	return style
-
-
-func _cropped_generated_texture_style(path: String, inset: float, left: float, right: float, top: float, bottom: float) -> StyleBox:
-	if not ResourceLoader.exists(path):
-		return null
-	var source: Texture2D = load(path) as Texture2D
-	if source == null:
-		return null
-	var width: float = float(source.get_width()) - inset * 2.0
-	var height: float = float(source.get_height()) - inset * 2.0
-	if width <= 0.0 or height <= 0.0:
-		return null
-	var cropped: AtlasTexture = AtlasTexture.new()
-	cropped.atlas = source
-	cropped.region = Rect2(inset, inset, width, height)
-	var style: StyleBoxTexture = StyleBoxTexture.new()
-	style.texture = cropped
-	style.texture_margin_left = left
-	style.texture_margin_right = right
-	style.texture_margin_top = top
-	style.texture_margin_bottom = bottom
-	style.content_margin_left = 50.0
-	style.content_margin_right = 34.0
-	style.content_margin_top = 54.0
-	style.content_margin_bottom = 28.0
-	return style
-
-
-func _apply_generated_command_style(button: Button) -> void:
-	if button == null:
-		return
-	var normal := _generated_texture_style(BATTLE_COMMAND_NORMAL_PATH, 48.0, 48.0, 30.0, 30.0)
-	var hover := _generated_texture_style(BATTLE_COMMAND_HOVER_PATH, 48.0, 48.0, 30.0, 30.0)
-	var pressed := _generated_texture_style(BATTLE_COMMAND_PRESSED_PATH, 48.0, 48.0, 30.0, 30.0)
-	if normal == null or hover == null or pressed == null:
-		return
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("disabled", normal)
-	button.add_theme_color_override("font_hover_color", UI_THEME.GOLD_LIGHT)
-	button.add_theme_color_override("font_pressed_color", UI_THEME.JADE)
-	button.icon = null
-	if not button.has_meta("battle_hover_bound"):
-		button.set_meta("battle_hover_bound", true)
-		button.mouse_entered.connect(_refresh_command_button_visual.bind(button))
-		button.mouse_exited.connect(_refresh_command_button_visual.bind(button))
-		button.button_down.connect(_refresh_command_button_visual.bind(button))
-		button.button_up.connect(_refresh_command_button_visual.bind(button))
-	_refresh_command_button_visual(button)
-
-
-func _refresh_command_button_visual(button: Button) -> void:
-	if button == null or not is_instance_valid(button):
-		return
-	if button.disabled:
-		button.modulate = Color(0.52, 0.56, 0.60, 0.78)
-		return
-	if button.button_pressed:
-		button.modulate = Color(0.78, 1.0, 0.98, 1.0)
-	elif button.is_hovered():
-		button.modulate = Color(0.72, 1.0, 1.0, 1.0)
-	else:
-		button.modulate = Color.WHITE
-
-
-func _apply_generated_skill_row_style(button: Button) -> void:
-	if button == null:
-		return
-	var normal := _generated_texture_style(BATTLE_SKILL_ROW_PATH, 58.0, 58.0, 34.0, 34.0)
-	if normal == null:
-		return
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", normal)
-	button.add_theme_stylebox_override("pressed", normal)
-	button.add_theme_stylebox_override("disabled", normal)
-	button.add_theme_color_override("font_hover_color", UI_THEME.GOLD_LIGHT)
-	button.add_theme_color_override("font_pressed_color", UI_THEME.JADE)
-
-
-func _apply_button_icon(btn: Button, icon_key: String, accent: Color) -> void:
-	if btn == null:
-		return
-	UI_THEME.style_button(btn, 22, accent)
-	_apply_generated_command_style(btn)
-	btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var icon := _build_button_icon_texture(icon_key, 26)
-	if icon != null:
-		btn.icon = icon
-
-
-func _build_button_icon_texture(icon_key: String, icon_size: int) -> Texture2D:
-	if _action_icon_atlas == null:
-		return null
-	var region: Rect2 = ATTR_ICON_REGIONS.get(icon_key, Rect2())
-	if region.size.x <= 0 or region.size.y <= 0:
-		return null
-	var atlas_img := _action_icon_atlas.get_image()
-	if atlas_img == null:
-		return null
-	var src_rect := Rect2i(int(region.position.x), int(region.position.y), int(region.size.x), int(region.size.y))
-	var img := Image.create(src_rect.size.x, src_rect.size.y, false, Image.FORMAT_RGBA8)
-	img.blit_rect(atlas_img, src_rect, Vector2i.ZERO)
-	img.resize(icon_size, icon_size, Image.INTERPOLATE_LANCZOS)
-	return ImageTexture.create_from_image(img)
-
-
 # --- 回合调度 ---
 
 func _begin_team_round() -> void:
@@ -1282,11 +1320,18 @@ func _begin_team_round() -> void:
 	_team_take_next_turn()
 
 
+func _team_protagonist_dead() -> bool:
+	for unit: BattleCombatant in _team_allies:
+		if unit != null and unit.unit_id == &"player":
+			return (not unit.alive) or (unit.stats != null and unit.stats.is_dead())
+	return false
+
+
 func _team_take_next_turn() -> void:
 	if _team_all_dead(_team_enemies) or _team_enemies.is_empty():
 		_team_finish(true)
 		return
-	if _team_all_dead(_team_allies):
+	if _team_all_dead(_team_allies) or _team_protagonist_dead():
 		_team_finish(false)
 		return
 	if _team_turn_queue.is_empty():
@@ -1298,11 +1343,25 @@ func _team_take_next_turn() -> void:
 		return
 	formation_view.set_active_unit(_team_active_unit.unit_id)
 	if await _team_apply_turn_start_status(_team_active_unit):
-		_cancel_boss_windup(_team_active_unit)
 		await _team_after_action()
 		return
 	if _team_active_unit.team == BattleCombatant.Team.ALLY:
-		_team_active_unit.action_points = 1
+		_canal.begin_action()
+		if _story_boss_tactics.final_phase != StoryBossTactics.FinalPhase.NONE:
+			_refresh_boss_hint()
+		# 分心双运诀：上回合施展固守后，本回合获得 2 次连续行动机会（用完即消）
+		var twin_ready := int(_team_active_unit.status_effects.get("split_mind_next", 0)) > 0
+		if twin_ready:
+			_team_active_unit.status_effects.erase("split_mind_next")
+			_team_active_unit.action_points = 2
+			_log("[color=#f5d47a]★ %s 心神分运，本回合获得 2 次连续行动机会！[/color]" % _team_active_unit.display_name)
+		else:
+			_team_active_unit.action_points = 1
+		# 当回合防御 +50% 仅维持到下次自身行动开始
+		if int(_team_active_unit.status_effects.get("split_mind_def", 0)) > 0:
+			_team_active_unit.status_effects.erase("split_mind_def")
+		if int(_team_active_unit.status_effects.get("split_mind_cd", 0)) > 0:
+			_team_active_unit.status_effects["split_mind_cd"] = int(_team_active_unit.status_effects["split_mind_cd"]) - 1
 		_state = State.PLAYER_TURN
 		_turn_label.text = "我方回合 · %s\n选择招式、道具或防御架势" % _team_active_unit.display_name
 		action_panel.visible = true
@@ -1342,9 +1401,11 @@ func _team_player_action_skill_use(skill_idx: int, forced_target: StringName = &
 		for target in living_targets:
 			target_ids.append(target.unit_id)
 		formation_view.show_target_selection(target_ids)
-		_log("请选择目标：%s" % skill.display_name)
+		if is_instance_valid(_cancel_target_button):
+			_cancel_target_button.show()
+		_log(("Choose a target: %s" if _is_en() else "请选择目标：%s") % _tr(skill.display_name))
 		return
-	formation_view.clear_target_selection()
+	_clear_team_target_selection()
 	_set_buttons_enabled(false)
 	_state = State.EXECUTE
 	active_stats.mp = max(0, active_stats.mp - skill.mp_cost)
@@ -1359,16 +1420,19 @@ func _team_player_action_skill_use(skill_idx: int, forced_target: StringName = &
 		targets.append_array(living_targets)
 	var use_legendary_cinematic := _uses_legendary_cinematic(skill)
 	if use_legendary_cinematic:
+		battle_vfx_layer.begin_signature(_team_actor(_team_active_unit.unit_id), skill)
 		await legendary_cinematic.play_intro(skill)
 		# The title/mask is only the prelude. Restore the battlefield before the
 		# actor starts moving, then keep the cinematic root alive for the later
 		# authored full-screen impact.
 		await legendary_cinematic.reveal_battlefield()
+	else:
+		battle_vfx_layer.begin_technique(_team_actor(_team_active_unit.unit_id), skill)
 	if skill.kind == Skill.Kind.HEAL or skill.kind == Skill.Kind.BUFF:
 		var active_actor: BattleActor = _team_actor(_team_active_unit.unit_id)
 		if active_actor != null:
 			_configure_actor_action_timing(active_actor, skill)
-			_play_skill_sfx(_skill_cast_sfx(skill))
+			_play_skill_sfx(SKILL_AUDIO.release(skill))
 			await active_actor.play_cast()
 		var support_actors := _team_actors_for_targets(targets)
 		var simultaneous_support := targets.size() > 1 and skill.target == Skill.Target.ALLY_ALL
@@ -1379,9 +1443,11 @@ func _team_player_action_skill_use(skill_idx: int, forced_target: StringName = &
 				await battle_vfx_layer.play_for_skill(skill.animation_id, support_actors[0], active_actor)
 		# There are deliberately no awaits in this loop: every heal, cleanse and
 		# buff is committed during the same impact frame.
+		var support_applied := false
 		for target: BattleCombatant in targets:
 			if target == null or not target.alive:
 				continue
+			support_applied = true
 			var before := target.stats.hp
 			if skill.skill_id == &"qinghe_returning_breath":
 				_team_clear_ailments(target, ["poison", "venom", "internal_injury", "internal_lock"], skill.display_name)
@@ -1395,6 +1461,9 @@ func _team_player_action_skill_use(skill_idx: int, forced_target: StringName = &
 				_log("→ %s 施展 [b]%s[/b]，%s 恢复 [color=#72d2a6]%d[/color] 气血" % [active_stats.display_name, skill.display_name, target.display_name, target.stats.hp - before])
 			if skill.kind == Skill.Kind.BUFF:
 				_log("→ %s 施展 [b]%s[/b]，%s 获得招式效果" % [active_stats.display_name, skill.display_name, target.display_name])
+		if support_applied:
+			_record_boss_move(_team_active_unit, null, skill)
+			_play_skill_sfx(SKILL_AUDIO.impact(skill))
 		_refresh_hud()
 		_sync_team_health()
 		if use_legendary_cinematic:
@@ -1408,6 +1477,7 @@ func _team_player_action_skill_use(skill_idx: int, forced_target: StringName = &
 		await _team_finish_player_action()
 		return
 	var is_protagonist: bool = _team_active_unit.unit_id == &"player"
+	var basic_attack := _is_basic_attack(skill)
 	_configure_actor_action_timing(active_actor, skill)
 	active_actor.set_action_frames(
 		_action_frames_for(skill.animation_id, active_actor.default_attack_frames, is_protagonist),
@@ -1422,7 +1492,7 @@ func _team_player_action_skill_use(skill_idx: int, forced_target: StringName = &
 			await active_actor.play_stationary_attack(cast_target_actor, skill.skill_id != &"basic_attack")
 	var use_fullscreen_impact := use_legendary_cinematic and skill.target == Skill.Target.ENEMY_ALL and legendary_cinematic.has_fullscreen_effect(skill.skill_id) and not BattleVfxPlayer.has_dragon_wave(skill.animation_id)
 	if use_fullscreen_impact:
-		await legendary_cinematic.play_fullscreen_effect(skill.skill_id, _skill_impact_sfx(skill))
+		await legendary_cinematic.play_fullscreen_effect(skill.skill_id, SKILL_AUDIO.FULLSCREEN_WAVE)
 	var simultaneous_damage := targets.size() > 1 and skill.target == Skill.Target.ENEMY_ALL
 	if simultaneous_damage:
 		await _team_execute_player_group_damage(skill, targets, active_actor, use_fullscreen_impact)
@@ -1434,15 +1504,18 @@ func _team_player_action_skill_use(skill_idx: int, forced_target: StringName = &
 			if _skill_uses_approach(skill):
 				await _play_skill_approach(active_actor, target_actor, skill)
 			if not use_fullscreen_impact:
-				_play_skill_sfx(_skill_impact_sfx(skill))
 				await battle_vfx_layer.play_for_skill(_resolved_vfx_id(skill, active_stats), target_actor, active_actor)
 			var damage: int = _calc_team_player_skill_damage(skill, _team_active_unit, target)
 			var was_critical: bool = _last_damage_was_critical
 			var attack_missed := _last_attack_missed
-			var dealt: int = target.stats.take_damage(damage)
+			var dealt: int = _apply_team_damage(target, damage)
 			if attack_missed:
 				await target_actor.play_dodge(active_actor)
 			elif dealt > 0:
+				if basic_attack:
+					_play_basic_attack_impact(_player_weapon_type() if is_protagonist else _basic_attack_weapon_type(active_stats))
+				else:
+					_play_skill_sfx(SKILL_AUDIO.impact(skill))
 				_team_apply_player_skill_status(_team_active_unit, target, skill)
 				_team_apply_skill_status_data(_team_active_unit, target, skill)
 				_team_apply_internal_injury(target, skill, _team_active_unit)
@@ -1471,7 +1544,198 @@ func _on_team_target_selected(unit_id: StringName) -> void:
 		return
 	var skill_index := _team_pending_skill_index
 	_team_pending_skill_index = -1
+	_cancel_direct_enemy_touch()
 	_team_player_action_skill_use(skill_index, unit_id)
+
+
+func _create_cancel_target_button() -> void:
+	_cancel_target_button = Button.new()
+	_cancel_target_button.name = "CancelTargetSelection"
+	_cancel_target_button.text = "Cancel" if _is_en() else "取消选敌"
+	_cancel_target_button.custom_minimum_size = Vector2(224, 72)
+	_cancel_target_button.add_theme_font_size_override("font_size", 26)
+	_cancel_target_button.hide()
+	LACQUER.style_button(_cancel_target_button)
+	_cancel_target_button.pressed.connect(_cancel_team_target_selection)
+	_hud_canvas_layer.add_child(_cancel_target_button)
+	_cancel_target_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	var safe := PlatformBridge.get_safe_margins()
+	_cancel_target_button.offset_left = -260.0 - safe.z
+	_cancel_target_button.offset_right = -36.0 - safe.z
+	_cancel_target_button.offset_top = -104.0 - safe.w
+	_cancel_target_button.offset_bottom = -32.0 - safe.w
+
+
+func _clear_team_target_selection() -> void:
+	if is_instance_valid(_cancel_target_button):
+		_cancel_target_button.hide()
+	formation_view.clear_target_selection()
+	_cancel_direct_enemy_touch()
+
+
+func _cancel_team_target_selection() -> void:
+	if _state != State.PLAYER_TURN or _team_pending_skill_index < 0:
+		return
+	_team_pending_skill_index = -1
+	_clear_team_target_selection()
+	action_panel.show()
+	_set_buttons_enabled(true)
+	btn_attack.grab_focus()
+
+
+func _can_direct_touch_enemy() -> bool:
+	if not _team_mode or _state != State.PLAYER_TURN or _team_active_unit == null:
+		return false
+	if _skill_popup != null and is_instance_valid(_skill_popup) and _skill_popup.visible:
+		return false
+	if _battle_inventory_panel != null and is_instance_valid(_battle_inventory_panel) and _battle_inventory_panel.visible:
+		return false
+	if _flee_confirm_dialog != null and is_instance_valid(_flee_confirm_dialog) and _flee_confirm_dialog.visible:
+		return false
+	# 处于招式目标选择且目标是队友时，不允许直点敌人
+	if _team_pending_skill_index >= 0:
+		var active_skills := _skills_for_stats(_team_active_unit.stats)
+		if _team_pending_skill_index < active_skills.size():
+			var pending_sk: Skill = active_skills[_team_pending_skill_index]
+			if pending_sk.target in [Skill.Target.ALLY_SINGLE, Skill.Target.ALLY_ALL, Skill.Target.SELF]:
+				return false
+	return true
+
+
+func _is_point_on_battle_ui(screen_pos: Vector2) -> bool:
+	if is_instance_valid(_cancel_target_button) and _cancel_target_button.is_visible_in_tree() and _cancel_target_button.get_global_rect().has_point(screen_pos):
+		return true
+	if action_panel != null and action_panel.is_visible_in_tree() and action_panel.get_global_rect().has_point(screen_pos):
+		return true
+	if log_panel != null and log_panel.is_visible_in_tree() and log_panel.get_global_rect().has_point(screen_pos):
+		return true
+	for tb in formation_view.target_buttons:
+		if is_instance_valid(tb) and tb.is_visible_in_tree() and tb.get_global_rect().has_point(screen_pos):
+			return true
+	return false
+
+
+func _living_enemy_unit_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for e: BattleCombatant in _team_living_enemies():
+		ids.append(e.unit_id)
+	return ids
+
+
+func _cancel_direct_enemy_touch() -> void:
+	_touch_target_enemy_id = &""
+	_touch_target_finger = -1
+	_mouse_target_dragging = false
+	if formation_view != null:
+		formation_view.clear_enemy_press_highlight()
+
+
+func _begin_direct_enemy_touch(screen_pos: Vector2) -> bool:
+	if not _can_direct_touch_enemy() or _is_point_on_battle_ui(screen_pos):
+		return false
+	var local_pos := screen_pos - formation_view.global_position
+	var hit_id := formation_view.find_enemy_at_point(local_pos, _living_enemy_unit_ids(), 14.0)
+	if hit_id == &"":
+		return false
+	_touch_target_enemy_id = hit_id
+	formation_view.set_enemy_press_highlight(hit_id)
+	return true
+
+
+func _update_direct_enemy_touch(screen_pos: Vector2) -> void:
+	if _touch_target_enemy_id == &"":
+		return
+	var local_pos := screen_pos - formation_view.global_position
+	var rect := formation_view.get_enemy_hitbox_rect(_touch_target_enemy_id, 28.0)
+	if not rect.has_point(local_pos):
+		# 手指移出敌人区域即取消选中，熄灭光圈
+		_cancel_direct_enemy_touch()
+
+
+func _release_direct_enemy_touch(screen_pos: Vector2) -> bool:
+	if _touch_target_enemy_id == &"":
+		return false
+	var target_id := _touch_target_enemy_id
+	var local_pos := screen_pos - formation_view.global_position
+	var still_inside := formation_view.get_enemy_hitbox_rect(target_id, 28.0).has_point(local_pos)
+	_cancel_direct_enemy_touch()
+	if not still_inside or not _can_direct_touch_enemy():
+		return false
+	# 若正在为选中的招式挑目标，直接释放该招式；否则直接普攻目标敌人
+	if _team_pending_skill_index >= 0:
+		var skill_index := _team_pending_skill_index
+		_team_pending_skill_index = -1
+		_team_player_action_skill_use(skill_index, target_id)
+		return true
+	var skills := _skills_for_stats(_team_active_unit.stats)
+	for index in skills.size():
+		if _is_basic_attack(skills[index]):
+			_team_player_action_skill_use(index, target_id)
+			return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if not _team_mode:
+		return
+	if _team_pending_skill_index >= 0 and event is InputEventKey and event.is_action_pressed("ui_cancel", false):
+		_cancel_team_target_selection()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch:
+		var te := event as InputEventScreenTouch
+		if te.pressed:
+			if _touch_target_finger == -1 and _begin_direct_enemy_touch(te.position):
+				_touch_target_finger = te.index
+				get_viewport().set_input_as_handled()
+		elif te.index == _touch_target_finger:
+			_touch_target_finger = -1
+			_release_direct_enemy_touch(te.position)
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenDrag:
+		var de := event as InputEventScreenDrag
+		if de.index == _touch_target_finger:
+			_update_direct_enemy_touch(de.position)
+			if _touch_target_enemy_id == &"":
+				_touch_target_finger = -1
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.device >= 0 and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and _team_pending_skill_index >= 0:
+			_cancel_team_target_selection()
+			get_viewport().set_input_as_handled()
+			return
+		if mb.device < 0 or mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if mb.pressed:
+			if _touch_target_finger == -1 and _begin_direct_enemy_touch(mb.position):
+				_mouse_target_dragging = true
+				get_viewport().set_input_as_handled()
+		elif _mouse_target_dragging:
+			_mouse_target_dragging = false
+			_release_direct_enemy_touch(mb.position)
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.device < 0:
+			return
+		if _mouse_target_dragging:
+			_update_direct_enemy_touch(mm.position)
+			if _touch_target_enemy_id == &"":
+				_mouse_target_dragging = false
+			get_viewport().set_input_as_handled()
+		elif _team_pending_skill_index >= 0 and _touch_target_finger == -1 and not PlatformBridge.is_mobile_runtime():
+			var hover_id := &""
+			if _can_direct_touch_enemy() and not _is_point_on_battle_ui(mm.position):
+				var local_pos := formation_view.get_global_transform_with_canvas().affine_inverse() * mm.position
+				hover_id = formation_view.find_enemy_at_point(local_pos, _living_enemy_unit_ids(), 5.0)
+			if hover_id == &"":
+				formation_view.clear_enemy_press_highlight()
+			else:
+				formation_view.set_enemy_press_highlight(hover_id)
 
 
 func _team_execute_player_group_damage(skill: Skill, targets: Array[BattleCombatant], active_actor: BattleActor, use_fullscreen_impact: bool) -> void:
@@ -1481,7 +1745,6 @@ func _team_execute_player_group_damage(skill: Skill, targets: Array[BattleCombat
 	if _skill_uses_approach(skill):
 		await _play_skill_approach(active_actor, target_actors[int(target_actors.size() / 2)] as BattleActor, skill)
 	if not use_fullscreen_impact:
-		_play_skill_sfx(_skill_impact_sfx(skill))
 		await battle_vfx_layer.play_for_skill_group(skill.animation_id, target_actors, active_actor)
 	var hit_entries: Array[Dictionary] = []
 	var defeated_actors: Array[BattleActor] = []
@@ -1494,7 +1757,7 @@ func _team_execute_player_group_damage(skill: Skill, targets: Array[BattleCombat
 		var damage := _calc_team_player_skill_damage(skill, _team_active_unit, target)
 		var was_critical := _last_damage_was_critical
 		var attack_missed := _last_attack_missed
-		var dealt := target.stats.take_damage(damage)
+		var dealt := _apply_team_damage(target, damage)
 		if attack_missed:
 			hit_entries.append({"actor": target_actor, "dodged": true, "source": active_actor})
 		elif dealt > 0:
@@ -1513,6 +1776,7 @@ func _team_execute_player_group_damage(skill: Skill, targets: Array[BattleCombat
 			defeated_actors.append(target_actor)
 	# 群攻只按一次招式结算自身回复，不能随命中目标数成倍回气回血。
 	if landed_any_hit:
+		_play_skill_sfx(SKILL_AUDIO.impact(skill))
 		_team_apply_internal_art_self_effect(_team_active_unit, skill)
 	_sync_team_health()
 	await _team_play_simultaneous_hits(hit_entries)
@@ -1569,47 +1833,26 @@ func _do_team_enemy_turn() -> void:
 	if attacker == null:
 		await _team_after_action()
 		return
-	var primary_target: BattleCombatant = targets[randi() % targets.size()]
+	var aggression := def.aggression if def != null else 0.5
+	var primary_target: BattleCombatant = EnemyAI.new().choose_target(targets, aggression) as BattleCombatant
+	if primary_target == null:
+		primary_target = targets[0]
 	var skill_id: StringName
 	if int(enemy.status_effects.get("internal_lock", 0)) > 0:
-		_cancel_boss_windup(enemy)
 		skill_id = &"basic_attack"
-	elif not _is_sparring_battle() and StoryBossTactics.PROFILES.has(enemy.definition_id):
-		var action := _story_boss_tactics.decide(enemy, _enemy_usable_skills(enemy.stats), primary_target.unit_id)
+	elif StoryBossTactics.PROFILES.has(enemy.definition_id) and (not _is_sparring_battle() or enemy.definition_id == &"wulin_examiner"):
+		var action := _story_boss_tactics.decide(enemy, _enemy_usable_skills(enemy.stats))
 		skill_id = action.skill
 		if action.phase_changed:
 			_log("[color=#ffba83]%s 改换架势，攻势加紧！[/color]" % enemy.display_name)
-		var boss_skill := _load_skill(skill_id)
-		if action.beat != StoryBossTactics.Beat.WINDUP:
-			attacker.clear_held_windup()
-		match action.beat:
-			StoryBossTactics.Beat.WINDUP:
-				var target_name := "全体" if boss_skill.target == Skill.Target.ENEMY_ALL else primary_target.display_name
-				var profile: Dictionary = StoryBossTactics.PROFILES[enemy.definition_id]
-				var warning := "%s · %s" % [boss_skill.display_name, target_name]
-				if boss_skill.skill_id == &"ch8_su_teapot_meridian_rain":
-					warning = "壶雨封脉 · 防御避毒"
-				formation_view.show_boss_warning(enemy.unit_id, warning)
-				_log("[color=#ffba83]%s%s，下次行动将施展「%s」（%s）。[/color]" % [enemy.display_name, profile.cue, boss_skill.display_name, target_name])
-				attacker.set_action_frames(EnemySignatureFrames.resolve(def.enemy_id, boss_skill, attacker.default_attack_frames))
-				await attacker.play_boss_windup(_team_actor(primary_target.unit_id), _skill_uses_approach(boss_skill), skill_id == &"mingwu_counterseal_needles")
-				await _team_after_action()
-				return
-			StoryBossTactics.Beat.RELEASE:
-				formation_view.show_boss_warning(enemy.unit_id, "")
-				if boss_skill.target != Skill.Target.ENEMY_ALL:
-					primary_target = _team_find_ally(action.target)
-				if primary_target == null or not primary_target.alive:
-					_log("%s失去锁定目标，蓄势散去。" % enemy.display_name)
-					await _team_after_action()
-					return
-				_log("[color=#ff9c72]%s 施展「%s」！[/color]" % [enemy.display_name, boss_skill.display_name])
-			_:
-				formation_view.show_boss_warning(enemy.unit_id, "")
 	else:
 		skill_id = _enemy_choose_skill_for(def, enemy.stats)
+	if def.has_meta("sect_aura") and skill_id == def.get_meta("sect_finisher"):
+		await battle_vfx_layer.play_for_skill(def.get_meta("sect_aura"), attacker, attacker)
 	var skill := _load_skill(skill_id)
 	if skill != null:
+		if skill_id != &"basic_attack":
+			_log("[color=#ffcf82]%s 施展「%s」！[/color]" % [enemy.display_name, skill.display_name])
 		enemy.stats.mp = maxi(0, enemy.stats.mp - skill.mp_cost)
 	var action_targets: Array[BattleCombatant] = []
 	if skill != null and skill.target == Skill.Target.ENEMY_ALL:
@@ -1618,11 +1861,14 @@ func _do_team_enemy_turn() -> void:
 		action_targets.append(primary_target)
 	_configure_actor_action_timing(attacker, skill)
 	attacker.set_action_frames(EnemySignatureFrames.resolve(def.enemy_id, skill, attacker.default_attack_frames))
+	_begin_boss_signature(attacker, def, skill)
 	_arm_skill_strike_audio(attacker, skill)
+	var basic_attack := _is_basic_attack(skill)
 	if not _skill_uses_approach(skill) and not action_targets.is_empty():
 		var cast_target: BattleActor = _team_actor(action_targets[0].unit_id)
 		await attacker.play_stationary_attack(cast_target, skill != null and skill.skill_id != &"basic_attack")
-	var simultaneous_enemy_damage := skill != null and skill.target == Skill.Target.ENEMY_ALL and action_targets.size() > 1
+	# 壶雨的架招和反击窗口不能因同伴倒下而失效。
+	var simultaneous_enemy_damage := skill != null and skill.target == Skill.Target.ENEMY_ALL and (action_targets.size() > 1 or skill_id == &"ch8_su_teapot_meridian_rain")
 	if simultaneous_enemy_damage:
 		await _team_execute_enemy_group_damage(skill, skill_id, enemy, action_targets, attacker)
 	else:
@@ -1633,10 +1879,7 @@ func _do_team_enemy_turn() -> void:
 			if _skill_uses_approach(skill):
 				await _play_skill_approach(attacker, defender, skill)
 			if skill != null:
-				_play_skill_sfx(_skill_impact_sfx(skill))
 				await battle_vfx_layer.play_for_skill(_resolved_vfx_id(skill, enemy.stats, def), defender, attacker)
-			else:
-				_play_skill_sfx(AudioManager.DEFAULT_HIT_SFX)
 			var damage: int = _calc_team_enemy_skill_damage(skill, enemy, target)
 			var was_critical: bool = _last_damage_was_critical
 			var attack_missed := _last_attack_missed
@@ -1655,9 +1898,13 @@ func _do_team_enemy_turn() -> void:
 			if attack_missed:
 				await defender.play_dodge(attacker)
 			elif dealt > 0:
+				if basic_attack:
+					_play_basic_attack_impact(_basic_attack_weapon_type(enemy.stats, def))
+				else:
+					_play_skill_sfx(SKILL_AUDIO.impact(skill))
 				await defender.play_hit(dealt, was_critical, false, attacker)
 			if reflected_damage > 0:
-				var reflected := enemy.stats.take_damage(reflected_damage)
+				var reflected := _apply_team_damage(enemy, reflected_damage)
 				await attacker.play_hit(reflected, false, true, defender)
 				_log("  [color=#72d2c9][回澜] %s 化去攻势并返还 %d 点伤害[/color]" % [target.display_name, reflected])
 				if enemy.stats.is_dead():
@@ -1678,27 +1925,16 @@ func _do_team_enemy_turn() -> void:
 	await _team_after_action()
 
 
-func _cancel_boss_windup(unit: BattleCombatant) -> void:
-	if not _story_boss_tactics.cancel(unit.unit_id):
-		return
-	var actor := _team_actor(unit.unit_id)
-	if actor != null:
-		actor.clear_held_windup()
-	formation_view.show_boss_warning(unit.unit_id, "")
-	if unit.alive:
-		_log("[color=#ffba83]%s 的蓄势被打断。[/color]" % unit.display_name)
-
-
 func _team_execute_enemy_group_damage(skill: Skill, skill_id: StringName, enemy: BattleCombatant, targets: Array[BattleCombatant], attacker: BattleActor) -> void:
 	var target_actors := _team_actors_for_targets(targets)
 	if target_actors.is_empty():
 		return
 	if _skill_uses_approach(skill):
 		await _play_skill_approach(attacker, target_actors[int(target_actors.size() / 2)] as BattleActor, skill)
-	_play_skill_sfx(_skill_impact_sfx(skill))
 	await battle_vfx_layer.play_for_skill_group(skill.animation_id, target_actors, attacker)
 	var hit_entries: Array[Dictionary] = []
 	var defeated_actors: Array[BattleActor] = []
+	var landed_any_hit := false
 	var reflected_total := 0
 	var is_teapot_rain := skill_id == &"ch8_su_teapot_meridian_rain"
 	var opened_stance := false
@@ -1727,12 +1963,13 @@ func _team_execute_enemy_group_damage(skill: Skill, skill_id: StringName, enemy:
 		if attack_missed:
 			hit_entries.append({"actor": defender, "dodged": true, "source": attacker})
 		elif dealt > 0:
+			landed_any_hit = true
 			hit_entries.append({"actor": defender, "damage": dealt, "critical": was_critical, "source": attacker})
 			_team_enemy_hit_effects(enemy, target, skill, skill_id, dealt, guarded)
 		else:
 			_log("← %s 未命中 %s" % [enemy.display_name, target.display_name])
 		if reflected_damage > 0:
-			var reflected := enemy.stats.take_damage(reflected_damage)
+			var reflected := _apply_team_damage(enemy, reflected_damage)
 			reflected_total += reflected
 			_log("  [color=#72d2c9][回澜] %s 化去攻势并返还 %d 点伤害[/color]" % [target.display_name, reflected])
 		if target.stats.is_dead():
@@ -1742,6 +1979,8 @@ func _team_execute_enemy_group_damage(skill: Skill, skill_id: StringName, enemy:
 		enemy.status_effects["vulnerable"] = maxi(2, int(enemy.status_effects.get("vulnerable", 0)))
 		enemy.status_effects["vulnerable_percent"] = maxi(45, int(enemy.status_effects.get("vulnerable_percent", 0)))
 		_log("茶雨被架开，苏雾笙空门大露！此时追击伤害提高 45%，同时受装备与心法增幅的招式另加三成半。")
+	if landed_any_hit:
+		_play_skill_sfx(SKILL_AUDIO.impact(skill))
 	_sync_team_health()
 	await _team_play_simultaneous_hits(hit_entries)
 	await _team_play_simultaneous_defeats(defeated_actors)
@@ -1766,6 +2005,18 @@ func _skill_uses_approach(skill: Skill) -> bool:
 	if skill.motion_style >= Skill.MotionStyle.APPROACH:
 		return true
 	return skill.delivery == Skill.Delivery.MELEE
+
+
+func _begin_boss_signature(actor: BattleActor, def: EnemyDef, skill: Skill) -> void:
+	if actor == null:
+		return
+	actor.enemy_motion = BattleActor.EnemyMotion.profile(skill)
+	if def == null or skill == null:
+		return
+	if def.is_chapter_boss or StoryBossTactics.PROFILES.has(def.enemy_id) or def.get_meta("sect_finisher", &"") == skill.skill_id or skill.quality == Skill.Quality.LEGENDARY:
+		battle_vfx_layer.begin_signature(actor, skill, true)
+	else:
+		battle_vfx_layer.begin_technique(actor, skill, true)
 
 
 func _uses_legendary_cinematic(skill: Skill) -> bool:
@@ -1820,7 +2071,7 @@ func _team_enemy_hit_effects(enemy: BattleCombatant, target: BattleCombatant, sk
 		return
 	_log("← %s 对 %s 造成 [color=#ff6e6e]%d[/color] 伤害" % [enemy.display_name, target.display_name, dealt])
 	_team_apply_status(target, skill_id)
-	if not (guarded and skill_id == &"ch8_su_teapot_meridian_rain"):
+	if not (guarded and skill_id in [&"ch8_su_teapot_meridian_rain", &"zhao_wrist_cut", &"zhao_returning_edge"]):
 		_team_apply_skill_status_data(enemy, target, skill, guarded)
 	_team_apply_internal_injury(target, skill, enemy)
 
@@ -1867,13 +2118,23 @@ func _team_apply_skill_status_data(source: BattleCombatant, target: BattleCombat
 	if skill.status_chance > 0.0 and randf() > skill.status_chance:
 		return
 	target.status_effects[status_key] = maxi(int(target.status_effects.get(status_key, 0)), skill.status_duration)
-	if status_key == "vulnerable":
+	if status_key in ["poison", "venom"]:
+		# 毒伤支持叠层（最高 3 层）并按施毒者等级记录无视防御固定毒伤基数，适合多人长时消耗战
+		var stacks := clampi(int(target.status_effects.get("poison_stacks", 0)) + 1, 1, 3)
+		target.status_effects["poison_stacks"] = stacks
+		var src_lvl := source.stats.level if source != null and source.stats != null else 1
+		var flat_base := (30 + src_lvl * 3) if status_key == "venom" else (18 + src_lvl * 2)
+		target.status_effects["poison_flat"] = maxi(int(target.status_effects.get("poison_flat", 0)), flat_base)
+	elif status_key == "vulnerable":
 		target.status_effects["vulnerable_percent"] = maxi(int(target.status_effects.get("vulnerable_percent", 0)), skill.get_effect_value() if skill.get_effect_value() > 0 else 20)
 	elif status_key == "armor_break":
 		var percent := clampi(skill.get_effect_value() if skill.get_effect_value() > 0 else 20, 1, 80)
 		target.status_effects["armor_break_percent"] = maxi(int(target.status_effects.get("armor_break_percent", 0)), percent)
 	var status_name: String = String({"venom": "烈毒", "poison": "中毒", "bleed": "流血", "weaken": "虚弱", "vulnerable": "易伤", "stun": "眩晕", "freeze": "冰冻", "armor_break": "破甲", "internal_lock": "封脉"}.get(status_key, status_key))
-	_log("[color=#d98b8b]%s 陷入%s（%d回合）[/color]" % [target.display_name, status_name, skill.status_duration])
+	if status_key in ["poison", "venom"]:
+		_log("[color=#72d2a6]%s 陷入%s（%d层·%d回合，无视防御固定扣血）[/color]" % [target.display_name, status_name, int(target.status_effects.get("poison_stacks", 1)), skill.status_duration])
+	else:
+		_log("[color=#d98b8b]%s 陷入%s（%d回合）[/color]" % [target.display_name, status_name, skill.status_duration])
 
 
 func _team_apply_internal_injury(target: BattleCombatant, skill: Skill, source: BattleCombatant = null) -> void:
@@ -1922,6 +2183,8 @@ func _team_apply_internal_art_self_effect(source: BattleCombatant, skill: Skill)
 	var healed := source.stats.hp - old_hp
 	var restored_mp := source.stats.mp - old_mp
 	if healed > 0 or restored_mp > 0:
+		_play_skill_sfx(SKILL_AUDIO.INTERNAL_RECOVERY)
+		battle_vfx_layer.play_recovery(_team_actor(source.unit_id), healed, restored_mp)
 		var parts := PackedStringArray()
 		if healed > 0:
 			parts.append("生命 +%d" % healed)
@@ -2027,8 +2290,18 @@ func _team_apply_player_buff(source: BattleCombatant, target: BattleCombatant, s
 		"huilan_redirecting_art":
 			target.status_effects["redirect"] = 1
 			target.status_effects["redirect_percent"] = skill.get_active_effect_value(mastery)
+		"split_mind_twin_arts":
+			source.status_effects["split_mind_def"] = 1
+			source.status_effects["split_mind_next"] = 1
+			source.status_effects["split_mind_cd"] = 3
+			_log("[color=#f5d47a]%s 运起《分心双运诀》：本回合防御力 +50%%，下回合可连续行动 2 次！（冷却 3 回合）[/color]" % source.display_name)
 		_:
-			if skill.active_effect_type == &"damage_boost":
+			if skill.active_effect_type == &"split_mind_twin":
+				source.status_effects["split_mind_def"] = 1
+				source.status_effects["split_mind_next"] = 1
+				source.status_effects["split_mind_cd"] = 3
+				_log("[color=#f5d47a]%s 运起《分心双运诀》：本回合防御力 +50%%，下回合可连续行动 2 次！（冷却 3 回合）[/color]" % source.display_name)
+			elif skill.active_effect_type == &"damage_boost":
 				# 主动运功自身占用一次行动；持续回合从下一次行动开始计算。
 				source.status_effects["damage_boost"] = (active_duration if active_duration > 0 else 2) + 1
 				source.status_effects["damage_boost_percent"] = clampi(skill.get_effect_value() if skill.get_effect_value() > 0 else 20, 1, 100)
@@ -2049,14 +2322,25 @@ func _team_apply_turn_start_status(unit: BattleCombatant) -> bool:
 	if venom or int(unit.status_effects.get("poison", 0)) > 0:
 		var poison := VENOM_STATUS if venom else POISON_STATUS
 		var base_damage := maxi(4, roundi(unit.stats.max_hp * poison.effect_value))
+		# 敌方中毒支持无视防御的固定/叠层毒伤（适合多人长时持久战）
+		if unit.team == BattleCombatant.Team.ENEMY:
+			var stacks := clampi(int(unit.status_effects.get("poison_stacks", 1)), 1, 3)
+			var flat_unit := int(unit.status_effects.get("poison_flat", 22 if venom else 14))
+			var flat_total := flat_unit * stacks
+			base_damage = maxi(base_damage, flat_total)
 		var poison_damage := maxi(1, roundi(base_damage * _poison_damage_multiplier(unit)))
-		unit.stats.hp = max(0, unit.stats.hp - poison_damage)
+		poison_damage = _apply_team_damage(unit, poison_damage)
+		var shown_stacks := clampi(int(unit.status_effects.get("poison_stacks", 1)), 1, 3)
 		for key in ["poison", "venom"]:
 			if int(unit.status_effects.get(key, 0)) > 0:
 				unit.status_effects[key] -= 1
-		_log("[color=#72d2a6]%s %s发作，受到%d点伤害[/color]" % [unit.display_name, "烈毒" if venom else "中毒", poison_damage])
+		if int(unit.status_effects.get("poison", 0)) <= 0 and int(unit.status_effects.get("venom", 0)) <= 0:
+			unit.status_effects.erase("poison_stacks")
+			unit.status_effects.erase("poison_flat")
+		var stack_tag := ("（%d层·穿防）" % shown_stacks) if unit.team == BattleCombatant.Team.ENEMY else ""
+		_log("[color=#72d2a6]%s %s发作%s，无视防御固定损失 %d 点生命[/color]" % [unit.display_name, "烈毒" if venom else "中毒", stack_tag, poison_damage])
 		var poison_actor := _team_actor(unit.unit_id)
-		if poison_actor != null:
+		if poison_actor != null and poison_damage > 0:
 			await poison_actor.play_hit(poison_damage, false)
 		if unit.stats.is_dead():
 			unit.alive = false
@@ -2070,11 +2354,11 @@ func _team_apply_turn_start_status(unit: BattleCombatant) -> bool:
 			return true
 	if int(unit.status_effects.get("bleed", 0)) > 0:
 		var bleed_damage: int = maxi(3, int(round(float(unit.stats.max_hp) * 0.04)))
-		unit.stats.hp = max(0, unit.stats.hp - bleed_damage)
+		bleed_damage = _apply_team_damage(unit, bleed_damage)
 		unit.status_effects["bleed"] = int(unit.status_effects["bleed"]) - 1
 		_log("[color=#e36c6c]%s 伤口流血，受到%d点伤害[/color]" % [unit.display_name, bleed_damage])
 		var bleed_actor := _team_actor(unit.unit_id)
-		if bleed_actor != null:
+		if bleed_actor != null and bleed_damage > 0:
 			await bleed_actor.play_hit(bleed_damage, false)
 		if unit.stats.is_dead():
 			unit.alive = false
@@ -2094,6 +2378,18 @@ func _team_apply_turn_start_status(unit: BattleCombatant) -> bool:
 		unit.status_effects["vulnerable"] = int(unit.status_effects["vulnerable"]) - 1
 		if int(unit.status_effects["vulnerable"]) <= 0:
 			unit.status_effects.erase("vulnerable_percent")
+	# 双态宗师 Boss 每两回合自动在「重甲护身」与「罡气护脉」之间切换
+	if unit.team == BattleCombatant.Team.ENEMY and unit.enemy_definition != null and unit.enemy_definition.defense_stance == "dual_master":
+		var ticks := int(unit.status_effects.get("stance_ticks", 0)) + 1
+		unit.status_effects["stance_ticks"] = ticks
+		if ticks >= 2:
+			unit.status_effects["stance_ticks"] = 0
+			var next_mode := 2 if int(unit.status_effects.get("stance_mode", 1)) == 1 else 1
+			unit.status_effects["stance_mode"] = next_mode
+			if next_mode == 1:
+				_log("[color=#e5ba73]◆ %s 沉气缩甲，转入【重甲护身】！请先破甲再以重外功击之！[/color]" % unit.display_name)
+			else:
+				_log("[color=#8ec7f0]◆ %s 运转周天，转入【罡气护脉】！请以虚实内功叠内伤震脉破之！[/color]" % unit.display_name)
 	var skipped: bool = false
 	if int(unit.status_effects.get("stun", 0)) > 0:
 		unit.status_effects["stun"] = int(unit.status_effects["stun"]) - 1
@@ -2108,6 +2404,14 @@ func _team_apply_turn_start_status(unit: BattleCombatant) -> bool:
 
 
 func _team_after_action() -> void:
+	if _team_active_unit != null and _team_active_unit.team == BattleCombatant.Team.ALLY:
+		_canal.after_action()
+		_canal.end_turn(_team_active_unit.unit_id == &"player")
+		if _canal_objective_label != null and _story_boss_tactics.leader == null:
+			_canal_objective_label.text = _canal.hint()
+		if _canal.should_end_duel() and not _team_protagonist_dead():
+			_team_finish(true)
+			return
 	_team_apply_action_end_status(_team_active_unit)
 	formation_view.clear_active_unit()
 	action_panel.visible = false
@@ -2141,6 +2445,12 @@ func _team_apply_action_end_status(unit: BattleCombatant) -> void:
 
 func _team_finish_player_action(force_end_turn: bool = false) -> void:
 	if _team_active_unit == null:
+		return
+	_canal.after_action()
+	if _canal_objective_label != null and _story_boss_tactics.leader == null:
+		_canal_objective_label.text = _canal.hint()
+	if _canal.should_end_duel() and not _team_protagonist_dead():
+		_team_finish(true)
 		return
 	# Victory has priority over any remaining action points. Otherwise a lethal
 	# first action could leave the command panel open until the player clicked
@@ -2186,8 +2496,6 @@ func _sync_team_health() -> void:
 		return
 	for unit in _team_allies + _team_enemies:
 		if unit.stats != null:
-			if not unit.alive:
-				_cancel_boss_windup(unit)
 			formation_view.update_unit_health(unit.unit_id, unit.stats.hp, unit.stats.max_hp, not unit.alive)
 			formation_view.update_unit_mana(unit.unit_id, unit.stats.mp, unit.stats.max_mp, not unit.alive)
 			formation_view.update_unit_status(unit.unit_id, unit.status_summary())
@@ -2232,9 +2540,56 @@ func _team_attack_value(unit: BattleCombatant, skill: Skill = null) -> int:
 	return _team_effective_attack(unit.stats, skill)
 
 
+func _apply_team_damage(target: BattleCombatant, damage: int) -> int:
+	var before := _story_boss_tactics.final_phase
+	var dealt := _story_boss_tactics.apply_damage(target, damage)
+	var phase := _story_boss_tactics.final_phase
+	if phase != before:
+		var unleashed := phase == StoryBossTactics.FinalPhase.LAST_STAND
+		formation_view.advance_su_phase(_story_boss_tactics.leader.unit_id, unleashed)
+		_refresh_boss_hint()
+		if unleashed:
+			_log("[color=#ff9065]苏雾笙使出「逆脉归元」！气血回至五成，内力回满，伤害提升18%。壶雨将至，快架招！[/color]")
+		else:
+			_log("[color=#ffd089]两使已败，苏雾笙不再留手！架开壶雨可趁隙反击。[/color]")
+	elif before == StoryBossTactics.FinalPhase.RETINUE and target == _story_boss_tactics.leader and dealt < damage:
+		_log("左右使护阵！先击退护钟使。")
+	var recovered := _story_boss_tactics.recover_if_unbroken(target)
+	if recovered > 0:
+		_log("[color=#f5d47a]%s气势未破，回复%d点气血。%s[/color]" % [target.display_name, recovered, _story_boss_tactics.hint()])
+	return dealt
+
+
+func _record_boss_move(source: BattleCombatant, target: BattleCombatant, skill: Skill) -> void:
+	if not _story_boss_tactics.record_move(source, target, skill):
+		return
+	if _story_boss_tactics.opened:
+		_log("[color=#a4c987]同伴接应，合力破去首领压制！[/color]")
+	_refresh_boss_hint()
+
+
+func _refresh_boss_hint() -> void:
+	if _canal_objective_label == null:
+		return
+	var hint := _story_boss_tactics.hint()
+	if _story_boss_tactics.opened:
+		match _story_boss_tactics.final_phase:
+			StoryBossTactics.FinalPhase.RETINUE:
+				hint = "护钟使守阵 · 先退左右使，方能将苏雾笙打至七成气血以下"
+			StoryBossTactics.FinalPhase.FULL:
+				hint = "防御可架开壶雨，趁苏雾笙露出破绽合力反击"
+			StoryBossTactics.FinalPhase.LAST_STAND:
+				hint = "逆脉归元 · 已回至半血，伤害提高18% · 留意壶雨"
+	if _story_boss_tactics.rain_is_next():
+		hint = "壶雨将至 · 选择防御架势，卸去八成伤害并挡下茶毒"
+	_canal_objective_label.text = hint
+	_canal_objective_label.get_parent().visible = not hint.is_empty()
+
+
 func _calc_team_player_skill_damage(skill: Skill, source: BattleCombatant, target: BattleCombatant) -> int:
 	if source == null or source.stats == null or target == null or target.stats == null:
 		return 1
+	_record_boss_move(source, target, skill)
 	var gear_bonus := Inventory.get_equipped_skill_bonus_for(StringName(source.stats.character_id), skill.school, skill.get_bonus_weapon_style())
 	var attack_scaling := _skill_attack_scaling(skill, source.stats, int(gear_bonus.get("scaling", 0)))
 	var internal_art_bonus := GameState.get_equipped_internal_art_bonus(source.stats, skill)
@@ -2243,6 +2598,41 @@ func _calc_team_player_skill_damage(skill: Skill, source: BattleCombatant, targe
 	if total_pierce > 0:
 		target_defense = maxi(0, int(round(float(target_defense) * float(100 - total_pierce) / 100.0)))
 	var modifiers := _team_damage_modifiers(source, target)
+	var post_combo_mult := 1.0
+	var post_combo_label := ""
+	# === 三系破局连招联动：外攻破甲重创 / 内攻内伤震脉 / 敌人护体抗性 ===
+	var stance_mode := int(target.status_effects.get("stance_mode", 0))
+	if stance_mode == 0 and target.enemy_definition != null:
+		if target.enemy_definition.defense_stance == "heavy_armor":
+			stance_mode = 1
+		elif target.enemy_definition.defense_stance == "qi_barrier":
+			stance_mode = 2
+	if skill.damage_type == Skill.DamageType.EXTERNAL:
+		var has_break := int(target.status_effects.get("armor_break", 0)) > 0
+		if has_break:
+			modifiers.add_outgoing_bonus("破甲外伤", 0.35)
+			_log("  [color=#f2a080]★ 破甲外伤联动！外功招式对碎甲目标伤害 +35%%！[/color]")
+		elif stance_mode == 1:
+			var ext_res := target.enemy_definition.external_damage_resist_percent if target.enemy_definition != null and target.enemy_definition.external_damage_resist_percent > 0 else 42
+			post_combo_mult *= float(100 - clampi(ext_res, 0, 75)) / 100.0
+			post_combo_label = "重甲外抗"
+			_log("  [color=#c8a978]（%s 重甲护身，外功伤害削减 %d%%；先施破甲招式可碎甲！）[/color]" % [target.display_name, ext_res])
+		elif stance_mode == 2:
+			post_combo_mult *= 0.65
+			post_combo_label = "罡气偏斜"
+			_log("  [color=#8ec7f0]（%s 罡气护脉，外功被偏斜 35%%；改用内功叠内伤可震脉破之！）[/color]" % target.display_name)
+	elif skill.damage_type == Skill.DamageType.INTERNAL:
+		var injury := int(target.status_effects.get("internal_injury", 0))
+		if injury >= 65:
+			modifiers.add_outgoing_bonus("震脉内爆", 0.50)
+			_log("  [color=#7dc4ff]★ 内伤震脉爆发！内功招式对重内伤目标伤害 +50%%！[/color]")
+		elif injury >= 30:
+			modifiers.add_outgoing_bonus("内伤震脉", 0.30)
+			_log("  [color=#7dc4ff]★ 内伤震脉联动！内功招式伤害 +30%%！[/color]")
+		elif stance_mode == 1 and target.enemy_definition != null and target.enemy_definition.internal_damage_resist_percent > 0:
+			var int_res := clampi(target.enemy_definition.internal_damage_resist_percent, 0, 75)
+			post_combo_mult *= float(100 - int_res) / 100.0
+			post_combo_label = "护体抗内"
 	if target.definition_id == &"ch8_su_wusheng_final" and int(target.status_effects.get("vulnerable", 0)) > 0:
 		if int(gear_bonus.get("scaling", 0)) > 0 and int(internal_art_bonus.get("scaling", 0)) > 0:
 			modifiers.add_outgoing_bonus("趁隙合招", 0.35)
@@ -2250,16 +2640,50 @@ func _calc_team_player_skill_damage(skill: Skill, source: BattleCombatant, targe
 	var execute_bonus := float(internal_art_bonus.get("execute_damage_bonus", 0.0))
 	if execute_threshold > 0.0 and execute_bonus > 0.0 and float(target.stats.hp) / maxf(1.0, float(target.stats.max_hp)) < execute_threshold:
 		modifiers.add_outgoing_bonus("心法追击", execute_bonus)
-	return _calc_damage_for_source(
-		_team_attack_value(source, skill), skill.fixed_damage, attack_scaling,
-		target_defense, source.stats, true,
-		float(gear_bonus.get("crit_mult", 0.0)) + float(internal_art_bonus.get("crit_multiplier", 0.0)), int(source.status_effects.get("burst", 0)) > 0,
-		int(target.status_effects.get("weaken", 0)) > 0,
-		int(source.status_effects.get("weaken", 0)) > 0, _team_base_hit_chance(skill, source, target),
-		float(internal_art_bonus.get("crit_chance", 0.0)) + skill.skill_crit_chance_bonus + (0.15 if int(source.status_effects.get("field_focus", 0)) > 0 else 0.0), 1.0, "",
-		source.display_name, target.display_name, skill.display_name,
-		modifiers
-	)
+	var hits := maxi(1, skill.hit_count)
+	var base_atk := _team_attack_value(source, skill)
+	var crit_mult_total := float(gear_bonus.get("crit_mult", 0.0)) + float(internal_art_bonus.get("crit_multiplier", 0.0))
+	var burst_active := int(source.status_effects.get("burst", 0)) > 0
+	var target_weak := int(target.status_effects.get("weaken", 0)) > 0
+	var source_weak := int(source.status_effects.get("weaken", 0)) > 0
+	var hit_chance := _team_base_hit_chance(skill, source, target)
+	var crit_chance := float(internal_art_bonus.get("crit_chance", 0.0)) + skill.skill_crit_chance_bonus + (0.15 if int(source.status_effects.get("field_focus", 0)) > 0 else 0.0)
+	var fixed_dmg := _skill_fixed_damage(skill, source.stats)
+	if hits == 1:
+		return _calc_damage_for_source(
+			base_atk, fixed_dmg, attack_scaling,
+			target_defense, source.stats, true,
+			crit_mult_total, burst_active, target_weak, source_weak, hit_chance,
+			crit_chance, post_combo_mult, post_combo_label,
+			source.display_name, target.display_name, skill.display_name,
+			modifiers
+		)
+	# 多段招式：将固定伤害、攻击系数与目标防御按段均分，逐段独立判定命中与暴击
+	var per_fixed := int(round(float(fixed_dmg) / float(hits)))
+	var per_scaling := maxi(1, int(round(float(attack_scaling) / float(hits))))
+	var per_defense := int(round(float(target_defense) / float(hits)))
+	var total_dmg := 0
+	var any_crit := false
+	var landed := 0
+	for _hit_idx in range(hits):
+		var part := _calc_damage_for_source(
+			base_atk, per_fixed, per_scaling,
+			per_defense, source.stats, true,
+			crit_mult_total, burst_active, target_weak, source_weak, hit_chance,
+			crit_chance, post_combo_mult, post_combo_label,
+			source.display_name, target.display_name, skill.display_name,
+			modifiers
+		)
+		if not _last_attack_missed:
+			landed += 1
+			total_dmg += part
+			if _last_damage_was_critical:
+				any_crit = true
+	_last_attack_missed = (landed == 0)
+	_last_damage_was_critical = any_crit
+	if landed > 0:
+		_log("[color=#d9c58a]%s 的 %s 连击 %d/%d 段！[/color]" % [source.display_name, skill.display_name, landed, hits])
+	return total_dmg
 
 
 func _poison_damage_multiplier(target: BattleCombatant) -> float:
@@ -2275,12 +2699,14 @@ func _calc_team_enemy_skill_damage(skill: Skill, source: BattleCombatant, target
 	var fixed_damage := skill.fixed_damage if skill != null else 2
 	var attack_scaling := skill.get_attack_scaling() if skill != null else 100
 	var poison_hit := source.enemy_definition != null and source.enemy_definition.poison_weapons
+	var power := _story_boss_tactics.su_power(source)
+	var power_label := "留手" if power < 1.0 else "逆脉归元"
 	return _calc_damage_for_source(
 		_team_attack_value(source, skill), fixed_damage, attack_scaling,
 		_team_defense_after_armor_break(target), source.stats, false, 0.0, false,
 		int(target.status_effects.get("weaken", 0)) > 0,
 		int(source.status_effects.get("weaken", 0)) > 0, skill.base_hit_chance if skill != null else 0.85,
-		0.0, _poison_damage_multiplier(target) if poison_hit else 1.0, "淬毒兵器" if poison_hit else "", source.display_name, target.display_name,
+		0.0, _poison_damage_multiplier(target) if poison_hit else power, "淬毒兵器" if poison_hit else (power_label if power != 1.0 else ""), source.display_name, target.display_name,
 		skill.display_name if skill != null else "普通攻击",
 		_team_damage_modifiers(source, target)
 	)
@@ -2299,6 +2725,8 @@ func _team_base_hit_chance(skill: Skill, source: BattleCombatant, target: Battle
 
 func _team_defense_after_armor_break(target: BattleCombatant) -> int:
 	var defense := _team_effective_defense(target.stats) + _field_medicine_defense(target)
+	if int(target.status_effects.get("split_mind_def", 0)) > 0:
+		defense = roundi(float(defense) * 1.5)
 	if target.enemy_definition != null and int(target.status_effects.get("armor_break", 0)) <= 0:
 		defense += target.enemy_definition.breakable_armor
 	var armor_break_percent := int(target.status_effects.get("armor_break_percent", 0))
@@ -2334,6 +2762,18 @@ func _enemy_choose_skill_for(def: EnemyDef, stats: CharacterStats) -> StringName
 	for skill_id: StringName in usable:
 		if skill_id not in [&"basic_attack", &"examiner_staff_press"]:
 			signature_skills.append(skill_id)
+	if _is_sparring_battle() and not signature_skills.is_empty():
+		if _last_sparring_move == &"" and def.has_meta("sect_finisher") and def.get_meta("sect_finisher") in signature_skills:
+			_last_sparring_move = def.get_meta("sect_finisher")
+			return _last_sparring_move
+		# Open with a technique and allow at most one ordinary attack between techniques.
+		if _last_sparring_move == &"" or _last_sparring_move == &"basic_attack" or randf() < def.aggression:
+			if signature_skills.size() > 1:
+				signature_skills.erase(_last_sparring_move)
+			_last_sparring_move = signature_skills.pick_random()
+		else:
+			_last_sparring_move = &"basic_attack"
+		return _last_sparring_move
 	if not signature_skills.is_empty() and randf() < clampf(def.aggression, 0.0, 1.0):
 		return signature_skills[randi() % signature_skills.size()]
 	if &"basic_attack" in usable:
@@ -2351,8 +2791,16 @@ func _enemy_usable_skills(stats: CharacterStats) -> Array[StringName]:
 
 
 func _team_finish(victory: bool) -> void:
+	if _state == State.ENDED:
+		return
 	_state = State.ENDED
 	action_panel.visible = false
+	if _canal.route == "duel":
+		GameState.restore_party_after_sparring(_canal_duel_snapshot)
+		EventBus.battle_ended.emit(victory, false)
+		var next := "dialog:ch4_pei_seal_duel_result" if victory else "dialog:ch4_pei_seal_duel_lost"
+		SceneRouter.resolve_action(next)
+		return
 	if _is_sparring_battle():
 		if victory:
 			await _play_player_victory(_team_actor(&"player"))
@@ -2360,6 +2808,7 @@ func _team_finish(victory: bool) -> void:
 		SceneRouter.settle_sparring(victory)
 		return
 	if victory:
+		_canal.commit_victory()
 		if _office_victory_action in OFFICE_PATROL_VICTORIES:
 			var wounds: Dictionary = GameState.get_flag("ch7_office_injuries", {}).duplicate()
 			for ally in _team_allies:
@@ -2397,8 +2846,9 @@ func _team_finish(victory: bool) -> void:
 			item_drops.append_array(loot.item_drops)
 			if not loot.elite_drop.is_empty():
 				elite_loot.append(loot.elite_drop)
-			_record_enemy_defeat_flag(def.enemy_id)
-			EventBus.enemy_defeated.emit(def.enemy_id)
+			if not SceneRouter.get_battle_payload().get("overworld_random", false):
+				_record_enemy_defeat_flag(def.enemy_id)
+				EventBus.enemy_defeated.emit(def.enemy_id)
 			if _is_chapter_boss(def):
 				var boss_flag_key := StringName("chapter_boss_defeated_%s" % String(def.enemy_id))
 				GameState.set_flag(boss_flag_key, true)
@@ -2406,6 +2856,9 @@ func _team_finish(victory: bool) -> void:
 			return _team_allies.any(func(unit: BattleCombatant) -> bool: return unit.stats == member)
 		)
 		var party_exp_results := _grant_battle_exp(participating_party, total_exp)
+		var payload := SceneRouter.get_battle_payload()
+		var story_fight := bool(payload.get("story_battle", false)) or String(payload.get("victory_action", "")).begins_with("dialog:ch")
+		InvestigationState.record_shared_victory(participating_party, story_fight)
 		GameState.add_training_points(total_exp)
 		GameState.party_changed.emit()
 		for enemy in _team_enemies:
@@ -2418,6 +2871,8 @@ func _team_finish(victory: bool) -> void:
 		if not elite_loot.is_empty():
 			SceneRouter.get_result_payload()["elite_loot"] = elite_loot
 	else:
+		_log("\n[color=#e06c6c]主角重伤不敌，本场战斗失败……[/color]")
+		await get_tree().create_timer(0.65).timeout
 		EventBus.battle_ended.emit(false, false)
 		SceneRouter.go_defeat()
 
@@ -2453,18 +2908,25 @@ func _set_buttons_enabled(enabled: bool) -> void:
 		var active_stats: CharacterStats = _team_active_unit.stats if _team_mode and _team_active_unit != null else _player
 		btn_skill.disabled = not _has_available_active_skill(active_stats)
 		btn_item.disabled = not _has_usable_battle_item()
-		if _is_sparring_battle():
-			btn_flee.disabled = true
-	for b in [btn_attack, btn_skill, btn_equip, btn_defend, btn_flee, btn_item]:
-		_refresh_command_button_visual(b)
+		btn_flee.disabled = not _can_retreat()
 
 
 func _update_action_point_label(action_points: int) -> void:
 	if _command_title != null:
-		_command_title.text = "\u884c\u52a8\u673a\u4f1a %d / %d" % [action_points, 2 if action_points > 1 else 1]
+		_command_title.text = ("Actions %d / %d" if _is_en() else "\u884c\u52a8\u673a\u4f1a %d / %d") % [action_points, 2 if action_points > 1 else 1]
 
 
 # --- 玩家动作 ---
+
+func _on_basic_attack_pressed() -> void:
+	var skills := _player_skills
+	if _team_mode and _team_active_unit != null:
+		skills = _skills_for_stats(_team_active_unit.stats)
+	for index in skills.size():
+		if _is_basic_attack(skills[index]):
+			_player_action_skill_use(index)
+			return
+
 
 func _player_action_skill_use(skill_idx: int) -> void:
 	if _team_mode:
@@ -2535,20 +2997,24 @@ func _player_action_skill_use(skill_idx: int) -> void:
 
 	var use_legendary_cinematic := _uses_legendary_cinematic(skill)
 	if use_legendary_cinematic:
+		battle_vfx_layer.begin_signature(player_actor, skill)
 		await legendary_cinematic.play_intro(skill)
 		# The title/mask is only the prelude. The actor action must start on the
 		# fully visible battlefield, not underneath the lingering dark overlay.
 		await legendary_cinematic.reveal_battlefield()
+	else:
+		battle_vfx_layer.begin_technique(player_actor, skill)
 
 	# 治疗使用独立 effect_value，不进入攻击伤害公式。
 	if skill.kind == Skill.Kind.HEAL:
 		_configure_actor_action_timing(player_actor, skill)
-		_play_skill_sfx(_skill_cast_sfx(skill))
+		_play_skill_sfx(SKILL_AUDIO.release(skill))
 		await player_actor.play_cast()
-		await battle_vfx_layer.play_for_skill(skill.animation_id, player_actor, enemy_actor)
+		await battle_vfx_layer.play_for_skill(skill.animation_id, player_actor, player_actor)
 		var before_hp := _player.hp
 		var effective_inner := _player.inner_power + Inventory.get_inner_power_bonus()
 		_player.heal(maxi(1, skill.get_active_effect_value(_skill_mastery_for_stats(skill, _player)) + effective_inner * 4))
+		_play_skill_sfx(SKILL_AUDIO.impact(skill))
 		_log("→ 你施展 [b]%s[/b]，恢复 [color=#72d2a6]%d[/color] 气血" % [skill.display_name, _player.hp - before_hp])
 		_refresh_hud()
 		_current_skill_index = skill_idx
@@ -2560,10 +3026,11 @@ func _player_action_skill_use(skill_idx: int) -> void:
 	# BUFF 型技能：不造成伤害，施加爆发/防御等自身效果
 	if skill.kind == Skill.Kind.BUFF:
 		_configure_actor_action_timing(player_actor, skill)
-		_play_skill_sfx(_skill_cast_sfx(skill))
+		_play_skill_sfx(SKILL_AUDIO.release(skill))
 		await player_actor.play_cast()
-		await battle_vfx_layer.play_for_skill(skill.animation_id, player_actor, enemy_actor)
+		await battle_vfx_layer.play_for_skill(skill.animation_id, player_actor, player_actor)
 		_apply_player_buff(skill)
+		_play_skill_sfx(SKILL_AUDIO.impact(skill))
 		_refresh_hud()
 		_current_skill_index = skill_idx
 		if use_legendary_cinematic:
@@ -2576,13 +3043,42 @@ func _player_action_skill_use(skill_idx: int) -> void:
 	var total_pierce := clampi(skill.defense_pierce_percent + int(internal_art_bonus.get("defense_pierce", 0)), 0, 80)
 	if total_pierce > 0:
 		target_defense = maxi(0, int(round(float(target_defense) * float(100 - total_pierce) / 100.0)))
-	var raw: int = _calc_damage_ext(
-		atk, skill.fixed_damage, attack_scaling, target_defense, true, crit_mult_bonus,
-		skill.base_hit_chance, internal_art_crit_chance, skill.display_name,
-		(1.0 + execute_bonus) if mingwu_bonus_applied and execute_bonus > 0.0 else (1.2 if mingwu_bonus_applied else 1.0), "心法追击" if mingwu_bonus_applied else ""
-	)
-	var was_critical: bool = _last_damage_was_critical
-	var attack_missed := _last_attack_missed
+	var hits := maxi(1, skill.hit_count)
+	var extra_mult := (1.0 + execute_bonus) if mingwu_bonus_applied and execute_bonus > 0.0 else (1.2 if mingwu_bonus_applied else 1.0)
+	var extra_label := "心法追击" if mingwu_bonus_applied else ""
+	var raw: int = 0
+	var was_critical: bool = false
+	var attack_missed: bool = false
+	if hits == 1:
+		raw = _calc_damage_ext(
+			atk, skill.fixed_damage, attack_scaling, target_defense, true, crit_mult_bonus,
+			skill.base_hit_chance, internal_art_crit_chance, skill.display_name,
+			extra_mult, extra_label
+		)
+		was_critical = _last_damage_was_critical
+		attack_missed = _last_attack_missed
+	else:
+		var per_fixed := int(round(float(skill.fixed_damage) / float(hits)))
+		var per_scaling := maxi(1, int(round(float(attack_scaling) / float(hits))))
+		var per_defense := int(round(float(target_defense) / float(hits)))
+		var landed := 0
+		for _hit_idx in range(hits):
+			var part := _calc_damage_ext(
+				atk, per_fixed, per_scaling, per_defense, true, crit_mult_bonus,
+				skill.base_hit_chance, internal_art_crit_chance, skill.display_name,
+				extra_mult, extra_label
+			)
+			if not _last_attack_missed:
+				landed += 1
+				raw += part
+				if _last_damage_was_critical:
+					was_critical = true
+		attack_missed = (landed == 0)
+		_last_attack_missed = attack_missed
+		_last_damage_was_critical = was_critical
+		if landed > 0:
+			_log("[color=#d9c58a]%s 连击 %d/%d 段！[/color]" % [skill.display_name, landed, hits])
+	var basic_attack := _is_basic_attack(skill)
 	_configure_actor_action_timing(player_actor, skill)
 	player_actor.set_action_frames(
 		_action_frames_for(skill.animation_id, player_actor.default_attack_frames, true),
@@ -2598,14 +3094,17 @@ func _player_action_skill_use(skill_idx: int) -> void:
 			await player_actor.play_stationary_attack(enemy_actor, skill.skill_id != &"basic_attack")
 	var use_fullscreen_impact := use_legendary_cinematic and skill.target == Skill.Target.ENEMY_ALL and legendary_cinematic.has_fullscreen_effect(skill.skill_id) and not BattleVfxPlayer.has_dragon_wave(skill.animation_id)
 	if use_fullscreen_impact:
-		await legendary_cinematic.play_fullscreen_effect(skill.skill_id, _skill_impact_sfx(skill))
+		await legendary_cinematic.play_fullscreen_effect(skill.skill_id, SKILL_AUDIO.FULLSCREEN_WAVE)
 	else:
-		_play_skill_sfx(_skill_impact_sfx(skill))
 		await battle_vfx_layer.play_for_skill(_resolved_vfx_id(skill, _player), enemy_actor, player_actor)
 	var dmg: int = _enemy.take_damage(raw)
 	if attack_missed:
 		await enemy_actor.play_dodge(player_actor)
 	elif dmg > 0:
+		if basic_attack:
+			_play_basic_attack_impact(_player_weapon_type())
+		else:
+			_play_skill_sfx(SKILL_AUDIO.impact(skill))
 		await enemy_actor.play_hit(dmg, was_critical, _has_distinct_hit_sfx(_enemy_def.hit_sfx_path), player_actor)
 	if _skill_uses_approach(skill):
 		await player_actor.play_attack_recover()
@@ -2663,7 +3162,7 @@ func _team_player_action_defend() -> void:
 
 
 func _player_action_flee() -> void:
-	if _state != State.PLAYER_TURN: return
+	if _state != State.PLAYER_TURN or not _can_retreat(): return
 	if _team_mode:
 		_set_buttons_enabled(false)
 		await _finish_retreat()
@@ -2679,11 +3178,15 @@ func _player_action_flee() -> void:
 
 
 func _request_player_flee() -> void:
-	if _state != State.PLAYER_TURN or _flee_confirm_dialog == null:
+	if _state != State.PLAYER_TURN or _flee_confirm_dialog == null or not _can_retreat():
 		return
 	var warning := "[center]确定要撤离当前战斗吗？\n\n[color=#d6c4a4]若撤离失败，本次行动将直接结束。[/color][/center]"
 	if _team_mode:
 		warning = "[center]确定让队伍撤离当前战斗吗？[/center]"
+		if _needs_boss_preparation():
+			warning = "[center]尚不能破势：%s。\n先退回场景入口，准备好再战？[/center]" % "、".join(_story_boss_tactics.gaps)
+		elif SceneRouter.get_battle_payload().get("overworld_random", false):
+			warning = "[center]可以安全撤回遇敌地点。本场不会获得战利品。[/center]"
 	_flee_confirm_dialog.show_confirm("确认撤离", warning, "确认撤离", "继续战斗")
 
 
@@ -2753,18 +3256,17 @@ func _do_enemy_turn() -> void:
 	)
 	var was_critical: bool = _last_damage_was_critical
 	var attack_missed := _last_attack_missed
+	var basic_attack := _is_basic_attack(skill)
 	_configure_actor_action_timing(enemy_actor, skill)
 	enemy_actor.set_action_frames(EnemySignatureFrames.resolve(_enemy_def.enemy_id, skill, enemy_actor.default_attack_frames))
+	_begin_boss_signature(enemy_actor, _enemy_def, skill)
 	_arm_skill_strike_audio(enemy_actor, skill)
 	if _skill_uses_approach(skill):
 		await _play_skill_approach(enemy_actor, player_actor, skill)
 	else:
 		await enemy_actor.play_stationary_attack(player_actor, skill != null and skill.skill_id != &"basic_attack")
 	if skill != null:
-		_play_skill_sfx(_skill_impact_sfx(skill))
 		await battle_vfx_layer.play_for_skill(_resolved_vfx_id(skill, _enemy, _enemy_def), player_actor, enemy_actor)
-	else:
-		_play_skill_sfx(AudioManager.DEFAULT_HIT_SFX)
 
 	if not attack_missed and _player_defending:
 		dmg = maxi(1, int(round(float(dmg) * 0.5)))
@@ -2792,6 +3294,10 @@ func _do_enemy_turn() -> void:
 	if attack_missed:
 		await player_actor.play_dodge(enemy_actor)
 	elif dmg > 0:
+		if basic_attack:
+			_play_basic_attack_impact(_basic_attack_weapon_type(_enemy, _enemy_def))
+		else:
+			_play_skill_sfx(SKILL_AUDIO.impact(skill))
 		await player_actor.play_hit(dmg, was_critical, false, enemy_actor)
 	if _skill_uses_approach(skill):
 		await enemy_actor.play_attack_recover()
@@ -2909,6 +3415,8 @@ func _end_battle(victory: bool, fled: bool) -> void:
 		if not loot.elite_drop.is_empty():
 			SceneRouter.get_result_payload()["elite_loot"] = [loot.elite_drop]
 	else:
+		_log("\n[color=#e06c6c]主角重伤不敌，本场战斗失败……[/color]")
+		await get_tree().create_timer(0.65).timeout
 		EventBus.battle_ended.emit(false, false)
 		SceneRouter.go_defeat()
 
@@ -2933,6 +3441,8 @@ func _grant_battle_exp(members: Array, amount: int) -> Array[Dictionary]:
 
 
 func _finish_retreat() -> void:
+	if not _can_retreat():
+		return
 	_state = State.ENDED
 	action_panel.visible = false
 	formation_view.clear_active_unit()
@@ -2942,6 +3452,10 @@ func _finish_retreat() -> void:
 	var payload: Dictionary = SceneRouter.get_battle_payload()
 	var return_scene: StringName = payload.get("return_scene", &"")
 	if not String(return_scene).is_empty():
+		if _needs_boss_preparation():
+			payload = payload.duplicate()
+			payload["return_spawn"] = SceneRouter._safe_defeat_return_spawn(return_scene, payload.get("return_spawn"))
+			SceneRouter.mark_defeat_safe_retreat()
 		SceneRouter.return_from_battle_payload(payload)
 	else:
 		SceneRouter.go_main_menu()
@@ -3024,6 +3538,17 @@ func _is_sparring_battle() -> bool:
 	return StringName(SceneRouter.get_battle_payload().get("battle_mode", &"")) == &"sparring"
 
 
+func _needs_boss_preparation() -> bool:
+	return _story_boss_tactics.leader != null and not _story_boss_tactics.gaps.is_empty()
+
+
+func _can_retreat() -> bool:
+	var payload := SceneRouter.get_battle_payload()
+	if _needs_boss_preparation() and not String(payload.get("return_scene", "")).is_empty():
+		return true
+	return bool(payload.get("allow_retreat", true)) and not bool(payload.get("story_battle", false)) and not _is_sparring_battle()
+
+
 # --- Helpers ---
 
 func _player_effective_attack(skill: Skill = null) -> int:
@@ -3051,6 +3576,8 @@ func _apply_legacy_internal_art_self_effect(skill: Skill, bonus: Dictionary) -> 
 	if mp_restore > 0:
 		_player.mp = mini(_player.max_mp, _player.mp + mp_restore)
 	if _player.hp > old_hp or _player.mp > old_mp:
+		_play_skill_sfx(SKILL_AUDIO.INTERNAL_RECOVERY)
+		battle_vfx_layer.play_recovery(player_actor, _player.hp - old_hp, _player.mp - old_mp)
 		_log("  [color=#72d2a6][心法回息] 生命 +%d，内力 +%d[/color]" % [_player.hp - old_hp, _player.mp - old_mp])
 
 
@@ -3119,6 +3646,7 @@ func _calc_damage_for_source(base_atk: int, fixed_damage: int, attack_scaling: i
 
 func _team_damage_modifiers(source: BattleCombatant, target: BattleCombatant) -> DamageModifierStack:
 	var modifiers := DamageModifierStack.new()
+	_story_boss_tactics.apply_pressure(modifiers, source, target)
 	if source != null:
 		var boost_percent := int(source.status_effects.get("damage_boost_percent", 0))
 		if int(source.status_effects.get("damage_boost", 0)) > 0 and boost_percent > 0:
@@ -3141,8 +3669,20 @@ func _skill_attack_scaling(skill: Skill, stats: CharacterStats, equipment_scalin
 	if stats != null:
 		total += int(GameState.get_equipped_internal_art_bonus(stats, skill).get("scaling", 0))
 	if stats != null and stats.character_id == "protagonist":
-		total += GameState.get_skill_mastery(skill.skill_id) * 2
+		var m := GameState.get_skill_mastery(skill.skill_id)
+		# 分段升重收益：1→5重每重+6%倍率（前期养成质变），6→10重每重+3%（后期稳健不膨胀）
+		total += mini(m, 4) * 6 + maxi(0, m - 4) * 3
 	return total
+
+
+func _skill_fixed_damage(skill: Skill, stats: CharacterStats) -> int:
+	if skill == null:
+		return 0
+	var base_fixed := skill.fixed_damage
+	if stats != null and stats.character_id == "protagonist" and skill.skill_id != &"basic_attack":
+		var m := GameState.get_skill_mastery(skill.skill_id)
+		base_fixed += mini(m, 4) * 3 + maxi(0, m - 4) * 1
+	return base_fixed
 
 
 func _skill_mastery_for_stats(skill: Skill, stats: CharacterStats) -> int:
@@ -3272,9 +3812,16 @@ func _has_available_active_skill(stats: CharacterStats = null) -> bool:
 	if stats == null:
 		stats = _player
 	for skill in _skills_for_stats(stats):
-		if not skill.is_passive and _can_use_skill(skill, stats):
+		if _is_selectable_battle_skill(skill, stats) and _can_use_skill(skill, stats):
 			return true
 	return false
+
+
+func _is_selectable_battle_skill(skill: Skill, stats: CharacterStats) -> bool:
+	return (skill.skill_id not in [&"basic_attack", &"defend"]
+		and not skill.is_passive
+		and (not skill.is_internal_art or skill.has_active_effect())
+		and _matches_current_weapon(skill, stats))
 
 
 func _has_usable_battle_item() -> bool:
@@ -3329,6 +3876,9 @@ func _can_use_skill(skill: Skill, stats: CharacterStats = null) -> bool:
 		return false
 	if _team_mode and _team_active_unit != null and _team_active_unit.stats == stats and int(_team_active_unit.status_effects.get("internal_lock", 0)) > 0 and skill.skill_id not in [&"basic_attack", &"defend"]:
 		return false
+	if _team_mode and _team_active_unit != null and _team_active_unit.stats == stats and (skill.skill_id == &"split_mind_twin_arts" or skill.active_effect_type == &"split_mind_twin"):
+		if int(_team_active_unit.status_effects.get("split_mind_cd", 0)) > 0 or int(_team_active_unit.status_effects.get("split_mind_next", 0)) > 0:
+			return false
 	return _matches_current_weapon(skill, stats)
 
 
@@ -3360,39 +3910,77 @@ func _create_skill_popup() -> void:
 	_skill_popup = PopupPanel.new()
 	_skill_popup.name = "SkillSelector"
 	_skill_popup.exclusive = true
-	var panel_style := _generated_texture_style(BATTLE_SKILL_PANEL_PATH, 74.0, 74.0, 54.0, 54.0)
-	if panel_style != null:
-		_skill_popup.add_theme_stylebox_override("panel", panel_style)
-	else:
-		_skill_popup.add_theme_stylebox_override("panel", UI_THEME.panel(Color(0.018, 0.035, 0.050, 0.90), Color(0.34, 0.70, 0.72, 0.96), 8, 1))
+	_skill_popup.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_system_ui_canvas_layer.add_child(_skill_popup)
+	var body := Control.new()
+	_skill_popup.add_child(body)
+	var frame := Panel.new()
+	frame.name = "SkillFrame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.add_theme_stylebox_override("panel", BATTLE_UI.frame())
+	body.add_child(frame)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 10)
+	content.add_theme_constant_override("separation", 8)
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	content.offset_left = 46.0
-	content.offset_top = 36.0
-	content.offset_right = -46.0
-	content.offset_bottom = -34.0
-	_skill_popup.add_child(content)
+	content.offset_left = 44.0
+	content.offset_top = 24.0
+	content.offset_right = -44.0
+	content.offset_bottom = -36.0
+	body.add_child(content)
+	var is_mobile_popup := PlatformBridge.is_mobile_runtime()
 	var title := Label.new()
 	title.text = "选择招式"
-	title.custom_minimum_size = Vector2(0.0, 42.0)
+	title.custom_minimum_size = Vector2(0.0, 64.0 if is_mobile_popup else 42.0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 38 if is_mobile_popup else 24)
 	title.add_theme_color_override("font_color", Color(0.94, 0.80, 0.43, 1.0))
 	title.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.03, 1.0))
 	title.add_theme_constant_override("outline_size", 3)
 	content.add_child(title)
-	var separator := HSeparator.new()
-	content.add_child(separator)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(704, 420)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	content.add_child(scroll)
+	var title_rule := HSeparator.new()
+	title_rule.add_theme_stylebox_override("separator", _battle_header_rule())
+	content.add_child(title_rule)
+	var close := Button.new()
+	close.tooltip_text = "关闭招式"
+	var close_side := 64.0 if is_mobile_popup else 34.0
+	close.custom_minimum_size = Vector2(close_side, close_side)
+	LACQUER.style_button(close, LACQUER.Shape.CLOSE)
+	close.pressed.connect(_skill_popup.hide)
+	body.add_child(close)
+	close.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	close.offset_left = -(close_side + 26.0)
+	close.offset_right = -26
+	close.offset_top = 20
+	close.offset_bottom = 20.0 + close_side
+	_skill_scroll = ScrollContainer.new()
+	_skill_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_skill_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	_skill_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(_skill_scroll)
 	_skill_list = VBoxContainer.new()
 	_skill_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_skill_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_skill_list)
+	_skill_list.add_theme_constant_override("separation", 14 if is_mobile_popup else 8)
+	_skill_scroll.add_child(_skill_list)
+
+
+func _skill_card_category(skill: Skill) -> Dictionary:
+	## 区分战斗招式卡片色系（低饱和淡雅国风）：治疗（淡竹绿）、我方增益（淡烟蓝）、外攻/内攻/破甲/毒伤（淡绛红）
+	var en := _is_en()
+	if skill.kind == Skill.Kind.HEAL:
+		return {"key": "heal", "badge": "Heal" if en else "治疗", "badge_bg": Color(0.11, 0.22, 0.18, 0.72), "badge_fg": Color("#9ecdb4")}
+	if skill.kind == Skill.Kind.BUFF:
+		var buff_lbl := ("Twin Art" if en else "双运") if (skill.skill_id == &"split_mind_twin_arts" or skill.active_effect_type == &"split_mind_twin") else ("Buff" if en else "增益")
+		return {"key": "buff", "badge": buff_lbl, "badge_bg": Color(0.10, 0.20, 0.28, 0.72), "badge_fg": Color("#9bc4e2")}
+	if skill.inflicted_status in [&"poison", &"venom"]:
+		return {"key": "offense", "badge": "Poison" if en else "毒伤", "badge_bg": Color(0.17, 0.23, 0.14, 0.76), "badge_fg": Color("#a9d690")}
+	if skill.inflicted_status == &"armor_break":
+		return {"key": "offense", "badge": "Break" if en else "破甲", "badge_bg": Color(0.28, 0.16, 0.13, 0.76), "badge_fg": Color("#e8b496")}
+	if skill.kind == Skill.Kind.DEBUFF:
+		return {"key": "offense", "badge": "Debuff" if en else "减益", "badge_bg": Color(0.24, 0.13, 0.15, 0.72), "badge_fg": Color("#d4a0a2")}
+	if skill.damage_type == Skill.DamageType.INTERNAL:
+		return {"key": "offense", "badge": "Internal" if en else "内攻", "badge_bg": Color(0.22, 0.15, 0.24, 0.74), "badge_fg": Color("#cfa8de")}
+	return {"key": "offense", "badge": "External" if en else "外攻", "badge_bg": Color(0.24, 0.13, 0.15, 0.72), "badge_fg": Color("#d6a3a0")}
 
 
 func _show_skill_popup() -> void:
@@ -3401,47 +3989,75 @@ func _show_skill_popup() -> void:
 	if _skill_popup == null or _skill_list == null:
 		return
 	for child in _skill_list.get_children():
+		_skill_list.remove_child(child)
 		child.queue_free()
 	var stats: CharacterStats = _team_active_unit.stats if _team_mode and _team_active_unit != null else _player
 	var available_skills := _skills_for_stats(stats)
-	var shown_count: int = 0
+	var is_mobile_popup := PlatformBridge.is_mobile_runtime()
+	var row_width: float = 1220.0 if is_mobile_popup else 612.0
+	var text_inset: float = 34.0 if is_mobile_popup else 24.0
+	var vertical_inset: float = 20.0 if is_mobile_popup else 14.0
+	var description_font_size: int = 24 if is_mobile_popup else 14
+	var row_gap: int = 14 if is_mobile_popup else 10
+	var rows_height := 0
 	for skill_index in available_skills.size():
 		var skill: Skill = available_skills[skill_index]
-		if not _matches_current_weapon(skill, stats):
+		if not _is_selectable_battle_skill(skill, stats):
 			continue
-		if skill.is_passive or (skill.is_internal_art and not skill.has_active_effect()):
-			continue
+		var card_meta := _skill_card_category(skill)
 		var option: Button = Button.new()
-		option.custom_minimum_size = Vector2(704, 108)
+		option.custom_minimum_size.x = row_width
+		option.clip_contents = true
 		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		option.text = ""
 		option.flat = false
-		UI_THEME.style_button(option, 18, UI_THEME.TEXT)
-		_apply_generated_skill_row_style(option)
+		UI_THEME.style_button(option, 26 if is_mobile_popup else 18, UI_THEME.TEXT)
+		BATTLE_UI.style_skill_typed(option, String(card_meta.key))
 		var can_use: bool = _can_use_skill(skill, stats)
 		option.disabled = not can_use
 		if not can_use:
-			option.modulate = Color(0.50, 0.54, 0.58, 0.82)
+			option.modulate = Color(0.55, 0.58, 0.62, 0.84)
 			option.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		option.tooltip_text = skill.description
+		option.tooltip_text = _tr(skill.description)
 		option.pressed.connect(_on_skill_selected.bind(skill_index))
 		var item_content: VBoxContainer = VBoxContainer.new()
 		item_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		item_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		item_content.offset_left = 58.0
-		item_content.offset_top = 10.0
-		item_content.offset_right = -58.0
-		item_content.offset_bottom = -10.0
-		item_content.add_theme_constant_override("separation", 4)
+		item_content.offset_left = text_inset
+		item_content.offset_top = vertical_inset
+		item_content.offset_right = -text_inset
+		item_content.offset_bottom = -vertical_inset
+		item_content.add_theme_constant_override("separation", 8 if is_mobile_popup else 4)
 		option.add_child(item_content)
 		var headline: HBoxContainer = HBoxContainer.new()
 		headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		headline.add_theme_constant_override("separation", 12 if is_mobile_popup else 8)
 		item_content.add_child(headline)
+		var badge_panel := PanelContainer.new()
+		badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var badge_box := StyleBoxFlat.new()
+		badge_box.bg_color = card_meta.badge_bg
+		badge_box.border_color = Color(card_meta.badge_fg.r, card_meta.badge_fg.g, card_meta.badge_fg.b, 0.45)
+		badge_box.set_border_width_all(1)
+		badge_box.set_corner_radius_all(5)
+		badge_box.content_margin_left = 10 if is_mobile_popup else 7
+		badge_box.content_margin_right = 10 if is_mobile_popup else 7
+		badge_box.content_margin_top = 3 if is_mobile_popup else 1
+		badge_box.content_margin_bottom = 3 if is_mobile_popup else 1
+		badge_panel.add_theme_stylebox_override("panel", badge_box)
+		var badge_lbl := Label.new()
+		badge_lbl.text = String(card_meta.badge)
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_lbl.add_theme_font_size_override("font_size", 20 if is_mobile_popup else 13)
+		badge_lbl.add_theme_color_override("font_color", card_meta.badge_fg)
+		badge_panel.add_child(badge_lbl)
+		headline.add_child(badge_panel)
 		var name_label: Label = Label.new()
-		name_label.text = skill.display_name
+		name_label.text = _tr(skill.display_name)
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_label.add_theme_font_size_override("font_size", 20)
+		name_label.add_theme_font_size_override("font_size", 32 if is_mobile_popup else 20)
 		name_label.add_theme_color_override("font_color", UI_THEME.GOLD_LIGHT)
 		name_label.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.03, 0.96))
 		name_label.add_theme_constant_override("outline_size", 3)
@@ -3449,42 +4065,51 @@ func _show_skill_popup() -> void:
 			name_label.modulate = Color(0.56, 0.60, 0.64, 1.0)
 		headline.add_child(name_label)
 		var cost_label: Label = Label.new()
-		cost_label.text = "内力 %d" % skill.mp_cost
+		cost_label.text = ("Qi %d" if _is_en() else "内力 %d") % skill.mp_cost
 		cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		cost_label.add_theme_font_size_override("font_size", 17)
+		cost_label.add_theme_font_size_override("font_size", 28 if is_mobile_popup else 17)
 		cost_label.add_theme_color_override("font_color", Color(0.68, 0.98, 0.92, 1.0))
 		cost_label.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.03, 0.96))
 		cost_label.add_theme_constant_override("outline_size", 2)
 		if not can_use:
 			cost_label.modulate = Color(0.62, 0.66, 0.70, 1.0)
-		cost_label.custom_minimum_size = Vector2(72.0, 0.0)
+		cost_label.custom_minimum_size = Vector2(142.0 if is_mobile_popup else 78.0, 0.0)
 		headline.add_child(cost_label)
 		var description_label: Label = Label.new()
-		description_label.text = _compact_skill_description(skill.description)
+		description_label.text = _compact_skill_description(_tr(skill.description))
 		description_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		description_label.clip_text = false
-		description_label.custom_minimum_size = Vector2(0.0, 40.0)
-		description_label.add_theme_font_size_override("font_size", 16)
-		description_label.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0, 1.0))
+		description_label.add_theme_font_size_override("font_size", description_font_size)
+		description_label.add_theme_constant_override("line_spacing", 5 if is_mobile_popup else 2)
+		description_label.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
 		description_label.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.03, 0.92))
 		description_label.add_theme_constant_override("outline_size", 2)
 		if not can_use:
 			description_label.modulate = Color(0.58, 0.62, 0.66, 1.0)
 		item_content.add_child(description_label)
+		var paragraph := TextParagraph.new()
+		paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+		paragraph.width = row_width - text_inset * 2.0 - 6.0
+		var description_font := description_label.get_theme_font("font")
+		paragraph.add_string(description_label.text, description_font, description_font_size)
+		var description_height := ceilf(paragraph.get_size().y) + maxi(0, paragraph.get_line_count() - 1) * (6 if is_mobile_popup else 3) + (18 if is_mobile_popup else 12)
+		description_label.custom_minimum_size.y = description_height
+		option.custom_minimum_size.y = maxf(138.0 if is_mobile_popup else 96.0, headline.get_combined_minimum_size().y + 10 + description_height + 2 * vertical_inset)
 		_skill_list.add_child(option)
-		if can_use:
-			option.mouse_entered.connect(_refresh_skill_option_visual.bind(option))
-			option.mouse_exited.connect(_refresh_skill_option_visual.bind(option))
-			option.button_down.connect(_refresh_skill_option_visual.bind(option))
-			option.button_up.connect(_refresh_skill_option_visual.bind(option))
-			_refresh_skill_option_visual(option)
-		shown_count += 1
-	if shown_count == 0:
+		rows_height += ceili(option.custom_minimum_size.y) + row_gap
+	if rows_height == 0:
 		return
-	_skill_popup.popup_centered(Vector2i(820, 600))
+	var min_list_h: int = 380 if is_mobile_popup else 248
+	var max_list_h: int = 760 if is_mobile_popup else 456
+	var list_height := clampi(rows_height - row_gap, min_list_h, max_list_h)
+	_skill_scroll.custom_minimum_size = Vector2(1260.0 if is_mobile_popup else 634.0, list_height)
+	_skill_scroll.scroll_vertical = 0
+	var popup_w: int = 1364 if is_mobile_popup else 736
+	var popup_h: int = list_height + (176 if is_mobile_popup else 132)
+	_skill_popup.popup_centered(Vector2i(popup_w, popup_h))
 
 
 func _compact_skill_description(source: String, max_chars: int = 0) -> String:
@@ -3496,17 +4121,6 @@ func _compact_skill_description(source: String, max_chars: int = 0) -> String:
 	return compact.substr(0, maxi(0, max_chars - 1)) + "…"
 
 
-func _refresh_skill_option_visual(button: Button) -> void:
-	if button == null or not is_instance_valid(button) or button.disabled:
-		return
-	if button.button_pressed:
-		button.modulate = Color(0.82, 1.0, 0.94, 1.0)
-	elif button.is_hovered():
-		button.modulate = Color(0.72, 1.0, 1.0, 1.0)
-	else:
-		button.modulate = Color.WHITE
-
-
 func _on_skill_selected(skill_index: int) -> void:
 	if _skill_popup != null:
 		_skill_popup.hide()
@@ -3514,7 +4128,10 @@ func _on_skill_selected(skill_index: int) -> void:
 
 
 func _open_battle_inventory() -> void:
-	if _state != State.PLAYER_TURN:
+	if _state != State.PLAYER_TURN or (_battle_inventory_panel != null and _battle_inventory_panel.visible):
+		return
+	var actor := _team_active_unit.stats if _team_mode and _team_active_unit != null else _player
+	if actor == null:
 		return
 	if _battle_inventory_panel == null:
 		_battle_inventory_panel = INVENTORY_PANEL_SCENE.instantiate() as Control
@@ -3523,15 +4140,14 @@ func _open_battle_inventory() -> void:
 		_system_ui_canvas_layer.add_child(_battle_inventory_panel)
 		_battle_inventory_panel.closed.connect(_on_battle_inventory_closed)
 		_battle_inventory_panel.action_committed.connect(_on_battle_inventory_action)
-	_battle_inventory_panel.call("set_battle_mode", true)
+		_battle_inventory_panel.connect(&"medicine_used", _on_battle_medicine_used)
 	_set_buttons_enabled(false)
-	_battle_inventory_panel.call("open")
+	_battle_inventory_panel.call("open_for", actor)
 
 
 func _on_battle_inventory_closed() -> void:
 	if _state == State.PLAYER_TURN:
-		# 战斗中主动关闭背包也消耗本角色本次操作，不能反复开关规避回合。
-		_on_battle_inventory_action(&"close")
+		_set_buttons_enabled(true)
 
 
 func _field_medicine_defense(unit: BattleCombatant) -> int:
@@ -3561,6 +4177,27 @@ func apply_field_medicine(id: String) -> bool:
 	return true
 
 
+func _on_battle_medicine_used(item_name: String, changes: Vector4i) -> void:
+	var benefits := PackedStringArray()
+	if changes.x > 0:
+		benefits.append("气血 +%d" % changes.x)
+	if changes.y > 0:
+		benefits.append("内力 +%d" % changes.y)
+	if changes.z > 0:
+		benefits.append("气血上限 +%d" % changes.z)
+	if changes.w > 0:
+		benefits.append("内力上限 +%d" % changes.w)
+	if benefits.is_empty():
+		return
+	var unit := _team_active_unit if _team_mode else null
+	var actor := _team_actor(unit.unit_id) if unit != null else player_actor
+	var recipient := unit.display_name if unit != null else _player.display_name
+	var color := Color("82e6ab") if changes.x > 0 or changes.z > 0 else Color("8cd6ff")
+	_log("→ %s 使用了 [b]%s[/b]，[color=#%s]%s[/color]" % [recipient, item_name, color.to_html(false), "，".join(benefits)])
+	if actor != null:
+		actor.show_medicine_tip("\n".join(benefits), color)
+
+
 func _on_battle_inventory_action(action_type: StringName) -> void:
 	if _state != State.PLAYER_TURN:
 		return
@@ -3568,8 +4205,10 @@ func _on_battle_inventory_action(action_type: StringName) -> void:
 	if _battle_inventory_panel != null and _battle_inventory_panel.visible:
 		_battle_inventory_panel.call("close")
 	_set_buttons_enabled(false)
-	var action_label := "使用道具" if action_type == &"use_item" else ("更换装备" if action_type == &"equip" else "关闭背包")
-	_log("-> 背包操作：%s" % action_label)
+	var action_label := "使用道具" if action_type == &"use_item" else "更换装备"
+	_log("-> 背包操作：%s，当前行动结束" % action_label)
+	if _team_mode:
+		_sync_team_health()
 	_refresh_hud()
 	if _team_mode:
 		await _team_finish_player_action(true)
@@ -3600,6 +4239,8 @@ func _record_enemy_defeat_flag(id: StringName) -> void:
 	if not expected.is_empty() and SceneRouter.get_battle_payload().get("victory_action", "") != expected:
 		return
 	GameState.set_flag(StringName("defeated_%s" % String(id)), true)
+	if id == &"linxi_wild_beast":
+		GameState.set_flag(&"zhuwei_cave_unlocked", true)
 
 
 func _is_nonlethal_story_boss(def: EnemyDef) -> bool:
@@ -3615,9 +4256,84 @@ func _apply_nonlethal_boss_outcome(def: EnemyDef) -> void:
 	GameState.set_flag(&"zhao_wuji_escape_cutscene_pending", true)
 
 
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr(text: String) -> String:
+	if text.is_empty():
+		return ""
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text
+
+
+func _localize_battle_log_en(raw: String) -> String:
+	var s := raw
+	var direct := _tr(s)
+	if direct != s:
+		return direct
+	# Translate active combatant & skill names first
+	var names: Array[String] = []
+	if _player != null and not _player.display_name.is_empty():
+		names.append(_player.display_name)
+	if _enemy != null and not _enemy.display_name.is_empty():
+		names.append(_enemy.display_name)
+	for ally in _team_allies:
+		if ally != null and not ally.display_name.is_empty():
+			names.append(ally.display_name)
+	for foe in _team_enemies:
+		if foe != null and not foe.display_name.is_empty():
+			names.append(foe.display_name)
+	if _player != null:
+		for sk: Skill in _skills_for_stats(_player):
+			if sk != null and not sk.display_name.is_empty():
+				names.append(sk.display_name)
+	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	for n in names:
+		if s.contains(n):
+			var tr_n := _tr(n)
+			if tr_n != n:
+				s = s.replace(n, tr_n)
+	# Translate common combat log templates
+	var pairs := [
+		["—— ", "— "], [" ——", " —"],
+		[" 行动 —", "'s Turn —"],
+		["切磋开始", "Sparring Match"], ["遭遇战开始", "Encounter Start"],
+		[" 对阵 ", " vs "],
+		["[心法回息]", "[Inner Art Recovery]"], ["[心法追击]", "[Inner Art Pursuit]"], ["[爆发]", "[Burst]"],
+		["暴击！", "Critical Hit!"],
+		[" 施展 ", " uses "], [" 使出 ", " unleashes "], [" 出招，", " attacks, "], [" 攻击，", " attacks, "],
+		["你施展 ", "You use "], ["你出招，", "You strike, "],
+		["对你造成 ", "deals to you "], ["对 ", "against "], [" 造成 ", " dealing "],
+		[" 点毒伤", " poison dmg"], [" 伤害", " damage"],
+		[" 恢复 ", " restores "], [" 点生命", " HP"], [" 气血", " HP"], ["生命 +", "HP +"], ["内力 +", "Qi +"],
+		["进入防御架势", "takes a guarded stance"],
+		["眩晕，本回合无法行动", "is stunned and cannot act"],
+		["冰冻，本回合无法行动", "is frozen and cannot act"],
+		["的攻势被你闪避", "'s attack was evaded"], ["被 ", "was evaded by "], [" 闪避", ""],
+		["回息，恢复", "recovers"],
+		["背包操作：", "Bag Action: "], ["，当前行动结束", " (turn ends)"],
+		["战斗胜利！", "Victory!"], ["战斗失败", "Defeat"],
+		["获得经验 ", "EXP +"], ["经验 +", "EXP +"], ["银两 +", "Silver +"], ["金钱 +", "Gold +"], ["阅历 +", "Mastery +"],
+		["暴击率 +", "Crit Rate +"], ["持续 ", "for "], [" 回合", " turn(s)"], ["本回合", "this turn"],
+		["，", ", "], ["。", "."], ["（", "("], ["）", ")"], ["「", "\""], ["」", "\""],
+	]
+	for p in pairs:
+		s = s.replace(p[0], p[1])
+	return s
+
+
 func _log(line: String) -> void:
 	var localized_line: String = line
-	localized_line = localized_line.replace("takes a guarded stance", "进入防御架势")
+	if _is_en():
+		localized_line = _localize_battle_log_en(localized_line)
+	else:
+		localized_line = localized_line.replace("takes a guarded stance", "进入防御架势")
 	localized_line = localized_line.replace("->", "→")
 	battle_log.append_text(localized_line + "\n")
 	battle_log.scroll_following = true

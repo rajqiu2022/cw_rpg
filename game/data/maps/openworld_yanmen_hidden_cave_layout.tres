@@ -11,7 +11,30 @@ walkable_mask_path = "res://art/navigation_masks/ch1_cave_deep_den_walk_v1.svg"
 walkable_regions = Array[PackedVector2Array]([
 	PackedVector2Array(0.070,0.900, 0.085,0.670, 0.210,0.555, 0.245,0.345, 0.350,0.190, 0.405,0.075, 0.595,0.075, 0.650,0.190, 0.755,0.345, 0.790,0.555, 0.915,0.670, 0.930,0.900, 0.720,0.915, 0.615,0.735, 0.385,0.735, 0.280,0.915)
 ])
-visual_objects = []
+visual_objects = [
+	{"id":"walkable_terrain","texture":"res://art/modules/huashan_map_20261029m/granite_ground.png","pos":Vector2(0,0),"centered":false,"render_size_px":Vector2(1920,1280),"z_index":-999},
+	{"id":"rear_stone_chest_prop","texture":"res://art/modules/prop/chest_rare_closed_v1.png","pos":Vector2(0.500000,0.052562),"render_size_px":Vector2(243.354,241.146),"sort_by_feet":true,"depth_sort_foot_y":0.13900},
+	{"id":"left_supply_barrels_prop","texture":"res://art/modules/prop/prop_linxi_barrel_wood_a.png","pos":Vector2(0.205152,0.378389),"render_size_px":Vector2(132.167,90.061),"sort_by_feet":true,"depth_sort_foot_y":0.40900},
+	{"id":"right_supply_crates_prop","texture":"res://art/modules/prop/prop_linxi_box_wood_a.png","pos":Vector2(0.795000,0.376441),"render_size_px":Vector2(129.986,92.280),"sort_by_feet":true,"depth_sort_foot_y":0.40900},
+	{"id":"rock_face_0","texture":"res://art/modules/huashan_map_20261029m/granite_crag.png","pos":Vector2(-0.019224,0.090242),"render_size_px":Vector2(944.438,472.645),"sort_by_feet":true,"depth_sort_foot_y":0.23000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_1","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.220183,0.117044),"render_size_px":Vector2(508.805,169.602),"sort_by_feet":true,"depth_sort_foot_y":0.18000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_2","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.390134,0.053993),"render_size_px":Vector2(371.819,123.940),"sort_by_feet":true,"depth_sort_foot_y":0.10000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_3","texture":"res://art/modules/huashan_map_20261029m/granite_crag.png","pos":Vector2(0.710612,0.019665),"render_size_px":Vector2(745.609,373.141),"sort_by_feet":true,"depth_sort_foot_y":0.13000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_4","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.910225,0.202515),"render_size_px":Vector2(626.221,208.740),"sort_by_feet":true,"depth_sort_foot_y":0.28000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_5","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(1.020190,0.514622),"render_size_px":Vector2(528.374,176.125),"sort_by_feet":true,"depth_sort_foot_y":0.58000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_6","texture":"res://art/modules/huashan_map_20261029m/granite_crag.png","pos":Vector2(-0.019449,0.600698),"render_size_px":Vector2(671.048,335.826),"sort_by_feet":true,"depth_sort_foot_y":0.70000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"rock_face_7","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.450141,0.971572),"render_size_px":Vector2(391.388,130.463),"sort_by_feet":true,"depth_sort_foot_y":1.02000,"modulate":Color(0.57,0.61,0.65,1)},
+	{"id":"chamber_shelf_0","texture":"res://art/modules/ancient_temple_assembled_20261016/reuse_boulder0.png","pos":Vector2(0.030000,0.354665),"render_size_px":Vector2(483.326,413.783),"sort_by_feet":true,"depth_sort_foot_y":0.50000,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_1","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.139162,0.294308),"render_size_px":Vector2(450.096,150.032),"sort_by_feet":true,"depth_sort_foot_y":0.35000,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_2","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.284127,0.191415),"render_size_px":Vector2(352.249,117.416),"sort_by_feet":true,"depth_sort_foot_y":0.23500,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_3","texture":"res://art/modules/ancient_temple_assembled_20261016/reuse_boulder0.png","pos":Vector2(0.380000,0.039173),"render_size_px":Vector2(252.170,215.887),"sort_by_feet":true,"depth_sort_foot_y":0.11500,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_4","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.620099,0.083100),"render_size_px":Vector2(273.972,91.324),"sort_by_feet":true,"depth_sort_foot_y":0.11700,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_5","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.726127,0.182415),"render_size_px":Vector2(352.249,117.416),"sort_by_feet":true,"depth_sort_foot_y":0.22600,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_6","texture":"res://art/modules/ancient_temple_assembled_20261016/reuse_boulder0.png","pos":Vector2(0.835000,0.202260),"render_size_px":Vector2(378.255,323.830),"sort_by_feet":true,"depth_sort_foot_y":0.31600,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_7","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.938148,0.439151),"render_size_px":Vector2(410.957,136.986),"sort_by_feet":true,"depth_sort_foot_y":0.49000,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"chamber_shelf_8","texture":"res://art/modules/zhuwei_gather_20261110/mine_slate_rim.png","pos":Vector2(0.525148,0.859151),"render_size_px":Vector2(410.957,136.986),"sort_by_feet":true,"depth_sort_foot_y":0.91000,"modulate":Color(0.39,0.42,0.45,1)},
+	{"id":"rear_seam","texture":"res://art/modules/zhuwei_gather_20261110/iron_vein.png","pos":Vector2(0.629838,0.134373),"render_size_px":Vector2(190.862,127.241),"sort_by_feet":true,"depth_sort_foot_y":0.17000,"modulate":Color(0.67,0.68,0.66,1)}
+]
 occluders = []
 actor_fade_zones = []
 blockers = [
@@ -35,3 +58,5 @@ blocked_probes = [
 	{"id":"center_void","pos":Vector2(0.500,0.925)},
 	{"id":"left_void","pos":Vector2(0.020,0.500)}
 ]
+
+metadata/terrain = "cave"

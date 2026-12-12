@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"wanderer_vajra_mind"
+display_name = "金刚不动意"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_xuanwu_barrier_v2.png"
+description = "散修奇人「古碑盲僧·觉尘」所传佛门护体心法。习得常驻守御 +5、体魄 +4、内劲 +4，降低 35% 受内伤幅度；运功可稳固心神大幅提防。"
+origin = "觉尘禅师枯坐古碑下三十年，借残碑拳意融成护心诀，无门派禁戒，专助游侠硬抗江湖毒掌与震脉绝学。"
+kind = 2
+target = 4
+delivery = 2
+mp_cost = 18
+quality = 4
+fixed_damage = 0
+attack_scaling = 0
+effect_value = 35
+hit_count = 1
+animation_id = &"wanderer_vajra_mind"
+required_weapon_type = &""
+martial_category = &""
+damage_type = 1
+base_hit_chance = 0.96
+required_insight = 13
+max_level = 10
+school = "wanderer"
+is_internal_art = true
+incoming_injury_resist_percent = 35
+passive_guard_bonus = 5
+passive_vitality_bonus = 4
+passive_inner_power_bonus = 4
+passive_guard_growth = 1
+passive_vitality_growth = 1
+active_effect_description = "构筑金刚护体，两回合内大幅提升防御并稳固经脉。"
+active_effect_type = &"guard"
+active_duration_turns = 2
+equip_weapon_categories = Array[StringName]([&"all"])
+equip_damage_scope = "all"
+equip_internal_injury_bonus = 8
+equip_defense_pierce_bonus = 12
+equipped_effect_description = "全招式附加 12% 穿甲并额外积累内伤。"

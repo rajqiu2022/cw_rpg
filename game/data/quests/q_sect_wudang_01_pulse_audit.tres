@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_wudang_01_pulse_audit"
+title = "武当门派·观脉辨毒"
+kind = 1
+is_high_difficulty = false
+recommended_level = 10
+desc_not_started = "武当长老嘱托你借洛阳查案之便，以武当悬脉术查验假冒道士兜售的毒丹。"
+desc_in_progress = "在洛阳暗访假道妖人玄尘子，以纯阳内功或内伤破其护体真气并清缴毒丹。"
+desc_completed = "已擒获假道妖人并验明毒丹系茗雾暗桩借道门之名外流，武当师门嘉奖你的明辨是非。"
+tracker_hint = "武当课业 · 洛阳线"
+completion_triggers = Array[String](["flag_set:sect_wudang_q1_done"])
+starts_in_chapter = 4
+completes_in_chapter = 4
+reward_gold = 110
+reward_exp = 160
+reward_items = Array[Dictionary]([])

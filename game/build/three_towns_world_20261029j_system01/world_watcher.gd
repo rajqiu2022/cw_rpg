@@ -12,7 +12,6 @@ var owner_validated:=false
 func _process(_delta: float) -> void:
 	var field: Node=get_tree().current_scene
 	if not is_instance_valid(field):return
-	_update_map(field)
 	if not TOWNS.is_v15_world(field) or not bool(field.get("_field_loading_complete")):return
 	if field!=world_owner:
 		world_owner=field
@@ -147,33 +146,12 @@ func _add_world_visuals(spec: Dictionary) -> void:
 			body.add_child(shape)
 			group.add_child(body)
 
-func _update_map(field: Node) -> void:
-	# Map UI gets a read-only view, never a replacement map_layout or navigation cache.
-	if not _has_property(field,"_world_map_panel"):return
-	var panel: Variant=field.get("_world_map_panel")
-	if not is_instance_valid(panel) or not panel.visible:return
-	if not TOWNS.WORLDS.has(SceneRouter.get_active_world_map_scene()):return
-	var rect: Control=panel.map_rect
-	for row: Dictionary in TOWNS.portal_rows():
-		var found:=false
-		for child: Node in rect.get_children():
-			if not child.is_queued_for_deletion() and child.get_meta("three_town_map_id","")==row.id:found=true;break
-		if found:continue
-		panel.call("_build_location_label",row)
-		var label: Node=rect.get_child(rect.get_child_count()-1)
-		label.set_meta("three_town_map_id",row.id)
-
 func _update_minimap(field: Node) -> void:
 	var mini: Variant=field.get("_world_travel_minimap")
 	if not is_instance_valid(mini) or mini.has_node("ThreeTownPips"):return
 	var pips: Control=load(TOWNS.ROOT+"minimap_pips.gd").new()
 	pips.name="ThreeTownPips"
 	mini.add_child(pips)
-
-func _has_property(node: Object,key: String) -> bool:
-	for prop: Dictionary in node.get_property_list():
-		if prop.name==key:return true
-	return false
 
 func get_debug_state() -> Dictionary:
 	return {"owner":world_owner,"source_valid":owner_validated,"added_door_count":world_nodes.size(),"total_door_count":world_owner.get("_exit_nodes").size() if is_instance_valid(world_owner) else 0,"portals":TOWNS.portal_rows()}

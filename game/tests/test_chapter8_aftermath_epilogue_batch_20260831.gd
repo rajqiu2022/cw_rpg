@@ -40,7 +40,7 @@ func _run() -> void:
 	_check(investigation.resolve_relationship_epilogue() == &"qi_yunsheng", "Qi Yunsheng legacy story beats score old saves fairly")
 	for id in ["yuewuheng", "zhao_siying", "qi_yunsheng"]:
 		var dialog := load("res://data/dialogs/ch8_relationship_%s.tres" % id) as DialogScript
-		var choice := dialog.find_node_by_id(&"choice")
+		var choice := dialog.find_node_by_id(&"answer")
 		_check(choice.choices.size() == 2, "earned relationship offers only that bond or independence: %s" % id)
 		for node_id in [&"together", &"independent"]:
 			var node := dialog.find_node_by_id(node_id)

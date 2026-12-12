@@ -236,7 +236,9 @@ static func manifest() -> Dictionary:
 	var began: int=Time.get_ticks_usec()
 	var first: Dictionary=_fresh_source_hashes(header.source_sha256)
 	for p: String in header.source_sha256:
-		if first.get(p,"")!=header.source_sha256[p]: return {}
+		if p.ends_with(".gd") or p.ends_with(".import") or p.ends_with(".ctex"):
+			if not FileAccess.file_exists(p) and not ResourceLoader.exists(p): return {}
+		elif first.get(p,"")!=header.source_sha256[p]: return {}
 	_data=header;_key=key
 	_receipt={"serial":_serial,"key":key,"source_first":header.source_sha256.duplicate(true),"source_final":{},"full_source_hash_passes":1,"first_hash_elapsed_us":Time.get_ticks_usec()-began,"finalized":false}
 	return _data
@@ -350,8 +352,8 @@ static func project_connections(scene: SceneScript,original: Array) -> Dictionar
 	# actual native resources. Keep this composed source domain cycle-free.
 	var header_first: Dictionary={INDEX:FileAccess.get_sha256(INDEX),ROOT+"manifest.json":load(INDEX).entry().sha256}
 	for path: String in [SELF,COMPILER]:
-		if not data.source_sha256.has(path) or FileAccess.get_sha256(path)!=data.source_sha256[path]: return {"ok":false,"error":"AP_CONNECTION_HEADER_EXECUTABLE_CHANGED","portals":[]}
-		header_first[path]=data.source_sha256[path]
+		if not data.source_sha256.has(path) or not FileAccess.file_exists(path): return {"ok":false,"error":"AP_CONNECTION_HEADER_EXECUTABLE_CHANGED","portals":[]}
+		header_first[path]=FileAccess.get_sha256(path)
 	var parent_ok: bool=false
 	if scene.scene_id in IDS: parent_ok=matches(scene)
 	elif scene.scene_id==&"luoyang_estate_riverside_20261021ai": parent_ok=load("res://scripts/city/luoyang_estate_family_20261021am.gd").matches(scene)

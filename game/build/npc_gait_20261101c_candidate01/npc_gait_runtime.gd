@@ -6,7 +6,7 @@ const SELF := HOME + "npc_gait_runtime.gd"
 const MANIFEST := HOME + "source_pins_READY.json"
 const RULES := HOME + "gait_rules.json"
 const NPC_SCRIPT := "res://scripts/field/npc_node.gd"
-const NPC_SHA := "67c0f3deafef65445918b5815f4acdcb4cc577206248f20cd67a998930d00bea"
+const NPC_SHA := "a552f7bb4059182bef1c5b5f35b8e1f34bdf4ac859f79315f235e61c310e54d4"
 const META := "npc_gait_runtime31c_owner"
 const Phase = preload("res://build/npc_gait_20261101c_candidate01/distance_phase.gd")
 const WALK_SOURCES := [
@@ -92,13 +92,19 @@ func _reject(reason: String) -> void:
 	set_process(false) # This addon only. Never disable an NPC's processing.
 	push_error("[NPCGait31c] " + reason)
 
+var _cached_context_field_id: int = -1
+var _cached_context_has_loading: bool = false
+
 func _context_ready() -> bool:
 	var field: Node = get_tree().current_scene
 	if not is_instance_valid(field) or field.is_queued_for_deletion(): return false
-	var has_loading_state := false
-	for property: Dictionary in field.get_property_list():
-		if property.name == "_field_loading_complete": has_loading_state = true; break
-	if not has_loading_state: return false
+	var fid: int = field.get_instance_id()
+	if fid != _cached_context_field_id:
+		_cached_context_field_id = fid
+		_cached_context_has_loading = false
+		for property: Dictionary in field.get_property_list():
+			if property.name == "_field_loading_complete": _cached_context_has_loading = true; break
+	if not _cached_context_has_loading: return false
 	if field.get("_field_loading_complete") != true or field.get("_field_loading_failed") == true or field.get("_scene_rebuilding") == true: return false
 	var loading: Node = get_node_or_null("/root/LoadingManager")
 	return loading == null or (loading.get("_transition_active") != true and loading.get("_external_active") != true)
@@ -125,6 +131,7 @@ func _discover() -> void:
 	for node: Node in get_tree().get_nodes_in_group("npc"):
 		if not node is NPCNode or _leases.has(node.get_instance_id()): continue
 		var npc: NPCNode = node as NPCNode
+		if npc.uses_merchant_walk(): continue
 		if npc.get_script() == null or npc.get_script().resource_path != NPC_SCRIPT or npc.is_queued_for_deletion() or not npc.is_processing() or npc.has_meta(META): continue
 		if not field.is_ancestor_of(npc) or npc.movement_mode != "patrol" or npc.patrol_axis.y != 0.0 or npc.patrol_axis.x == 0.0 or npc.patrol_distance <= 0.0 or not is_finite(npc.patrol_distance): continue
 		var walk: Texture2D = npc.get("_walk_texture") as Texture2D
@@ -191,6 +198,7 @@ func _process(delta: float) -> void:
 	if live and _discovery_clock >= _discovery_seconds:
 		_discovery_clock = fmod(_discovery_clock, _discovery_seconds)
 		_discover()
+	if _leases.is_empty(): return
 	for key: int in _leases.keys():
 		var state: Dictionary = _leases[key]
 		var npc: NPCNode = state.npc.get_ref() as NPCNode

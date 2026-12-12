@@ -4,9 +4,10 @@ const ID: StringName=&"ch1_s1_road"
 const VERSION:=3003
 const SIZE:=Vector2(4608,3456)
 const LINXI_ARRIVAL:=Vector2(420,3150)
-const ZHUWEI_ARRIVAL:=Vector2(4080,470)
+const ZHUWEI_ARRIVAL:=Vector2(3660,626)
 const CAVE_ENTRY:=Vector2(2420,1530)
 const CAVE_RETURN:=Vector2(2400,1610)
+const PATROL_ROCKBEND := Vector2(3330, 942)
 const ORIGINAL:="res://data/scenes/ch1_s1_road.tres"
 const DATA:="res://build/linxi_mountain_road_20261030g_system01/road_layout.json"
 const SOIL:="res://art/maps/bianzhou_enclosure_20261028d/compacted_earth_tile_v1.png"
@@ -72,8 +73,25 @@ static func solid_polygons() -> Array[PackedVector2Array]:
 static func npc_rows() -> Array[Dictionary]:
 	var original: SceneScript=load(ORIGINAL) as SceneScript
 	var out: Array[Dictionary]=original.npcs.duplicate(true)
+	var base: Vector2 = point(data().business.caravan_foot)
 	for row: Dictionary in out:
-		if String(row.npc_id)=="ch1_caravan_master_fan":row.pos=point(data().business.caravan_foot)/SIZE
+		match String(row.npc_id):
+			"ch1_caravan_master_fan":
+				row.pos = base / SIZE
+			"ch1_caravan_guard_front":
+				row.pos = (base + Vector2(96.0, -32.0)) / SIZE
+			"ch1_caravan_guard_rear":
+				row.pos = (base + Vector2(-248.0, 46.0)) / SIZE
+	out.append({
+		"npc_id": "road_rockbend_bandit",
+		"npc_name": "截道山匪",
+		"pos": PATROL_ROCKBEND / SIZE,
+		"sprite_path": "res://art/characters/npc_west_ruin_guard_idle_down_25d_4f.png",
+		"dialog_id": "ch1_road_rockbend_bandit",
+		"require_quest_active": "q_ch1_side_08_mountain_patrol",
+		"hide_flag": "mountain_patrol_rockbend_cleared",
+		"scale": 0.96,
+	})
 	return out
 
 static func scene() -> SceneScript:
@@ -101,6 +119,9 @@ static func layout() -> WalkableMapLayout:
 			out.blockers.append({"id":spec.id,"pos":b.get_center()/SIZE,"size":b.size/SIZE,"walkability_margin":0.0})
 	for row: Dictionary in out.portals:
 		row.pos=point(d.business.portal_positions[String(row.id)])/SIZE;row.size=Vector2(150,120)/SIZE
+		if String(row.id).begins_with("exit_to_zhuwei"):
+			row.marker_offset = Vector2.ZERO
+			row.source_spawn_pos = ZHUWEI_ARRIVAL / SIZE
 	for row: Dictionary in out.interactions:
 		row.pos=point(d.business.interaction_positions[String(row.id)])/SIZE
 		row.size=(row.get("native_trigger_size", Vector2(160,120)) as Vector2)/SIZE
@@ -111,7 +132,10 @@ static func layout() -> WalkableMapLayout:
 		match id:
 			"road_stone_tablet_visual":pivot=Vector2(165,354);native_size=Vector2(329,369);scale=Vector2(.34,.34)
 			"road_corpse_visual":pivot=Vector2(637,479);native_size=Vector2(1274,504);scale=Vector2(145.0/1274,56.0/504)
-			"road_supply_box_closed":pivot=Vector2(218.5,408);native_size=Vector2(437,426);scale=Vector2(.24,.24)
+			"road_supply_box_closed":
+				pivot=Vector2(218.5,408);native_size=Vector2(437,426);scale=Vector2(.24,.24)
+				row.sort_by_feet = true
+				row.depth_sort_foot_y = foot.y / SIZE.y
 			"road_cliff_herb_visual":
 				pivot=Vector2(510,570)
 				native_size=Vector2(2172,724)
@@ -128,6 +152,32 @@ static func layout() -> WalkableMapLayout:
 		if row.has("collision_size"):
 			var body_size:=Vector2(72,44) if id=="road_stone_tablet_visual" else Vector2(78,38)
 			row.collision_size=body_size/SIZE;row.collision_offset=(foot-Vector2(0,body_size.y*.5)-visual_center)/SIZE
+	# 护镖任务进行中时，在范掌柜身旁布置实景商队篷车与压货推车
+	var caravan_foot: Vector2 = point(d.business.caravan_foot)
+	var cart_foot: Vector2 = caravan_foot + Vector2(-128.0, 26.0)
+	var cargo_foot: Vector2 = caravan_foot + Vector2(-212.0, 62.0)
+	out.visual_objects.append({
+		"id": "caravan_escort_wagon",
+		"texture": "res://art/modules/prop/prop_fan_caravan_cart_v1.png",
+		"pos": (cart_foot + Vector2(0.0, -68.0)) / SIZE,
+		"render_size_px": Vector2(215.0, 172.0),
+		"sort_by_feet": true,
+		"depth_sort_foot_y": cart_foot.y / SIZE.y,
+		"ground_shadow_size_px": Vector2(180.0, 34.0),
+		"require_quest_active": "q_ch1_side_06_caravan_escort",
+		"hide_flag": "caravan_escort_done",
+	})
+	out.visual_objects.append({
+		"id": "caravan_escort_crates",
+		"texture": "res://art/modules/redrock_desert_complete_20261028d/caravan_props.png",
+		"pos": (cargo_foot + Vector2(0.0, -30.0)) / SIZE,
+		"render_size_px": Vector2(96.0, 74.0),
+		"sort_by_feet": true,
+		"depth_sort_foot_y": cargo_foot.y / SIZE.y,
+		"ground_shadow_size_px": Vector2(84.0, 18.0),
+		"require_quest_active": "q_ch1_side_06_caravan_escort",
+		"hide_flag": "caravan_escort_done",
+	})
 	out.walkable_probes=[{"id":"arrival","pos":LINXI_ARRIVAL/SIZE},{"id":"stone","pos":Vector2(1120,2670)/SIZE},{"id":"corpse","pos":Vector2(2230,2380)/SIZE},{"id":"cave","pos":CAVE_RETURN/SIZE},{"id":"zhuwei","pos":ZHUWEI_ARRIVAL/SIZE}]
 	out.blocked_probes=[{"id":"real_granite_mass","pos":Vector2(1290,1700)/SIZE}]
 	return out
@@ -161,7 +211,10 @@ static func safe_foot(uv: Vector2, include_npcs: bool=true) -> bool:
 
 static func migration(uv: Vector2, version: int) -> Variant:
 	if not uv.is_finite() or uv.x<0 or uv.x>1 or uv.y<0 or uv.y>1:return null
-	if version==VERSION:return uv if safe_foot(uv) else null
+	if version == VERSION:
+		if Rect2(4005, 410, 150, 120).has_point(uv * SIZE):
+			uv = ZHUWEI_ARRIVAL / SIZE
+		return uv if safe_foot(uv) else null
 	if version not in [-1,0,1,2,5]:return null
 	var original: SceneScript=load(ORIGINAL) as SceneScript
 	var old_body:=Rect2(uv-Vector2(17,12)/Vector2(1536,1024),Vector2(34,24)/Vector2(1536,1024))

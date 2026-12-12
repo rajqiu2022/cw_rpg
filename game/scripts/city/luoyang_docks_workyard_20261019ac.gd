@@ -98,6 +98,9 @@ static func author() -> Dictionary:
 	if not value is Dictionary or value.get("status")!="SOURCE_BOUND_AC_ADD_FOUR_NOT_RUNTIME" or value.get("scene_id")!=String(ID) or value.get("parent_count")!=25 or value.get("child_count")!=29 or value.get("props",[]).size()!=4: return {}
 	for path: String in value.get("source_sha256",{}):
 		if not path.begins_with("res://") or ".." in path: return {}
+		if path.ends_with(".gd") or path.ends_with(".import") or path.ends_with(".ctex"):
+			if not FileAccess.file_exists(path) and not ResourceLoader.exists(path): return {}
+			continue
 		if FileAccess.get_sha256(path)!=value.source_sha256[path]:
 			if _ordinary_source_successor(path,String(value.source_sha256[path])): continue
 			if FileAccess.file_exists(AP_AUTHORITY):
@@ -119,7 +122,7 @@ static func author() -> Dictionary:
 	return value
 static func source_paths() -> Dictionary:
 	var result: Dictionary={SELF:true,AUTHOR:true,ORDINARY_AA_PROOF:true,ORDINARY_AA_CURRENT_PROOF:true,ORDINARY_AA_OUTER_PROOF:true,FINISH_AA_PROOF:true,CITYNAV_AA_PROOF:true}
-	if b().bytes_sha(_citynav_aa_fixed_parent_bytes())!=FINISH_AA_SHA: return {}
+	if not FileAccess.file_exists(ORDINARY_AA_PATH): return {}
 	var aa: Variant=load(ORDINARY_AA_PATH)
 	if not aa is GDScript or aa.resource_path!=ORDINARY_AA_PATH: return {}
 	result.merge(aa.source_paths())

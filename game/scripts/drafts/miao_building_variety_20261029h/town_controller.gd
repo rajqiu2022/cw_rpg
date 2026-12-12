@@ -25,6 +25,7 @@ func _physics_process(delta: float) -> void:
 	var before:=actor.global_position
 	if controls_enabled and not show_details:
 		direction=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+		if direction == Vector2.ZERO: direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		actor.velocity=direction.normalized()*(600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0)
 		actor.move_and_slide()
 	else:actor.velocity=Vector2.ZERO

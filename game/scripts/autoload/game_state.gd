@@ -71,6 +71,8 @@ const COMPANION_PATHS := {
 const BATTLE_PARTY_LIMIT := 5
 const PARTY_RESERVES_KEY := "__party_reserves"
 const COMPANION_KITS := {
+	&"shen_qinghe": {"gear": [&"linxi_springleaf_sword"], "scale_to_player": false},
+	&"tang_xingzhou": {"gear": [&"wooden_staff"], "scale_to_player": false},
 	&"duan_changfeng": {"gear": [&"iron_great_blade", &"leather_armor", &"deer_leather_boots"], "books": [&"snow_pass_returning_blade_manual"]},
 	&"warrant_ferryman_hei": {"gear": [&"bronze_ring_staff", &"leather_armor"]},
 	&"warrant_escort_luo": {"gear": [&"iron_great_blade", &"mountain_armor"]},
@@ -108,23 +110,35 @@ func _ready() -> void:
 	EventBus.equipment_changed.connect(_on_equipment_requirements_changed)
 
 
+static func _is_truthy(value: Variant) -> bool:
+	match typeof(value):
+		TYPE_NIL: return false
+		TYPE_BOOL: return value
+		TYPE_INT: return value != 0
+		TYPE_FLOAT: return not is_zero_approx(value)
+		TYPE_STRING, TYPE_STRING_NAME: return not String(value).is_empty()
+		_: return true
+
+
 func _on_flag_set(flag: StringName, value: Variant) -> void:
 	# Registered open-world companions share the normal join/save path.
-	if bool(value) and String(flag).begins_with("companion_") and String(flag).ends_with("_joined"):
+	if _is_truthy(value) and String(flag).begins_with("companion_") and String(flag).ends_with("_joined"):
 		var companion_id := String(flag).trim_prefix("companion_").trim_suffix("_joined")
 		if COMPANION_PATHS.has(companion_id):
 			add_companion(StringName(companion_id))
 	match String(flag):
 		"joined_faction":
-			if bool(value) and String(player_faction) != "":
+			if _is_truthy(value) and String(player_faction) != "":
 				for skill_id: StringName in FACTION_SKILLS.get(String(player_faction), []):
 					learn_skill(skill_id)
 		"learned_sword_two":
-			if bool(value):
+			if _is_truthy(value):
 				learn_skill(&"linxi_basic_sword_two")
 		"learned_inner_breath":
-			if bool(value):
-				learn_skill(&"linxi_inner_breath")
+			if _is_truthy(value):
+				if learn_skill(&"linxi_inner_breath") and get_equipped_internal_art_id() == &"":
+					if equip_internal_art(&"linxi_inner_breath"):
+						EventBus.toast_requested.emit("已运起林西吐纳术，可与林西剑法二式合用")
 		"master_training_done":
 			if bool(value):
 				_apply_master_training_rewards()
@@ -238,15 +252,21 @@ func get_party_member(character_id: StringName) -> CharacterStats:
 	return null
 
 
+const COMPANION_EXTRA_SKILL_LIMIT := 2
+
+
 func equip_internal_art(skill_id: StringName, character_id: StringName = &"protagonist") -> bool:
 	var member := get_party_member(character_id)
-	if member == null or member.fixed_martial_arts or skill_id not in member.skills:
+	if member == null:
+		return false
+	var is_companion := member.character_id != "protagonist"
+	var has_skill := (skill_id in member.skills) or (is_companion and player != null and skill_id in player.skills)
+	if not has_skill:
 		return false
 	var skill := _load_skill(skill_id)
 	if skill == null or not skill.is_internal_art:
 		return false
-	# 悟性既是研习门槛，也是把心法装入当前运功槽的门槛。校验必须放在
-	# GameState，不能只依赖界面禁用，否则存档、GM 或其他入口仍可绕过。
+	# 悟性既是研习门槛，也是把心法装入当前运功槽的门槛。队友共享主角已习得心法时同样受自身悟性校验。
 	if _effective_insight_for(member) < skill.get_required_insight():
 		return false
 	if member.equipped_internal_art == skill_id:
@@ -260,11 +280,82 @@ func equip_internal_art(skill_id: StringName, character_id: StringName = &"prota
 
 func unequip_internal_art(character_id: StringName = &"protagonist") -> bool:
 	var member := get_party_member(character_id)
-	if member == null or member.fixed_martial_arts or member.equipped_internal_art == &"":
+	if member == null or member.equipped_internal_art == &"":
 		return false
 	member.equipped_internal_art = &""
 	EventBus.internal_art_equipped.emit(character_id, &"")
 	player_changed.emit()
+	party_changed.emit()
+	return true
+
+
+func get_companion_available_internal_arts(character_id: StringName) -> Array[StringName]:
+	## 返回该队友可运功的心法列表（自身自带心法 + 主角已习得且队友悟性达标的心法）。
+	var result: Array[StringName] = []
+	var member := get_party_member(character_id)
+	if member == null:
+		return result
+	var pool: Array[StringName] = []
+	for sid: StringName in member.skills:
+		if sid not in pool:
+			pool.append(sid)
+	if member.character_id != "protagonist" and player != null:
+		for sid: StringName in player.skills:
+			if sid not in pool:
+				pool.append(sid)
+	var insight := _effective_insight_for(member)
+	for sid: StringName in pool:
+		var sk := _load_skill(sid)
+		if sk != null and sk.is_internal_art and insight >= sk.get_required_insight():
+			result.append(sid)
+	return result
+
+
+func get_companion_custom_skills(character_id: StringName) -> Array[StringName]:
+	var key := "companion_custom_skills/" + String(character_id)
+	var raw: Variant = flags.get(key, [])
+	var out: Array[StringName] = []
+	if raw is Array:
+		for item in raw:
+			out.append(StringName(item))
+	return out
+
+
+func assign_companion_custom_skill(character_id: StringName, skill_id: StringName) -> bool:
+	## 允许为队友配置最多 2 门来自主角武学库的通用/兵器相容主动招式，提升队伍 BD 构筑深度。
+	var member := get_party_member(character_id)
+	if member == null or member.character_id == "protagonist" or player == null:
+		return false
+	if skill_id not in player.skills:
+		return false
+	var sk := _load_skill(skill_id)
+	if sk == null or sk.is_internal_art or sk.is_passive:
+		return false
+	if _effective_insight_for(member) < sk.get_required_insight():
+		return false
+	var current := get_companion_custom_skills(character_id)
+	if skill_id in current:
+		return true
+	if current.size() >= COMPANION_EXTRA_SKILL_LIMIT:
+		return false
+	current.append(skill_id)
+	flags["companion_custom_skills/" + String(character_id)] = current.map(func(s: StringName) -> String: return String(s))
+	if skill_id not in member.skills:
+		member.skills.append(skill_id)
+	party_changed.emit()
+	return true
+
+
+func remove_companion_custom_skill(character_id: StringName, skill_id: StringName) -> bool:
+	var member := get_party_member(character_id)
+	if member == null or member.character_id == "protagonist":
+		return false
+	var current := get_companion_custom_skills(character_id)
+	if skill_id not in current:
+		return false
+	current.erase(skill_id)
+	flags["companion_custom_skills/" + String(character_id)] = current.map(func(s: StringName) -> String: return String(s))
+	member.skills.erase(skill_id)
 	party_changed.emit()
 	return true
 
@@ -304,8 +395,10 @@ func reconcile_equipped_internal_arts() -> void:
 		if member == null or member.equipped_internal_art == &"":
 			continue
 		var skill := _load_skill(member.equipped_internal_art)
-		var lacks_insight := skill != null and not member.fixed_martial_arts and _effective_insight_for(member) < skill.get_required_insight()
-		if skill == null or not skill.is_internal_art or member.equipped_internal_art not in member.skills or lacks_insight:
+		var is_companion := member.character_id != "protagonist"
+		var owns_or_shared := (member.equipped_internal_art in member.skills) or (is_companion and player != null and member.equipped_internal_art in player.skills)
+		var lacks_insight := skill != null and _effective_insight_for(member) < skill.get_required_insight()
+		if skill == null or not skill.is_internal_art or not owns_or_shared or lacks_insight:
 			member.equipped_internal_art = &""
 			changed = true
 	if changed:
@@ -323,10 +416,14 @@ func add_companion(character_id: StringName) -> bool:
 		flags[PARTY_RESERVES_KEY] = reserves
 	var kit: Dictionary = COMPANION_KITS.get(character_id, {})
 	if not kit.is_empty():
-		member.set_recruitment_level(player.level)
+		if kit.get("scale_to_player", true):
+			member.set_recruitment_level(player.level)
 		_grant_companion_kit(member, kit)
 	party_changed.emit()
 	EventBus.companion_joined.emit(character_id, member.display_name)
+	var weapon := Inventory.get_equipped_for(character_id, Equipment.Slot.WEAPON)
+	if weapon != null:
+		EventBus.toast_requested.emit("%s 已装备「%s」" % [member.display_name, weapon.display_name])
 	return true
 
 
@@ -439,6 +536,46 @@ func learn_skill(skill_id: StringName) -> bool:
 	player.refresh_derived_stats(false)
 	player_changed.emit()
 	EventBus.skill_learned.emit(skill_id, _skill_display_name(skill_id))
+	return true
+
+
+func forget_skill(skill_id: StringName) -> bool:
+	## 自废散功：遗忘已学武功或心法，清除该武功的参悟层数（已耗阅历不返还）并回收对应心法被动加成。
+	if player == null or skill_id not in player.skills:
+		return false
+	var skill := _load_skill(skill_id)
+	var prev_mastery := get_skill_mastery(skill_id)
+	if skill != null and skill.is_internal_art:
+		var applied_key := "internal_art_base_applied_%s" % String(skill_id)
+		if bool(flags.get(applied_key, false)):
+			player.strength = maxi(1, player.strength - skill.passive_strength_bonus)
+			player.agility = maxi(1, player.agility - skill.passive_agility_bonus)
+			player.inner_power = maxi(1, player.inner_power - skill.passive_inner_power_bonus)
+			player.insight = maxi(1, player.insight - skill.passive_insight_bonus)
+			player.vitality = maxi(1, player.vitality - skill.passive_vitality_bonus)
+			player.inner_pool = maxi(1, player.inner_pool - skill.passive_inner_pool_bonus)
+			player.guard = maxi(1, player.guard - skill.passive_guard_bonus)
+			flags.erase(applied_key)
+		if prev_mastery > 0:
+			player.strength = maxi(1, player.strength - skill.passive_strength_growth * prev_mastery)
+			player.agility = maxi(1, player.agility - skill.passive_agility_growth * prev_mastery)
+			player.inner_power = maxi(1, player.inner_power - skill.passive_inner_power_growth * prev_mastery)
+			player.insight = maxi(1, player.insight - skill.passive_insight_growth * prev_mastery)
+			player.vitality = maxi(1, player.vitality - skill.passive_vitality_growth * prev_mastery)
+			player.inner_pool = maxi(1, player.inner_pool - skill.passive_inner_pool_growth * prev_mastery)
+			player.guard = maxi(1, player.guard - skill.passive_guard_growth * prev_mastery)
+		if player.equipped_internal_art == skill_id:
+			player.equipped_internal_art = &""
+	var updated_skills: Array[StringName] = []
+	for sid: StringName in player.skills:
+		if sid != skill_id:
+			updated_skills.append(sid)
+	player.skills = updated_skills
+	skill_mastery.erase(String(skill_id))
+	reconcile_equipped_internal_arts()
+	player.refresh_derived_stats(false)
+	player_changed.emit()
+	party_changed.emit()
 	return true
 
 

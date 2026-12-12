@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_gufeng_01_iron_convoy"
+title = "古峰门派·重甲护赈粮"
+kind = 1
+is_high_difficulty = false
+recommended_level = 13
+desc_not_started = "古峰堡素重义气，雪岭赈粮危急，师门命你率先锋击溃截粮铁骑。"
+desc_in_progress = "迎战重甲截粮铁骑校尉，先破甲再强攻，护送寒冬粮车通关。"
+desc_completed = "截粮校尉败逃，古峰义军声威大振，获赠厚赏与炼体灵药。"
+tracker_hint = "古峰课业 · 雪岭赈粮"
+completion_triggers = Array[String](["flag_set:sect_gufeng_q1_done"])
+starts_in_chapter = 5
+completes_in_chapter = 5
+reward_gold = 140
+reward_exp = 210
+reward_items = Array[Dictionary]([])

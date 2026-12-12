@@ -51,7 +51,8 @@ static func source_paths() -> Dictionary:
 	if config.is_empty(): return {}
 	var result: Dictionary={BIND_PATH:true,"res://scripts/city/luoyang_harbour_life_runtime_20261016.gd":true,"res://scripts/city/luoyang_harbour_life_fade_20261016.gd":true}
 	for path: String in config.source_sha256: result[path]=true
-	result.merge(WATER.source_paths())
+	# 水面补丁包已预烘焙进 scene.res 元数据，运行期无需携带 60MB 原始 shadow-off/on 截图
+	result[WATER.SELF]=true
 	result.merge(_office().source_paths())
 	result.merge(SPACING.source_paths())
 	return result

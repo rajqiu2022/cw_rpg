@@ -1,0 +1,38 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://art/ui/lacquer_20261112/frame.png" id="1_frame"]
+
+[node name="ChartMount" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+texture = ExtResource("1_frame")
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="."]
+offset_left = 94.0
+offset_top = 51.0
+offset_bottom = 122.0
+theme_override_colors/font_color = Color(0.96, 0.85, 0.64, 1)
+theme_override_font_sizes/font_size = 40
+text = "江湖舆图"
+
+[node name="Scope" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 282.0
+offset_top = 68.0
+offset_bottom = 112.0
+theme_override_colors/font_color = Color(0.69, 0.8, 0.77, 1)
+theme_override_font_sizes/font_size = 22
+text = "中原详图"
+
+[node name="Legend" type="Label" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 94.0
+offset_top = -94.0
+offset_bottom = -48.0
+theme_override_colors/font_color = Color(0.79, 0.83, 0.79, 1)
+theme_override_font_sizes/font_size = 21
+text = "足迹所至，云雾渐开"
+

@@ -47,7 +47,7 @@ func _check_depth(field: Node, actor: Player, prop: Sprite2D, id: String, behind
 		_check(bool(hits.has(id))==obscured,id+" clipped character overlap "+str(hits))
 		_check(actor._overlap_ghost.visible==obscured and is_equal_approx(actor.modulate.a,1.0),id+" character ghost only when behind")
 
-func _harvest(field: Node, actor: Player, life: Node, id: String, item: StringName, foot: Vector2) -> void:
+func _harvest(field: Node, actor: Player, life: Node, id: String, item: StringName, foot: Vector2, count := 2) -> void:
 	# Position fixture is confined to this new private process; input and commit are real.
 	actor.global_position=foot+Vector2(24,0)
 	await _settle()
@@ -61,11 +61,12 @@ func _harvest(field: Node, actor: Player, life: Node, id: String, item: StringNa
 	pickups.clear()
 	toasts.clear()
 	var press:=InputEventKey.new()
-	press.keycode=KEY_F
+	press.keycode=KEY_SPACE
+	press.physical_keycode=KEY_SPACE
 	press.pressed=true
 	Input.parse_input_event(press)
 	await create_timer(2.0).timeout
-	_check(pickups==[[item,2]] and toasts.is_empty(),id+" one pickup and no second toast: "+str([pickups,toasts]))
+	_check(pickups==[[item,count]] and toasts.is_empty(),id+" one pickup and no second toast: "+str([pickups,toasts]))
 	var item_toast: RichTextLabel=field.get("_item_toast")
 	_check(item_toast!=null and item_toast.visible and field.get("_item_toast_lines").size()==item_notice_count+1,id+" standard HUD notice")
 	_check(not point.is_visible_in_tree() and not point.get_child(0).is_visible_in_tree() and not point.get_child(1).is_visible_in_tree(),id+" sprite and name hidden")
@@ -106,7 +107,7 @@ func _run() -> void:
 	await _check_depth(field,actor,cave,"original_bandit_cave_native_mouth",Vector2(2420,1410),Vector2(2420,1540))
 	await _check_depth(field,actor,tablet,"road_stone_tablet_visual",Vector2(1050,2650),Vector2(1050,2760))
 	await _harvest(field,actor,life,"life_road_herb_01",&"herb_bundle",Vector2(850,2860))
-	await _harvest(field,actor,life,"life_road_ore_01",&"iron_ore",Vector2(3250,2080))
+	await _harvest(field,actor,life,"life_road_ore_01",&"iron_ore",Vector2(3680,2054),3)
 	for i in range(3):gather.record_battle(true,false)
 	await create_timer(.4).timeout
 	var nodes: Dictionary=life.get("_site_nodes")

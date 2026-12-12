@@ -7,7 +7,7 @@
 script = ExtResource("2_dnode")
 node_id = &"start"
 speaker = "护商镖师"
-text = "我巡到村东时，看见一群野兽从后山密林里惊逃出来，林里像有什么东西把它们逼疯了。林西村外那段山道也有山匪游荡，商队都不敢走。"
+text = "后山密林里惊出了一群野兽，像是被什么赶出来的。山道也出了事：往林西走，下第一道坡、路往里拐的地方，有人拿绳子拦货车。"
 choices = Array[Dictionary]([
     {"text": "我去山道巡一巡", "next": "accept", "accept_quest": "q_ch1_side_08_mountain_patrol"},
     {"text": "先做别的事", "next": "end", "decline_quest": "q_ch1_side_08_mountain_patrol"}
@@ -23,7 +23,7 @@ on_end = "end"
 script = ExtResource("2_dnode")
 node_id = &"accept"
 speaker = "护商镖师"
-text = "旧寨里的匪徒不算这趟。还有一伙残匪沿林西村外的山道截货，专挑无人看守的时候下手。击退他们后，回来给我报个信。"
+text = "赶车的认得那张脸：人守在折弯里侧，旁边就是山崖。你要真碰上他，回来告诉我，我好叫商队再走那条路。"
 choices = Array[Dictionary]([])
 give_items = Array[Dictionary]([])
 give_gold = 0

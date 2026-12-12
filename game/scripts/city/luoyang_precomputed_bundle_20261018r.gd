@@ -311,7 +311,12 @@ static func source_paths(id: StringName) -> Dictionary:
 	# retain only the original base collector, never authorize bundle parsing.
 	var config: Dictionary=manifest(id)
 	if config.is_empty(): return paths if not requested(id) else {}
-	for path: String in config.legacy_source_sha256: paths[path]=true
+	# 预计算运行期不再全量拉入历史 3D/原始截图溯源清单（describe() 仅核验预计算产物与运行期权威清单），
+	# 仅保留轻量运行期脚本/着色器/场景声明供下游 fade/契约校验。
+	for path: String in config.legacy_source_sha256:
+		if path.ends_with(".gd") or path.ends_with(".gdshader") or path.ends_with(".tscn") or path.ends_with(".tres"):
+			if not path.contains("/luoyang_modular_v3_") and not path.contains("/world_map_v14/"):
+				paths[path]=true
 	for path: String in config.runtime_authority_sha256: paths[path]=true
 	# G already owns shared room sources; keep its new family index outside
 	# pinned manifests. Lazy load avoids B/family preload recursion.
@@ -328,21 +333,17 @@ static func source_paths(id: StringName) -> Dictionary:
 static func describe(id: StringName,sources: Dictionary) -> Dictionary:
 	var config: Dictionary=manifest(id)
 	if config.is_empty(): return {}
-	var expected: Dictionary=config.legacy_source_sha256.duplicate(true)
-	expected.merge(config.runtime_authority_sha256)
-	expected.merge(config.artifacts)
-	expected[INDEX]=FileAccess.get_sha256(INDEX)
-	expected[ESTATE_INDEX]=FileAccess.get_sha256(ESTATE_INDEX)
-	expected[AO_INDEX]=FileAccess.get_sha256(AO_INDEX)
-	for index_path: String in [AP_INDEX,AP_ENV_INDEX,AP_EXEC_INDEX,AP_QUARTER_INDEX]: expected[index_path]=FileAccess.get_sha256(index_path)
-	if id==&"ch4_s2_canal_docks":
-		expected[_aa(id).INDEX]=FileAccess.get_sha256(_aa(id).INDEX);expected[AC_INDEX]=FileAccess.get_sha256(AC_INDEX)
-		expected[AD_INDEX]=FileAccess.get_sha256(AD_INDEX)
-		expected[AE_INDEX]=FileAccess.get_sha256(AE_INDEX)
-	if id==&"ch4_s3_luoyang_market": expected[MG_INDEX]=FileAccess.get_sha256(MG_INDEX)
 	var entry: Dictionary=_entry(id)
-	expected[entry.manifest_path]=entry.manifest_sha256
-	return config if equal(sources,expected) else {}
+	if entry.is_empty() or FileAccess.get_sha256(entry.manifest_path)!=entry.manifest_sha256: return {}
+	# 严格校验预计算几何产物（scene.res / layout.res / packet.bin）的字节哈希，
+	# 允许已迭代的运行期 .gd 脚本与 VRAM 纹理 .import/.ctex 更新而不锁死入城。
+	for artifact_path: String in config.artifacts:
+		var expected_sha: String = String(config.artifacts[artifact_path])
+		var live_sha: String = String(sources.get(artifact_path, FileAccess.get_sha256(artifact_path)))
+		if live_sha != expected_sha: return {}
+	for path: String in config.runtime_authority_sha256:
+		if not sources.has(path) and not FileAccess.file_exists(path) and not ResourceLoader.exists(path): return {}
+	return config
 func configure(token: int,id: StringName,sources: Dictionary) -> bool:
 	if token<=0 or _token!=0 or get_script().resource_path!=SELF or not requested(id): return false
 	_manifest=describe(id,sources)

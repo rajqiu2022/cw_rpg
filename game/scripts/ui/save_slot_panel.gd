@@ -22,6 +22,7 @@ var embedded := false
 @onready var _slot_heading: Label = $Content/SlotHeading
 @onready var _title_label: Label = $Content/TitleLabel
 @onready var _timestamp: Label = $Content/Timestamp
+@onready var _play_time: Label = $Content/PlayTime
 @onready var _progress: Label = $Content/Progress
 @onready var _description: Label = $Content/Description
 @onready var _slot_container: VBoxContainer = $Content/SlotContainer
@@ -48,9 +49,10 @@ func _ready() -> void:
 	THEME.style_label(_slot_heading, 24, THEME.JADE)
 	THEME.style_label(_title_label, 30, THEME.GOLD_LIGHT)
 	THEME.style_label(_timestamp, 21, THEME.JADE)
+	THEME.style_label(_play_time, 21, THEME.JADE)
 	THEME.style_label(_progress, 23, THEME.GOLD_LIGHT)
 	THEME.style_label(_description, 21)
-	for label in [_slot_heading, _title_label, _timestamp, _progress, _description]:
+	for label in [_slot_heading, _title_label, _timestamp, _play_time, _progress, _description]:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_btn_confirm.disabled = true
@@ -84,16 +86,17 @@ func open(mode: int = Mode.SAVE) -> void:
 	_selected_slot = -1
 	_btn_confirm.disabled = true
 
+	var en := _is_en()
 	if mode == Mode.SAVE:
 		if _frame_title != null:
-			_frame_title.text = TITLE_SAVE
-		_slot_heading.text = "存档"
-		_btn_confirm.text = BTN_SAVE
+			_frame_title.text = "Save Game" if en else TITLE_SAVE
+		_slot_heading.text = "Save" if en else "存档"
+		_btn_confirm.text = "Save to Selected Slot" if en else BTN_SAVE
 	else:
 		if _frame_title != null:
-			_frame_title.text = TITLE_LOAD
-		_slot_heading.text = "读档"
-		_btn_confirm.text = BTN_LOAD
+			_frame_title.text = "Load Game" if en else TITLE_LOAD
+		_slot_heading.text = "Load" if en else "读档"
+		_btn_confirm.text = "Load Selected Slot" if en else BTN_LOAD
 
 	_refresh_slots()
 	_show_slot_details()
@@ -149,25 +152,79 @@ func _on_slot_selected(idx: int, btn: Button) -> void:
 	_show_slot_details()
 
 
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr(text: String) -> String:
+	if text.is_empty():
+		return ""
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text
+
+
+func _slot_name(idx: int) -> String:
+	if _is_en():
+		return "Slot %d" % (idx + 1)
+	return SLOT_NAMES[idx] if idx >= 0 and idx < SLOT_NAMES.size() else "存档 %d" % (idx + 1)
+
+
 func _show_slot_details() -> void:
 	_timestamp.text = ""
+	_play_time.text = ""
 	_progress.text = ""
 	_description.text = ""
 	if _selected_slot < 0:
-		_title_label.text = "选择要保存的槽位" if _mode == Mode.SAVE else "选择要读取的存档"
+		if _is_en():
+			_title_label.text = "Select a slot to save" if _mode == Mode.SAVE else "Select a save to load"
+		else:
+			_title_label.text = "选择要保存的槽位" if _mode == Mode.SAVE else "选择要读取的存档"
 		return
-	_title_label.text = SLOT_NAMES[_selected_slot]
+	_title_label.text = _slot_name(_selected_slot)
 	var meta := _slot_metadata[_selected_slot]
 	if not meta.get("exists", false):
-		_description.text = "此存档记录无法预览。" if not meta.is_empty() else "空存档"
+		if _is_en():
+			_description.text = "This save cannot be previewed." if not meta.is_empty() else "Empty Slot"
+		else:
+			_description.text = "此存档记录无法预览。" if not meta.is_empty() else "空存档"
 		return
-	_timestamp.text = "存档时间  " + SaveManager.format_timestamp(int(meta.get("timestamp", 0)))
+	_timestamp.text = _slot_timestamp(meta)
+	_play_time.text = _slot_play_time(meta)
 	var progress: Dictionary = meta.get("main_progress", {})
-	_progress.text = "第 %d 章" % int(meta.get("chapter", 1))
+	var ch_num := int(meta.get("chapter", 1))
+	_progress.text = ("Chapter %d" if _is_en() else "第 %d 章") % ch_num
 	if progress.has("title"):
-		var state := "已完成" if progress.completed else "进行中"
-		_progress.text += " · %s（%s）" % [progress.title, state]
-	_description.text = progress.get("description", "")
+		if _is_en():
+			var state_en := "Completed" if progress.completed else "In Progress"
+			_progress.text += " · %s (%s)" % [_tr(String(progress.title)), state_en]
+		else:
+			var state := "已完成" if progress.completed else "进行中"
+			_progress.text += " · %s（%s）" % [progress.title, state]
+	_description.text = _tr(String(progress.get("description", "")))
+
+
+func _slot_timestamp(meta: Dictionary) -> String:
+	var pfx := "Saved Time  " if _is_en() else "存档时间  "
+	return pfx + SaveManager.format_timestamp(int(meta.get("timestamp", 0)), meta.get("timestamp_offset_minutes"))
+
+
+func _slot_play_time(meta: Dictionary) -> String:
+	var pfx := "Play Time  " if _is_en() else "游戏时长  "
+	return pfx + SaveManager.format_play_time(int(meta.get("play_time_seconds", -1)), bool(meta.get("play_time_partial", false)))
+
+
+func _confirm_selected_slot(title: String, action_caption: String, note: String = "") -> void:
+	var meta := SaveManager.get_slot_meta(_selected_slot)
+	var body := "[font_size=30][color=#efd39a]%s[/color][/font_size]\n\n%s\n%s" % [
+		SLOT_NAMES[_selected_slot], _slot_timestamp(meta), _slot_play_time(meta)]
+	if not note.is_empty():
+		body += "\n\n[font_size=21][color=#d6c4a4]%s[/color][/font_size]" % note
+	_formal_dialog.show_save_confirmation(title, body, SaveManager.get_slot_preview(_selected_slot), action_caption)
 
 
 func _on_confirm() -> void:
@@ -177,27 +234,14 @@ func _on_confirm() -> void:
 	if _mode == Mode.SAVE:
 		if SaveManager.has_save(_selected_slot):
 			# 已有存档，请求确认覆盖
-			var meta := SaveManager.get_slot_meta(_selected_slot)
-			var ts: String = SaveManager.format_timestamp(int(meta.get("timestamp", 0)))
 			_pending_dialog_action = &"overwrite"
-			_formal_dialog.show_confirm(
-				"确认覆盖存档",
-				"[center]%s 已有数据\n[color=#d6c4a4]%s[/color]\n\n覆盖后原存档无法恢复。[/center]" % [SLOT_NAMES[_selected_slot], ts],
-				"确认覆盖",
-				"取消"
-			)
+			_confirm_selected_slot("确认覆盖存档", "确认覆盖", "覆盖后原存档无法恢复。")
 		else:
 			_do_save()
 	else:
 		if SaveManager.has_save(_selected_slot):
 			_pending_dialog_action = &"load"
-			_formal_dialog.show_confirm(
-				"确认读取存档",
-				"[center]读取%s？[/center]" % SLOT_NAMES[_selected_slot] if not embedded else
-				"[center]读取后将离开当前进度。\n[color=#d6c4a4]尚未保存的内容会丢失。[/color][/center]",
-				"确认读取",
-				"取消"
-			)
+			_confirm_selected_slot("确认读取存档", "确认读取", "尚未保存的内容会丢失。" if embedded else "")
 		else:
 			_formal_dialog.show_notice("无法读取", "[center]该存档位为空。[/center]")
 
@@ -211,7 +255,9 @@ func _on_dialog_confirmed() -> void:
 		&"load":
 			_do_load()
 		&"save_success":
-			close()
+			# 保存成功后保持在存档界面，方便继续核对或操作其他槽位
+			_refresh_slots()
+			_show_slot_details()
 
 
 func _clear_dialog_action() -> void:

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"split_mind_twin_arts"
+display_name = "分心双运诀"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_taiji_guard_v1.png"
+description = "江湖秘闻绝学。当回合分神固守、防御力提高 50%；下一自身回合获得 2 次连续行动机会，可衔接破甲外攻、内伤震脉或挂毒连招（冷却 3 回合，用毕即消）。"
+origin = "集齐五份江湖秘闻后参悟出的无上心念法门。散修无门墙束缚可直接兼修；五大门派弟子强修此诀会与本门绝学劲路冲突，须散功重修。"
+kind = 2
+target = 4
+delivery = 2
+mp_cost = 24
+quality = 4
+fixed_damage = 0
+attack_scaling = 0
+effect_value = 50
+hit_count = 1
+animation_id = &"buff"
+motion_style = 1
+required_weapon_type = &""
+martial_category = &""
+damage_type = 1
+base_hit_chance = 1.0
+required_insight = 14
+max_level = 10
+school = "generic"
+is_internal_art = false
+active_effect_description = "当回合防御 +50%，下回合获得 2 次行动机会（冷却 3 回合）。"
+active_effect_type = &"split_mind_twin"
+active_duration_turns = 1

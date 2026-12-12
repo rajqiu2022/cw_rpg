@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/bounty_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+bounty_id = &"xiangzhou_iron_dragon"
+display_name = "铁索狂蛟·严沧"
+title = "三阶钦点 · 江匪巨魁"
+description = "横行襄江两岸的铁甲水寇，挥双链重锤力大无穷。先破甲再打外功爆发可事半功倍。"
+board_city = &"xiangzhou"
+recommended_min_level = 17
+recommended_max_level = 19
+enemy_ids = Array[StringName]([&"bounty_iron_dragon", &"reed_smuggler", &"reed_smuggler"])
+locations = Array[Dictionary]([{"scene_id":&"openworld_xiangzhou_mine_valley","label":"襄州矿谷 · 锁江隘","pos":Vector2(0.74,0.56)}])
+reward_reputation = 56
+reward_training = 125
+reward_exp = 370
+reward_gold = 380
+reward_items = Array[Dictionary]([{"item_id":&"dragon_tendon_staff","count":1}, {"item_id":&"iron_ore","count":8}])
+field_sprite_path = "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"

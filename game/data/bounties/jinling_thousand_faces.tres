@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/bounty_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+bounty_id = &"jinling_thousand_faces"
+display_name = "千面画皮·柳无相"
+title = "三阶钦点 · 易容诡刺"
+description = "假冒富商潜入多座府邸行凶，身法诡谲且护体罡气难破。以明目散配合内功震脉最为克制。"
+board_city = &"jinling"
+recommended_min_level = 18
+recommended_max_level = 19
+enemy_ids = Array[StringName]([&"bounty_thousand_faces", &"reed_assassin", &"reed_assassin"])
+locations = Array[Dictionary]([{"scene_id":&"openworld_jinling_reed_marsh","label":"江南芦荡 · 沉船滩","pos":Vector2(0.62,0.44)}])
+reward_reputation = 62
+reward_training = 135
+reward_exp = 400
+reward_gold = 420
+reward_items = Array[Dictionary]([{"item_id":&"wind_walker_boots","count":1}, {"item_id":&"clarity_dew","count":2}])
+field_sprite_path = "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"

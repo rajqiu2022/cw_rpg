@@ -7,41 +7,62 @@ script = ExtResource("1")
 schema_version = 2
 design_size = Vector2i(1536, 1024)
 display_at_native_size = true
-fill_viewport = true
-walkable_regions = Array[PackedVector2Array]([
-	PackedVector2Array(0.075,0.275, 0.925,0.275, 0.930,0.835, 0.610,0.835, 0.610,0.945, 0.380,0.945, 0.380,0.835, 0.070,0.835)
-])
-blockers = Array[Dictionary]([
-	{"id":"master_bed", "pos":Vector2(0.220,0.430), "size":Vector2(0.190,0.300)},
-	{"id":"master_weapon_rack", "pos":Vector2(0.360,0.275), "size":Vector2(0.155,0.185)},
-	{"id":"master_writing_desk", "pos":Vector2(0.630,0.300), "size":Vector2(0.205,0.175)},
-	{"id":"master_bookcase", "pos":Vector2(0.750,0.240), "size":Vector2(0.105,0.235)},
-	{"id":"master_tea_table", "pos":Vector2(0.700,0.535), "size":Vector2(0.245,0.220)},
-	{"id":"master_right_cabinet", "pos":Vector2(0.845,0.600), "size":Vector2(0.100,0.250)},
-	{"id":"master_left_side_table", "pos":Vector2(0.130,0.640), "size":Vector2(0.090,0.235)}
-])
+fill_viewport = false
+walkable_regions = Array[PackedVector2Array]([PackedVector2Array(0.145, 0.365, 0.855, 0.365, 0.915, 0.788, 0.576, 0.788, 0.576, 0.938, 0.424, 0.938, 0.424, 0.788, 0.085, 0.788)])
+blockers = [
+	{"id": "master_bed", "pos": Vector2(0.22, 0.523), "size": Vector2(0.109, 0.09)},
+	{"id": "master_weapon_rack", "pos": Vector2(0.285, 0.383), "size": Vector2(0.087, 0.04)},
+	{"id": "master_writing_desk", "pos": Vector2(0.616, 0.39), "size": Vector2(0.108, 0.052)},
+	{"id": "master_bookcase", "pos": Vector2(0.762, 0.395), "size": Vector2(0.064, 0.038)},
+	{"id": "master_tea_table", "pos": Vector2(0.665, 0.542), "size": Vector2(0.101, 0.064)},
+	{"id": "master_right_cabinet", "pos": Vector2(0.822, 0.659), "size": Vector2(0.058, 0.044)},
+	{"id": "master_left_side_table", "pos": Vector2(0.178, 0.6815), "size": Vector2(0.054, 0.039)},
+	{"id": "rear_left_column", "pos": Vector2(0.271, 0.3945), "size": Vector2(0.036, 0.035)},
+	{"id": "rear_right_column", "pos": Vector2(0.736, 0.3945), "size": Vector2(0.035, 0.035)}
+]
 interactions = Array[Dictionary]([
-	{"id":"ch6_wick_cloth","pos":Vector2(0.545,0.535),"size":Vector2(0.080,0.065),"activation":"interact","label":"翻看茶盘下的灯布","action":"dialog:ch6_wick_cloth","require_quest_active":"q_ch6_side_05_stained_wick","hide_flag":"ch6_wick_found"},
-	{"id":"ch6_revised_escort_note", "pos":Vector2(0.480,0.360), "size":Vector2(0.145,0.115), "activation":"interact", "label":"核对书案旁注", "action":"dialog:ch6_residence_escort_note", "visual_baked":true, "require_quest_active":"q_ch6_main_02_old_residence", "hide_flag":"ch6_residence_note_found"},
+	{"id":"ch6_wick_cloth","pos":Vector2(0.565, 0.565),"size":Vector2(0.080,0.065),"activation":"interact","label":"翻看茶盘下的灯布","action":"dialog:ch6_wick_cloth","require_quest_active":"q_ch6_side_05_stained_wick","hide_flag":"ch6_wick_found"},
+	{"id":"ch6_revised_escort_note", "pos":Vector2(0.555, 0.453), "size":Vector2(0.14, 0.085), "activation":"interact", "label":"核对书案旁注", "action":"dialog:ch6_residence_escort_note", "visual_baked":true, "require_quest_active":"q_ch6_main_02_old_residence", "hide_flag":"ch6_residence_note_found"},
 	{"id":"ch6_shifted_weapon_rack", "pos":Vector2(0.360,0.400), "size":Vector2(0.135,0.120), "activation":"interact", "label":"检查挪动过的兵器架", "action":"dialog:ch6_residence_weapon_rack", "visual_baked":true, "require_flag":"ch6_residence_note_found", "hide_flag":"ch6_archive_entry_found"}
 ])
 portals = Array[Dictionary]([
-	{"id":"return_to_courtyard", "pos":Vector2(0.500,0.900), "size":Vector2(0.150,0.090), "label":"返回师徒院落", "target_scene":"linxi_tutorial", "target_pos":Vector2(0.300,0.405), "marker_rotation_degrees":180.0},
+	{"id":"return_to_courtyard", "pos":Vector2(0.500,0.900), "size":Vector2(0.150,0.090), "label":"返回师徒院落", "target_scene":"linxi_tutorial", "target_pos":Vector2(0.300,0.405), "marker_rotation_degrees":180.0,"source_spawn_pos":Vector2(0.5,0.704)},
 	{"id":"enter_underground_archive", "pos":Vector2(0.375,0.425), "size":Vector2(0.105,0.090), "label":"进入地下档案室", "target_scene":"ch6_s3_underground_archive", "target_pos":Vector2(0.500,0.885), "require_flag":"ch6_archive_entry_found", "reveal_only_when_unlocked":true}
 ])
-walkable_probes = Array[Dictionary]([
-	{"id":"hall_spawn", "pos":Vector2(0.500,0.835)},
-	{"id":"hall_center", "pos":Vector2(0.500,0.590)},
-	{"id":"writing_desk_front", "pos":Vector2(0.480,0.360)},
-	{"id":"weapon_rack_front", "pos":Vector2(0.360,0.400)},
-	{"id":"tea_table_left", "pos":Vector2(0.545,0.535)},
-	{"id":"archive_hatch", "pos":Vector2(0.375,0.425)},
-	{"id":"hall_exit", "pos":Vector2(0.500,0.900)}
-])
-blocked_probes = Array[Dictionary]([
-	{"id":"bed_blocked", "pos":Vector2(0.220,0.430)},
-	{"id":"weapon_rack_blocked", "pos":Vector2(0.360,0.275)},
-	{"id":"writing_desk_blocked", "pos":Vector2(0.630,0.300)},
-	{"id":"tea_table_blocked", "pos":Vector2(0.700,0.535)},
-	{"id":"right_cabinet_blocked", "pos":Vector2(0.845,0.600)}
-])
+walkable_probes = [
+	{"id": "hall_spawn", "pos": Vector2(0.5,0.704)},
+	{"id": "hall_center", "pos": Vector2(0.5, 0.59)},
+	{"id": "writing_desk_front", "pos": Vector2(0.555, 0.453)},
+	{"id": "weapon_rack_front", "pos": Vector2(0.36, 0.4)},
+	{"id": "tea_table_left", "pos": Vector2(0.565, 0.565)},
+	{"id": "archive_hatch", "pos": Vector2(0.375, 0.425)},
+	{"id": "archive_return", "pos": Vector2(0.375, 0.475)},
+	{"id": "hall_exit", "pos": Vector2(0.5, 0.9)}
+]
+blocked_probes = [
+	{"id": "master_bed", "pos": Vector2(0.22, 0.523)},
+	{"id": "master_weapon_rack", "pos": Vector2(0.285, 0.383)},
+	{"id": "master_writing_desk", "pos": Vector2(0.616, 0.39)},
+	{"id": "master_bookcase", "pos": Vector2(0.762, 0.395)},
+	{"id": "master_tea_table", "pos": Vector2(0.665, 0.542)},
+	{"id": "master_right_cabinet", "pos": Vector2(0.822, 0.659)},
+	{"id": "master_left_side_table", "pos": Vector2(0.178, 0.6815)},
+	{"id": "rear_left_column", "pos": Vector2(0.271, 0.3945)},
+	{"id": "rear_right_column", "pos": Vector2(0.736, 0.3945)},
+	{"id": "south_left_wall", "pos": Vector2(0.3, 0.823)},
+	{"id": "south_right_wall", "pos": Vector2(0.72, 0.823)},
+	{"id": "north_wall", "pos": Vector2(0.5, 0.29)},
+	{"id": "outside_west", "pos": Vector2(0.035, 0.59)},
+	{"id": "outside_east", "pos": Vector2(0.97, 0.59)}
+]
+visual_objects = [
+	{"id":"shell_front_left","texture":"res://art/modules/scenes_rework_20261206/front/inn_left.tres","pos":Vector2(0.5,0.5),"render_layer":"foreground","z_index":0},
+	{"id":"shell_front_right","texture":"res://art/modules/scenes_rework_20261206/front/inn_right.tres","pos":Vector2(0.5,0.5),"render_layer":"foreground","z_index":0},
+	{"id":"master_bed_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/household_bed_v1.png","pos":Vector2(0.22, 0.50911),"render_size_px":Vector2(285.88832, 190.59222),"sort_by_feet":true,"depth_sort_foot_y":0.568,"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.040045),"ground_shadow_size_px":Vector2(214,111),"modulate":Color(0.86,0.79,0.68,1)},
+	{"id":"master_weapon_rack_prop","texture":"res://art/modules/luoyang_assembled_20261016b/weapon_rack_v1.png","pos":Vector2(0.28521, 0.33297),"render_size_px":Vector2(243.67914, 162.45276),"sort_by_feet":true,"depth_sort_foot_y":0.403,"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.05603),"ground_shadow_size_px":Vector2(171,59),"modulate":Color(0.86,0.79,0.68,1)},
+	{"id":"master_writing_desk_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/writing_desk_v1.png","pos":Vector2(0.61606, 0.35157),"render_size_px":Vector2(273.15136, 182.10091),"sort_by_feet":true,"depth_sort_foot_y":0.416,"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.04623),"ground_shadow_size_px":Vector2(212,72),"modulate":Color(0.86,0.79,0.68,1)},
+	{"id":"master_bookcase_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/bookcase_v1.png","pos":Vector2(0.76231, 0.32711),"render_size_px":Vector2(289.55523, 193.03682),"sort_by_feet":true,"depth_sort_foot_y":0.414,"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.07359),"ground_shadow_size_px":Vector2(125,57),"modulate":Color(0.86,0.79,0.68,1)},
+	{"id":"master_tea_table_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/dining_table_v1.png","pos":Vector2(0.665, 0.48902),"render_size_px":Vector2(315.23541, 210.15694),"sort_by_feet":true,"depth_sort_foot_y":0.574,"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.06258),"ground_shadow_size_px":Vector2(198,84),"modulate":Color(0.86,0.79,0.68,1)},
+	{"id":"master_right_cabinet_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/wood_wardrobe_v1.png","pos":Vector2(0.82194, 0.60252),"render_size_px":Vector2(285.0816, 190.0544),"sort_by_feet":true,"depth_sort_foot_y":0.681,"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.06308),"ground_shadow_size_px":Vector2(114,63),"modulate":Color(0.86,0.79,0.68,1)},
+	{"id":"master_left_side_table_prop","texture":"res://art/modules/luoyang_assembled_interiors_20261016g/dining_table_v1.png","pos":Vector2(0.178, 0.65559),"render_size_px":Vector2(168.43461, 112.28974),"sort_by_feet":true,"depth_sort_foot_y":0.701,"visual_material":"res://art/modules/scenes_rework_20261206/interior_lamplight.tres","collision_offset":Vector2(0,0.03176),"ground_shadow_size_px":Vector2(106,58),"modulate":Color(0.86,0.79,0.68,1)}
+]

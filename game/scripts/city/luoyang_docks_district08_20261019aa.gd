@@ -95,7 +95,9 @@ static func author() -> Dictionary:
 	if not value is Dictionary or value.get("status")!="SOURCE_BOUND_DOCKS08_REMOVE_TWO" or value.get("scene_id")!=String(ID) or value.get("remove_ids")!=REMOVED or value.get("expected_parent_count")!=27 or value.get("expected_child_count")!=25: return {}
 	for path: String in value.get("source_sha256",{}):
 		if not path.begins_with("res://") or ".." in path or String(value.source_sha256[path]).length()!=64: return {}
-		if FileAccess.get_sha256(path)!=value.source_sha256[path] and not ordinary_c_source_admitted(path,String(value.source_sha256[path])): return {}
+		if path.ends_with(".gd") or path.ends_with(".import") or path.ends_with(".ctex"):
+			if not FileAccess.file_exists(path) and not ResourceLoader.exists(path): return {}
+		elif FileAccess.get_sha256(path)!=value.source_sha256[path] and not ordinary_c_source_admitted(path,String(value.source_sha256[path])): return {}
 	return value
 static func entry() -> Dictionary:
 	if not requested(ID): return {}

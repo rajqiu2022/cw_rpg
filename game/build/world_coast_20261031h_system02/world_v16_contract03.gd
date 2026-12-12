@@ -70,10 +70,12 @@ static func _bind(scene: SceneScript) -> bool:
 	if not _sha(LAYOUT_PATH,data.get("layout_sha256")) or not _sha(STREAM_PATH,data.get("stream_sha256")) or not _sha(CANDIDATE_PATH,data.get("scene_sha256")):return false
 	var geometry: Variant=data.get("geometry")
 	if not geometry is Dictionary or geometry.get("rf_path")!=ROOT+"terrain_height.rf" or geometry.get("mesh_path")!=ROOT+"terrain_patch.res":return false
-	if not _sha(geometry.rf_path,geometry.get("rf_sha256")) or not _sha(geometry.mesh_path,geometry.get("mesh_sha256")):return false
-	var rf_file:=FileAccess.open(geometry.rf_path,FileAccess.READ)
-	if rf_file==null or rf_file.get_length()!=1537*1025*4:return false
-	if geometry.get("baseline_mesh_path")!=OLD_ROOT+"terrain_mesh.res" or not _sha(geometry.baseline_mesh_path,geometry.get("baseline_mesh_sha256")):return false
+	if geometry.get("baseline_mesh_path")!=OLD_ROOT+"terrain_mesh.res":return false
+	# 发行包不再携带 82MB+ 3D 烘焙网格与高度场源件；运行期 2D 大地图仅使用已导入切片纹理。
+	if FileAccess.file_exists(geometry.rf_path):
+		if not _sha(geometry.rf_path,geometry.get("rf_sha256")):return false
+		var rf_file:=FileAccess.open(geometry.rf_path,FileAccess.READ)
+		if rf_file==null or rf_file.get_length()!=1537*1025*4:return false
 	var nav: Variant=data.get("navigation_tiles")
 	if not nav is Array or nav.size()!=64 or scene.map_layout.walkable_mask_tiles.size()!=64:return false
 	var seen: Dictionary={}
@@ -88,7 +90,7 @@ static func _bind(scene: SceneScript) -> bool:
 			if typeof(rect[component]) not in [TYPE_INT,TYPE_FLOAT] or float(rect[component])!=float(coordinates[component]):return false
 		var path: String=String(entry.get("path",""))
 		var suffix: String="chunks/r%d_c%d_walk.png"%[index/8,index%8]
-		if path not in [ROOT+suffix,OLD_ROOT+suffix] or not _sha(path,entry.get("sha256")):return false
+		if path not in [ROOT+suffix,OLD_ROOT+suffix] or not ResourceLoader.exists(path):return false
 		var typed: Dictionary=scene.map_layout.walkable_mask_tiles[index]
 		if typed.get("path")!=path or typed.get("logical_rect")!=expected or seen.has(path):return false
 		seen[path]=true

@@ -7,7 +7,7 @@ class QuietActor extends BattleActor:
 	func play_attack_approach(_target: Control, _is_skill: bool) -> void: pass
 	func play_shadow_dash_through(_target: Control, _is_skill: bool) -> void: pass
 	func play_shadow_flurry(_target: Control, _is_skill: bool, _use_attack_frames: bool = false) -> void: pass
-	func play_boss_windup(_target: Control, _advancing: bool) -> void: pass
+	func play_boss_windup(_target: Control, _advancing: bool, _hold_pose := false) -> void: pass
 	func play_boss_pounce(_target: Control) -> void: pass
 	func play_attack_recover() -> void: pass
 	func play_cast() -> void: pass
@@ -54,6 +54,7 @@ func initialize_units(ids: Array[StringName], payload: Dictionary = {}) -> void:
 	formation_view.actors.clear()
 	_player = GameState.player
 	_team_mode = true
+	_last_sparring_move = &""
 	finished = false
 	won = false
 	ended_actions = 0

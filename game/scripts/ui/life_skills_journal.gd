@@ -70,7 +70,7 @@ func _ready() -> void:
 	exit_button.texture_pressed = preload("res://art/ui/inventory/buttons/btn_x_pressed.png")
 	exit_button.ignore_texture_size = true
 	exit_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	exit_button.tooltip_text = "关闭（Esc）"
+	exit_button.tooltip_text = "关闭" if PlatformBridge.is_mobile_runtime() else "关闭（Esc）"
 	exit_button.position = Vector2(1122, 34)
 	exit_button.size = Vector2(46, 46)
 	exit_button.pressed.connect(close)
@@ -79,7 +79,10 @@ func _ready() -> void:
 
 func _select(entry: Dictionary) -> void:
 	_heading.text = entry.title
-	_body.text = "%s\n%s" % [entry.note, entry.body]
+	var body_text: String = String(entry.body)
+	if PlatformBridge.is_mobile_runtime() and entry.id == &"gathering":
+		body_text = "山道、林地和岩壁脚都有药草或矿脉。近处地面亮圈时，点击右下角“交互”采集。"
+	_body.text = "%s\n%s" % [entry.note, body_text]
 	_detail.text = entry.detail
 	_medicine.visible = entry.id == &"medicine"
 
@@ -89,7 +92,12 @@ func close() -> void:
 	queue_free()
 
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel") and not event.is_echo():
+	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		close()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_U:
 		get_viewport().set_input_as_handled()
 		close()
 

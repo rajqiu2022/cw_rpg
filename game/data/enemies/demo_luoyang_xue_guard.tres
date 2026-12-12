@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"demo_luoyang_xue_guard"
+display_name = "薛宅打手"
+portrait_path = ""
+battle_actor_path = "res://art/sprites/battle/linxi_spearmen/thug_lone/ready_01.png"
+battle_actor_scale = 1.00
+battle_actor_flip_h = false
+ready_frame_paths = PackedStringArray("res://art/sprites/battle/linxi_spearmen/thug_lone/ready_01.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/ready_02.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/ready_03.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/ready_04.png")
+move_frame_paths = PackedStringArray("res://art/sprites/battle/linxi_spearmen/thug_lone/move_01.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/move_02.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/move_03.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/move_04.png")
+attack_frame_paths = PackedStringArray("res://art/sprites/battle/linxi_spearmen/thug_lone/attack_01.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/attack_02.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/attack_03.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/attack_04.png")
+hit_frame_paths = PackedStringArray("res://art/sprites/battle/linxi_spearmen/thug_lone/hit_01.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/hit_02.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/hit_03.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/hit_04.png")
+defeat_frame_paths = PackedStringArray("res://art/sprites/battle/linxi_spearmen/thug_lone/defeat_01.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/defeat_02.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/defeat_03.png", "res://art/sprites/battle/linxi_spearmen/thug_lone/defeat_04.png")
+level = 5
+max_hp = 86
+max_mp = 18
+attack = 61
+defense = 12
+speed = 12
+skill_ids = Array[StringName]([&"basic_attack", &"heavy_swing"])
+aggression = 0.85
+drop_gold_min = 0
+drop_gold_max = 0
+drop_exp = 0

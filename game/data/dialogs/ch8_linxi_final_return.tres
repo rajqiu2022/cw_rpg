@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogScript" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="DialogScript" load_steps=30 format=3]
 [ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
 [sub_resource type="Resource" id="start"]
@@ -20,7 +20,7 @@ node_id=&"master"
 speaker="刑樊天"
 portrait_path="res://art/characters/portrait_xingfantian_master.png"
 text="这就够了。我改过的那一行已经署名认下；往后若有人再问你师承，不必替我遮，也不必只记我的错。"
-on_end="next:end"
+on_end="next:calling"
 [sub_resource type="Resource" id="end"]
 script=ExtResource("2")
 node_id=&"end"
@@ -29,9 +29,171 @@ text="师徒旧账在同一张桌上说完。若林西两式与吐纳已自修�
 set_flags=Array[Dictionary]([{"key":"ch8_linxi_final_return_done","value":true},{"key":"ch8_aftermath_returns_done","value":true}])
 complete_quest=&"q_ch8_main_13_aftermath_returns"
 on_end="chapter_end:8"
+[sub_resource type="Resource" id="calling"]
+script = ExtResource("2")
+node_id = &"calling"
+speaker = "刑樊天"
+text = "这把剑，往后你打算带到哪里去？"
+portrait_path = "res://art/characters/portrait_xingfantian_master.png"
+choices = Array[Dictionary]([{"text":"回林西开馆，把剑教给想学的人。","action":"ch8_life:school"},{"text":"沿驿路访冤，让无处投书的人能找到我。","action":"ch8_life:inquest"},{"text":"去守渡护送，让想回家的人都过得了河。","action":"ch8_life:ferry"}])
+
+[sub_resource type="Resource" id="school_independent"]
+script = ExtResource("2")
+node_id = &"school_independent"
+speaker = "旁白"
+text = "开馆那天，冷孤云只收了一束柴作束脩。那个不敢进门的孩子长大以后，也把自己的门槛削低了三寸。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="school_shen_qinghe"]
+script = ExtResource("2")
+node_id = &"school_shen_qinghe"
+speaker = "旁白"
+text = "青禾在练武场边种了止血草。第一拨徒弟出师，两人并肩坐在空院里，等草间最后一只木剑被孩子拾走。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="school_yuewuheng"]
+script = ExtResource("2")
+node_id = &"school_yuewuheng"
+speaker = "旁白"
+text = "每逢开春，无姮便同他带弟子出山。到了竹尾，两位师父把石台让给孩子，自己挤在最低的一级石阶上听风。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="school_zhao_siying"]
+script = ExtResource("2")
+node_id = &"school_zhao_siying"
+speaker = "旁白"
+text = "思颖巡诊回林西时，孩子们已会止血包扎。她给最小的弟子系好布结，才发现孤云一直在门边替她捧着热茶。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="school_qi_yunsheng"]
+script = ExtResource("2")
+node_id = &"school_qi_yunsheng"
+speaker = "旁白"
+text = "待烈云新任录事能独自开卷，云笙才来林西。第一堂课她教孩子们辨认笔迹，末了在两人的屋门上并排写下姓名。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="inquest_independent"]
+script = ExtResource("2")
+node_id = &"inquest_independent"
+speaker = "旁白"
+text = "他的剑囊里常塞着些歪歪扭扭的诉状。走得最远的一趟，只为替一个无名脚夫把真名刻回故乡的石碑。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="inquest_shen_qinghe"]
+script = ExtResource("2")
+node_id = &"inquest_shen_qinghe"
+speaker = "旁白"
+text = "青禾认得驿卒的伤，孤云认得卷上的假押。两人有时争一整路，住店时却总记得要一间朝东的房，好看清晨第一缕光。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="inquest_yuewuheng"]
+script = ExtResource("2")
+node_id = &"inquest_yuewuheng"
+speaker = "旁白"
+text = "无姮追到山口，孤云守在桥头。天黑收剑，两人又在那家面摊碰头。摊主早记熟了，一碗加葱，一碗不要。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="inquest_zhao_siying"]
+script = ExtResource("2")
+node_id = &"inquest_zhao_siying"
+speaker = "旁白"
+text = "一家收状纸，一家支药摊，两张桌子摆在同一棵榆树下。思颖留病人过夜时，孤云便挪开剑匣，给她腾出靠火的位置。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="inquest_qi_yunsheng"]
+script = ExtResource("2")
+node_id = &"inquest_qi_yunsheng"
+speaker = "旁白"
+text = "烈云的复核交给后来人那天，云笙把最后一本旧账锁好，跟孤云上了驿路。此后两人寄回的家书，总有两样笔迹。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="ferry_independent"]
+script = ExtResource("2")
+node_id = &"ferry_independent"
+speaker = "旁白"
+text = "孤云在旧渡钉了块木牌：天黑也渡。那年除夕他只载到一个赶不及归家的小贩，两个人把年饭分在船头吃了。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="ferry_shen_qinghe"]
+script = ExtResource("2")
+node_id = &"ferry_shen_qinghe"
+speaker = "旁白"
+text = "青禾坐船头看水，孤云在船尾掌舵。涨水那夜两人来回载了十七趟，最后一趟空船上，她把冻凉的手塞进他掌心。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="ferry_yuewuheng"]
+script = ExtResource("2")
+node_id = &"ferry_yuewuheng"
+speaker = "旁白"
+text = "无姮教商旅在雾里听桨辨岸，孤云护最后一船。收缆以后，两个人沿着河堤慢慢走，谁也不催谁回去。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="ferry_zhao_siying"]
+script = ExtResource("2")
+node_id = &"ferry_zhao_siying"
+speaker = "旁白"
+text = "思颖的药箱在渡船上有个固定位置。每次巡诊归来，她只须在对岸摇一下铃，孤云的桨便已经入水。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="ferry_qi_yunsheng"]
+script = ExtResource("2")
+node_id = &"ferry_qi_yunsheng"
+speaker = "旁白"
+text = "云笙交出盟印后，在渡口挂了块实价水牌。有人想买头一船，她笑着指指掌舵的人：连他来接我，也得乖乖排队。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="alliance_leader_independent"]
+script = ExtResource("2")
+node_id = &"alliance_leader_independent"
+speaker = "旁白"
+text = "冷孤云接印后的第一张盟帖，不是给掌门的，是贴到渡口和村口的。上面写着哪里能递状、见证人由谁接护、盟主的决议又该找谁复核。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="alliance_leader_shen_qinghe"]
+script = ExtResource("2")
+node_id = &"alliance_leader_shen_qinghe"
+speaker = "旁白"
+text = "冷孤云的第一道盟令，准被门派逐出的伤者先治伤再问话。青禾管药棚，不替他传令。她把一张被误退的状纸塞到他的茶碗下，等他自己发觉。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="alliance_leader_yuewuheng"]
+script = ExtResource("2")
+node_id = &"alliance_leader_yuewuheng"
+speaker = "旁白"
+text = "冷孤云以盟印召人核卷，无姮仍亲自护送远道来作证的人。散会后她把旁听席上记下的异议递给他。两人商定，听完最后一个人，才收剑回家。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="alliance_leader_zhao_siying"]
+script = ExtResource("2")
+node_id = &"alliance_leader_zhao_siying"
+speaker = "旁白"
+text = "会盟留了一席给外来验案人。思颖第一次来复核，就退回了盟主亲押的一页：病发时辰漏写。晚上孤云送来补齐的卷，还带了两碗热汤。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="alliance_leader_qi_yunsheng"]
+script = ExtResource("2")
+node_id = &"alliance_leader_qi_yunsheng"
+speaker = "旁白"
+text = "云笙把烈云的复核账交给后来人，又在会盟席上亲自签下限制盟主印权的条款。冷孤云在她名字旁落款。两人回家时聊的，倒是明早谁去买酒。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="alliance_leader_together"]
+script = ExtResource("2")
+node_id = &"alliance_leader_together"
+speaker = "旁白"
+text = "盟印留在公案上，冷孤云回林西时从不把它带回家。青禾守药棚，无姮送证人，思颖独立复核案卷。各自忙完，四人便在榆树下讲今日的事。出远门的人，说好了还会回来。"
+on_end = "next:end"
+
+[sub_resource type="Resource" id="inquest_together"]
+script = ExtResource("2")
+node_id = &"inquest_together"
+speaker = "旁白"
+text = "冷孤云仍沿驿路访冤。青禾带药，无姮护路，思颖验卷；有时四人同行，有时各奔一处。林西榆树下始终摆着四只茶盏，是他们为彼此留的家。"
+on_end = "next:end"
+
 [resource]
 script=ExtResource("1")
 dialog_id=&"ch8_linxi_final_return"
 required_story_flag = &"chapter7_complete"
 entry_node_id=&"start"
-nodes=Array[Resource]([SubResource("start"),SubResource("report"),SubResource("master"),SubResource("end")])
+nodes=Array[Resource]([SubResource("start"),SubResource("report"),SubResource("master"),SubResource("end"), SubResource("calling"), SubResource("school_independent"), SubResource("school_shen_qinghe"), SubResource("school_yuewuheng"), SubResource("school_zhao_siying"), SubResource("school_qi_yunsheng"), SubResource("inquest_independent"), SubResource("inquest_shen_qinghe"), SubResource("inquest_yuewuheng"), SubResource("inquest_zhao_siying"), SubResource("inquest_qi_yunsheng"), SubResource("ferry_independent"), SubResource("ferry_shen_qinghe"), SubResource("ferry_yuewuheng"), SubResource("ferry_zhao_siying"), SubResource("ferry_qi_yunsheng"), SubResource("alliance_leader_independent"), SubResource("alliance_leader_shen_qinghe"), SubResource("alliance_leader_yuewuheng"), SubResource("alliance_leader_zhao_siying"), SubResource("alliance_leader_qi_yunsheng"), SubResource("alliance_leader_together"), SubResource("inquest_together")])

@@ -30,6 +30,8 @@ func configure_from_stats(id: StringName, side: Team, value: CharacterStats) -> 
 	definition_id = id
 	team = side
 	stats = value
+	if value.armor_guard_status != null:
+		status_effects = value.armor_guard_status
 	display_name = value.display_name
 	portrait_path = value.portrait_path
 
@@ -71,7 +73,16 @@ func status_summary() -> String:
 			"field_edge": label = "砺锋"
 			"clear_sight": label = "明目"
 			"armor_break": label = "破甲"
-			"armor_break_percent": continue
+			"armor_break_percent", "poison_stacks", "poison_flat", "stance_ticks", "split_mind_cd", "vulnerable_percent", "damage_boost_percent", "redirect_percent": continue
+			"split_mind_def":
+				parts.append("分神固守(防+50%)")
+				continue
+			"split_mind_next":
+				parts.append("下回合双动")
+				continue
+			"stance_mode":
+				parts.append("重甲护身" if turns == 1 else "罡气护脉")
+				continue
 			"field_focus": label = "凝锋"
 			"field_breath": label = "归息"
 			"field_guard": label = "固元"

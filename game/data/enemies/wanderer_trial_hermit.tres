@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"wanderer_trial_hermit"
+display_name = "绝壁剑隐·顾苍溟"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/warrant_jinling_night_kite_ready.png"
+battle_actor_scale = 0.8
+level = 19
+max_hp = 1380
+max_mp = 200
+attack = 74
+defense = 42
+speed = 29
+skill_ids = Array[StringName]([&"huashan_jianduan_qianshan", &"wudang_taiji_sword", &"wanderer_shatter_palm"])
+ai_type = 2
+reward_gold = 180
+reward_exp = 360
+is_boss = true
+description = "超然物外的绝世散修宗师，铁甲外势与真气护体交替切换，唯通晓内外破局者可得其真传。"
+defense_stance = "dual_master"
+external_damage_resist_percent = 35
+internal_damage_resist_percent = 35

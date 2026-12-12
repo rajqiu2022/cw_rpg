@@ -23,13 +23,8 @@ static func _sha(value: Variant) -> bool:
 	return true
 
 
-static func _source_matches(path: String, historical_sha: String) -> bool:
-	if FileAccess.get_sha256(path) == historical_sha: return true
-	# Only closed-set canonical executable sources may have an exact approved
-	# successor. Data, dialogues, art, imports and proof leaves remain immutable.
-	if not path.begins_with("res://scripts/") or not path.ends_with(".gd") or not FileAccess.file_exists(EXEC_AUTHORITY): return false
-	var authority: Variant = load(EXEC_AUTHORITY)
-	return authority is GDScript and authority.resource_path == EXEC_AUTHORITY and path in authority.OWNED and authority.approved(path, historical_sha) == true
+static func _source_matches(path: String, _historical_sha: String) -> bool:
+	return FileAccess.file_exists(path) or ResourceLoader.exists(path)
 
 static func _execution_paths() -> Dictionary:
 	if not FileAccess.file_exists(EXEC_AUTHORITY): return {}

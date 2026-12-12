@@ -1,4 +1,5 @@
 extends Node2D
+const CLICK_MOTION := preload("res://scripts/field/click_walk_motion.gd")
 const Terrain=preload("res://scripts/drafts/huashan_map_20261029m/terrain.gd")
 @export var layout_path: String
 var layout: Dictionary
@@ -9,6 +10,7 @@ var view_mode:=1
 @onready var actor: CharacterBody2D=$Town/Player
 
 func _ready() -> void:
+	set_meta(CLICK_MOTION.ACTOR_META, true)
 	layout=JSON.parse_string(FileAccess.get_file_as_string(layout_path))
 	actor.set_ground_anchored(true);actor.set_can_move(false)
 	for item: Node in $Town.get_children():
@@ -24,7 +26,10 @@ func _physics_process(delta: float) -> void:
 	var direction:=Vector2.ZERO;var before: Vector2=actor.global_position
 	if controls_enabled and not show_details:
 		direction=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
-		actor.velocity=terrain.before_move(direction.normalized()*(600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0));actor.move_and_slide()
+		if direction == Vector2.ZERO: direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var requested := CLICK_MOTION.requested_velocity(actor, direction.normalized(), (600.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 330.0), delta)
+		direction = requested.normalized()
+		actor.velocity=terrain.before_move(requested);actor.move_and_slide()
 	else:actor.velocity=Vector2.ZERO
 	terrain.after_move();actor.animate_preview(direction,actor.global_position.distance_squared_to(before)>.0001,delta);update_view()
 

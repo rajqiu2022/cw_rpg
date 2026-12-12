@@ -109,11 +109,13 @@ npcs = [
 		"pos": Vector2(0.735, 0.550),
 		"portrait_path": "res://art/characters/companions/portrait_shen_qinghe_v1.png",
 		"sprite_path": "res://art/characters/companions/npc_shen_qinghe_idle_down_25d_4f_v1_runtime.png",
+		"conversation_sprite_paths": {"left": "res://art/characters/companions/shen_qinghe_village_stop_left.png", "right": "res://art/characters/companions/shen_qinghe_village_stop_right.png"},
 		"dialog_id": "linxi_companion_shen_qinghe",
+		"require_flag": "master_training_done",
 		"dialog_variants": [{"dialog_id": "linxi_companion_shen_qinghe_offer", "require_flags": ["shen_qinghe_reunion_spoken"]}],
 		"hide_flag": "companion_shen_qinghe_joined",
 		"sprite_quality": "full_body_reviewed",
-		"scale": 0.94
+		"scale": 0.47
 	}
 ]
 exits = [

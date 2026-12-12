@@ -64,7 +64,7 @@ func rebuild_business()->void:
 		zone.configure_marker(zone.position,_world_size,Vector2(0,-height))
 func _physics_process(_delta:float)->void:
 	if not is_instance_valid(native_town):return
-	native_town.controls_enabled=not _system_panel_open and not DialogPlayer.is_playing() and not native_town.show_details and not _scene_rebuilding and not bool(LoadingManager.get("_transition_active"))
+	native_town.controls_enabled=_player.can_move and not _system_panel_open and not DialogPlayer.is_playing() and not native_town.show_details and not _scene_rebuilding and not bool(LoadingManager.get("_transition_active"))
 	if _scene_rebuilding or bool(LoadingManager.get("_transition_active")) or SceneRouter.get("_current_field_id")!=_current_scene.scene_id:return
 	SceneRouter.set_field_return_spawn(_player.position/_world_size)
 func _process(_delta:float)->void:
@@ -75,9 +75,19 @@ func _process(_delta:float)->void:
 		_primary_hud.set_hint_text("WASD移动 · Shift快走 · 空格交谈/查看 · M大地图")
 	for npc in _npc_nodes:
 		if not is_instance_valid(npc) or npc.is_queued_for_deletion():continue
-		npc.set_ground_anchored(true);npc.sprite.position.y-=native_town.terrain.elevation(npc.get_meta("sect_floor"));npc.z_as_relative=false;npc.z_index=native_town.foot_depth(npc.position.y)
+		if not npc.has_meta("native_depth"):
+			npc.set_meta("native_depth", _native_npc_depth)
+		npc.set_ground_anchored(true)
+		npc.sprite.position.y -= native_town.terrain.elevation(npc.get_meta("sect_floor"))
+		npc.refresh_depth_sort()
+
+func _native_npc_depth(npc: NPCNode) -> int:
+	var depth_y := npc.global_position.y
+	if native_town.has_meta("sort_projected_feet"):
+		depth_y -= native_town.terrain.elevation(npc.get_meta("sect_floor"))
+	return native_town.foot_depth(depth_y)
 func interact()->void:
-	if DialogPlayer.is_playing() or _system_panel_open:return
+	if not is_instance_valid(_player) or not _player.can_move or DialogPlayer.is_playing() or _system_panel_open:return
 	var level:int=native_town.terrain.actor_level
 	for npc in _npc_nodes:
 		if npc.get_meta("sect_floor")==level and npc.try_interact():return
@@ -87,7 +97,6 @@ func interact()->void:
 		if is_instance_valid(area) and area.overlaps_body(_player):
 			var d:Dictionary=area.get_meta("trigger_data",{})
 			if d.get("sect_floor",0)==level:_on_trigger_zone_entered(_player,d);return
-	native_town.examine()
 func _on_trigger_zone_entered(body:Node2D,data:Dictionary)->void:
 	if data.get("sect_floor",0)!=native_town.terrain.actor_level:return
 	super._on_trigger_zone_entered(body,data)
@@ -105,6 +114,8 @@ func _refresh_scene_preserving_player()->void:
 	_refresh_gold();_refresh_quest_panel()
 	if is_instance_valid(native_town):rebuild_business()
 func _on_exit_triggered(target:String,pos:Vector2,source:Vector2)->void:
+	if _block_linxi_exit_without_sword(target):
+		return
 	if SceneRouter.is_world_map_scene(StringName(target)):
 		SceneRouter.go_world_map()
 	else:super._on_exit_triggered(target,pos,source)

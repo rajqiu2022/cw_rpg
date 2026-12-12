@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"wanderer_trial_blade"
+display_name = "独臂刀客·陆断崖"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_red_scar_ready.png"
+battle_actor_scale = 0.756
+battle_actor_use_exact_scale = true
+level = 11
+max_hp = 640
+max_mp = 90
+attack = 44
+defense = 28
+speed = 20
+skill_ids = Array[StringName]([&"heavy_swing", &"gufeng_kaishan_yidao"])
+ai_type = 2
+reward_gold = 80
+reward_exp = 160
+is_boss = true
+description = "隐居荒驿的独臂刀客，重刀沉稳铁骨护身，专以破甲重斩考验散修锋芒。"
+defense_stance = "heavy_armor"
+external_damage_resist_percent = 40
+internal_damage_resist_percent = 10

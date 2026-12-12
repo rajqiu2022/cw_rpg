@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1_dialog"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="node_wine"]
+script = ExtResource("2_node")
+node_id = &"start"
+speaker = "刑樊天"
+portrait_path = "res://art/characters/portrait_xingfantian_master.png"
+text = "这葫芦林西酒给你留着。有空位就带上，路上能用得着。"
+give_items = Array[Dictionary]([{"id": "linxi_jiu", "count": 1, "once_flag": "got_linxi_jiu"}])
+
+[resource]
+script = ExtResource("1_dialog")
+dialog_id = &"ch1_linxi_wine_reminder"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("node_wine")])

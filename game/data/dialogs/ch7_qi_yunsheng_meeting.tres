@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogScript" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="DialogScript" load_steps=12 format=3]
 [ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
 [sub_resource type="Resource" id="start"]
@@ -38,9 +38,37 @@ script = ExtResource("2")
 node_id = &"close"
 speaker = "冷孤云"
 text = "我记下你的署名，也会核你的原页。另一边若有人肯说出是谁在用死者的权限，这两条线才算真正接上。"
+on_end = "next:qi_signature"
+[sub_resource type="Resource" id="qi_signature"]
+script = ExtResource("2")
+node_id = &"qi_signature"
+speaker = "戚云笙"
+text = "信末那三个字，我写了又刮。你拆信的时候，先看的是烈云的印，还是我的名字？"
+choices = Array[Dictionary]([{"text":"先认出你的字。印可以借，收笔那一钩借不来。","next":"qi_signature1","personal_answer":{"who":"qi_yunsheng","moment":"qi_signature","delta":6,"invite":true}},{"text":"先验印，才敢相信提笔的人平安。","next":"qi_signature2","personal_answer":{"who":"qi_yunsheng","moment":"qi_signature","delta":2}},{"text":"先验印。你我做彼此能信赖的盟友就好。","next":"qi_signature3","personal_answer":{"who":"qi_yunsheng","moment":"qi_signature","delta":0,"invite":false}}])
+
+[sub_resource type="Resource" id="qi_signature1"]
+script = ExtResource("2")
+node_id = &"qi_signature1"
+speaker = "戚云笙"
+text = "连收笔都记得……那我下回给你写信，就不盖印了。"
 on_end = "end"
+
+[sub_resource type="Resource" id="qi_signature2"]
+script = ExtResource("2")
+node_id = &"qi_signature2"
+speaker = "戚云笙"
+text = "是该如此。下一封我多写一句平安，省你猜。"
+on_end = "end"
+
+[sub_resource type="Resource" id="qi_signature3"]
+script = ExtResource("2")
+node_id = &"qi_signature3"
+speaker = "戚云笙"
+text = "盟友。好，我记下了。我的名字，你随时可以拿去核证。"
+on_end = "end"
+
 [resource]
 script = ExtResource("1")
 dialog_id = &"ch7_qi_yunsheng_meeting"
 entry_node_id = &"start"
-nodes = Array[Resource]([SubResource("start"), SubResource("hero"), SubResource("admit"), SubResource("record"), SubResource("close")])
+nodes = Array[Resource]([SubResource("start"), SubResource("hero"), SubResource("admit"), SubResource("record"), SubResource("close"), SubResource("qi_signature"), SubResource("qi_signature1"), SubResource("qi_signature2"), SubResource("qi_signature3")])

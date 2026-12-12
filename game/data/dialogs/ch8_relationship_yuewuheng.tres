@@ -7,12 +7,12 @@ node_id=&"start"
 speaker="悦无姮"
 portrait_path="res://art/characters/portrait_yuewuxing_meeting.png"
 text="从竹尾救人到今日公示，我们并肩时最多说的是下一步去哪，很少说路走完以后怎么办。"
-on_end="next:choice"
+on_end="next:answer"
 [sub_resource type="Resource" id="choice"]
 script=ExtResource("2")
-node_id=&"choice"
-speaker=""
-text="长期同行最深的是悦无姮。如何回应？"
+node_id=&"answer"
+speaker="冷孤云"
+text="有些话，我想当面说。"
 choices=Array[Dictionary]([{"text":"此案已结，下一段路仍可双剑同行","next":"together","set_flag":{"ch8_relationship_choice_yuewuheng":true}},{"text":"各守自己的路，仍以江湖故交相见","next":"independent","set_flag":{"ch8_relationship_choice_independent":true}}])
 [sub_resource type="Resource" id="together"]
 script=ExtResource("2")

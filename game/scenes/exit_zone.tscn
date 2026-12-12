@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://bjxl66x6y3hy2"]
 
 [ext_resource type="Script" uid="uid://dvqtmnqeiai8h" path="res://scripts/field/exit_zone.gd" id="1_exit"]
-[ext_resource type="Texture2D" path="res://art/ui/field_hud/portal_arrow_amber_v2.png" id="2_marker"]
+[ext_resource type="Texture2D" path="res://art/ui/field_hud/click_walk_water_drop.png" id="2_marker"]
+[ext_resource type="Texture2D" path="res://art/ui/field_hud/click_walk_water_ring.png" id="3_ripple"]
 
 [sub_resource type="RectangleShape2D" id="RectShape_Exit"]
 size = Vector2(100, 200)
@@ -31,9 +32,17 @@ visible = false
 
 [node name="MarkerVisual" type="Sprite2D" parent="."]
 position = Vector2(0, -40)
-scale = Vector2(0.080, 0.080)
+scale = Vector2(0.34, 0.34)
+texture_filter = 2
 texture = ExtResource("2_marker")
+flip_v = true
 z_index = 30
+
+[node name="MarkerRipple" type="Sprite2D" parent="."]
+visible = false
+texture_filter = 2
+texture = ExtResource("3_ripple")
+z_index = 29
 
 [node name="Indicator" type="Label" parent="."]
 offset_left = -66.0
@@ -51,6 +60,7 @@ z_index = 31
 visible = false
 
 [node name="Prompt" type="Label" parent="." unique_id=124820349]
+mouse_filter = 2
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5

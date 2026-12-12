@@ -17,10 +17,12 @@ const SFX_BUS := &"SFX"
 const UI_BUS  := &"UI"
 const VOICE_BUS := &"Voice"
 const SFX_POOL_SIZE := 8
+const VOICE_CACHE_LIMIT := 32
+const SFX_CACHE_LIMIT := 128
 const FIELD_SCENE_DIR := "res://data/scenes/"
 const MUSIC_CATALOG := preload("res://scripts/audio/music_catalog.gd")
-const DEFAULT_FIELD_BGM := "res://art/audio/bgm/bgm_village_day_v4.wav"
-const DEFAULT_BATTLE_BGM := "res://art/audio/bgm/wuxia_20261011/battle_default.wav"
+const DEFAULT_FIELD_BGM := "res://art/audio/bgm/bgm_village_day_v4.ogg"
+const DEFAULT_BATTLE_BGM := "res://art/audio/bgm/wuxia_20261011/battle_default.ogg"
 const DEFAULT_ATTACK_SFX := "res://art/audio/free/sfx_blade_light_wuxia_v2.wav"
 const DEFAULT_SKILL_SFX := "res://art/audio/free/sfx_palm_burst_wuxia_v2.wav"
 const DEFAULT_HIT_SFX := "res://art/audio/free/sfx_hit_body_wuxia_v2.wav"
@@ -29,10 +31,18 @@ const BLADE_ATTACK_SFX := "res://art/audio/free/sfx_blade_whoosh_wuxia_v2.wav"
 const STAFF_ATTACK_SFX := "res://art/audio/free/sfx_staff_whoosh_wuxia_v2.wav"
 const PALM_ATTACK_SFX := "res://art/audio/free/sfx_palm_burst_wuxia_v2.wav"
 const METAL_HIT_SFX := "res://art/audio/free/sfx_hit_metal_wuxia_v2.wav"
+const BASIC_SFX_DIR := "res://art/audio/battle/"
+const BASIC_WEAPON_SFX := {
+	&"sword": {&"attack": BASIC_SFX_DIR + "basic_sword_swing.wav", &"hit": BASIC_SFX_DIR + "basic_sword_hit.wav"},
+	&"blade": {&"attack": BASIC_SFX_DIR + "basic_blade_swing.wav", &"hit": BASIC_SFX_DIR + "basic_blade_hit.wav"},
+	&"staff": {&"attack": BASIC_SFX_DIR + "basic_staff_swing.wav", &"hit": BASIC_SFX_DIR + "basic_staff_hit.wav"},
+	&"palm": {&"attack": BASIC_SFX_DIR + "basic_palm_swing.wav", &"hit": BASIC_SFX_DIR + "basic_palm_hit.wav"},
+	&"hidden": {&"attack": BASIC_SFX_DIR + "basic_hidden_throw.wav", &"hit": BASIC_SFX_DIR + "basic_hidden_hit.wav"},
+}
 const DEFAULT_DEFEND_SFX := "res://art/audio/free/sfx_defend_free_v1.wav"
 const DEFAULT_CONFIRM_SFX := "res://art/audio/free/sfx_ui_confirm_free_v1.wav"
 const DEFAULT_VICTORY_SFX := "res://art/audio/free/sfx_victory_free_v1.wav"
-const DEFAULT_VICTORY_MUSIC := "res://art/audio/bgm/bgm_victory_v4_approved.wav"
+const DEFAULT_VICTORY_MUSIC := "res://art/audio/bgm/bgm_victory_v4_approved.ogg"
 
 var bgm_player: AudioStreamPlayer
 var _bgm_player_a: AudioStreamPlayer
@@ -46,9 +56,13 @@ var _music_sting_request_id := 0
 var bgm_volume: float = 0.4
 var sfx_volume: float = 1.0
 var ui_volume: float = 1.0
+var dialog_voice_enabled: bool = true
 
 var _current_bgm_path: String = ""
 var _current_bgm_context: String = ""
+var _voice_cache: Dictionary = {}
+var _voice_cache_order: Array[String] = []
+var _sfx_cache_order: Array[String] = []
 var _bgm_request_id: int = 0
 var _bgm_stop_pending := false
 var _bgm_fade_tweens: Dictionary = {}
@@ -66,6 +80,7 @@ var _story_dialog_id: StringName = &""
 var _story_bgm_path := ""
 var _story_restore_path := ""
 var _story_restore_context := ""
+var _story_restore_position: float = -1.0
 
 func _ready() -> void:
 	_web_audio_unlocked = not OS.has_feature("web")
@@ -139,7 +154,7 @@ func _warmup_audio_device() -> void:
 
 # --- BGM ---
 
-func play_bgm(path: String, crossfade: float = 0.18, context: String = "") -> void:
+func play_bgm(path: String, crossfade: float = 0.18, context: String = "", start_position: float = -1.0) -> void:
 	if path.is_empty():
 		return
 	path = _normalized_audio_path(path)
@@ -182,6 +197,8 @@ func play_bgm(path: String, crossfade: float = 0.18, context: String = "") -> vo
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	elif stream is AudioStreamMP3:
 		(stream as AudioStreamMP3).loop = true
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
 
 	_bgm_request_id += 1
 	var previous := bgm_player
@@ -191,7 +208,11 @@ func play_bgm(path: String, crossfade: float = 0.18, context: String = "") -> vo
 	incoming.stream = stream
 	incoming.stream_paused = false
 	incoming.volume_db = -30.0
-	incoming.play(0.0 if MUSIC_CATALOG.is_adopted_loop(path) else _contextual_start_position(stream, context))
+	var seek_pos: float = 0.0 if MUSIC_CATALOG.is_adopted_loop(path) else _contextual_start_position(stream, context)
+	if start_position >= 0.0:
+		var total_len := stream.get_length()
+		seek_pos = fposmod(start_position, total_len) if total_len > 0.5 else 0.0
+	incoming.play(seek_pos)
 	bgm_player = incoming
 	_current_bgm_path = path
 	_current_bgm_context = context
@@ -208,7 +229,12 @@ func _normalized_audio_path(path: String) -> String:
 		var uid := ResourceUID.text_to_id(normalized)
 		if ResourceUID.has_id(uid):
 			normalized = ResourceUID.get_id_path(uid)
-	return normalized.simplify_path()
+	normalized = normalized.simplify_path()
+	if normalized.ends_with(".wav") and normalized.contains("/audio/bgm/"):
+		var ogg_candidate := normalized.get_basename() + ".ogg"
+		if ResourceLoader.exists(ogg_candidate):
+			return ogg_candidate
+	return normalized
 
 
 func _cancel_pending_bgm_stop() -> void:
@@ -301,13 +327,15 @@ func _stop_outgoing_bgm_after_fade(player: AudioStreamPlayer, duration: float) -
 
 func ensure_bgm_for_scene(scene_id: StringName) -> void:
 	var path := "%s%s.tres" % [FIELD_SCENE_DIR, String(scene_id)]
-	if not ResourceLoader.exists(path):
-		play_bgm(DEFAULT_FIELD_BGM, 0.12, String(scene_id))
-		return
-	var scene := load(path) as SceneScript
-	var requested := scene.bgm_path if scene != null else ""
-	requested = MUSIC_CATALOG.scene_bgm(scene_id, _normalized_audio_path(requested))
+	var legacy := ""
+	if ResourceLoader.exists(path):
+		var scene := load(path) as SceneScript
+		legacy = scene.bgm_path if scene != null else ""
+	var requested := MUSIC_CATALOG.scene_bgm(scene_id, _normalized_audio_path(legacy))
 	if requested.is_empty() or not ResourceLoader.exists(requested):
+		# 未单独配置曲目的程序化室内/过渡场景，若当前已有非战斗场景曲在播，保持续播不强行切歌重头
+		if not _current_bgm_path.is_empty() and not _current_bgm_context.begins_with("battle:") and bgm_player != null and (bgm_player.playing or bgm_player.stream_paused):
+			return
 		requested = DEFAULT_FIELD_BGM
 	play_bgm(requested, 0.12, String(scene_id))
 
@@ -339,6 +367,16 @@ func get_current_bgm() -> String:
 	return _current_bgm_path
 
 
+func get_current_bgm_context() -> String:
+	return _current_bgm_context
+
+
+func get_current_bgm_position() -> float:
+	if bgm_player != null and (bgm_player.playing or bgm_player.stream_paused):
+		return bgm_player.get_playback_position()
+	return -1.0
+
+
 func _story_music_context() -> String:
 	return "dialog:%s" % String(_story_dialog_id)
 
@@ -348,6 +386,7 @@ func _clear_story_music() -> void:
 	_story_bgm_path = ""
 	_story_restore_path = ""
 	_story_restore_context = ""
+	_story_restore_position = -1.0
 
 
 func _begin_dialog_music(dialog_id: StringName, path: String) -> void:
@@ -356,12 +395,14 @@ func _begin_dialog_music(dialog_id: StringName, path: String) -> void:
 		return
 	if _current_bgm_context.begins_with("battle:") or _pending_bgm_context.begins_with("battle:"):
 		return
+	path = _normalized_audio_path(path)
 	if not ResourceLoader.exists(path):
 		push_warning("[AudioManager] Dialogue BGM not found: %s" % path)
 		return
 	if _story_dialog_id == &"":
 		_story_restore_path = _pending_bgm_path if not _web_audio_unlocked else _current_bgm_path
 		_story_restore_context = _pending_bgm_context if not _web_audio_unlocked else _current_bgm_context
+		_story_restore_position = get_current_bgm_position() if _web_audio_unlocked else -1.0
 	_story_dialog_id = dialog_id
 	_story_bgm_path = path
 	play_bgm(path, 0.18, _story_music_context())
@@ -389,6 +430,7 @@ func _restore_dialog_music() -> void:
 	var owned_path := _story_bgm_path
 	var restore_path := _story_restore_path
 	var restore_context := _story_restore_context
+	var restore_pos := _story_restore_position
 	_clear_story_music()
 	# Local dialog_ended subscribers may already route, start another dialogue,
 	# stop music or begin a battle before EventBus.dialog_ended reaches us.
@@ -398,7 +440,8 @@ func _restore_dialog_music() -> void:
 		return
 	if restore_path.is_empty():
 		restore_path = DEFAULT_FIELD_BGM
-	play_bgm(restore_path, 0.18, restore_context)
+		restore_pos = -1.0
+	play_bgm(restore_path, 0.22, restore_context, restore_pos)
 
 
 func _on_dialog_music_ended(dialog_id: StringName) -> void:
@@ -530,6 +573,8 @@ func _enable_stream_loop(stream: AudioStream) -> void:
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	elif stream is AudioStreamMP3:
 		(stream as AudioStreamMP3).loop = true
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
 
 
 func _fade_ambience_to(target_db: float, duration: float) -> void:
@@ -581,6 +626,9 @@ func _preload_core_battle_sfx() -> void:
 		"res://art/audio/free/sfx_legendary_title_reveal_v2.wav",
 	]:
 		_load_cached_audio(path)
+	for cues: Dictionary in BASIC_WEAPON_SFX.values():
+		for path: String in cues.values():
+			_load_cached_audio(path)
 
 
 func _on_sfx_requested(path: String, volume_offset: float) -> void:
@@ -600,8 +648,8 @@ func play_voice(path: String) -> void:
 
 
 func play_dialog_voice(path: String) -> void:
-	if path.is_empty(): return
-	var stream: AudioStream = _load_cached_audio(path)
+	if not dialog_voice_enabled or path.is_empty(): return
+	var stream: AudioStream = _load_cached_voice(path)
 	if stream == null: return
 	# 不要 await — 直接切换流开始播放
 	_voice_player.stop()
@@ -610,12 +658,22 @@ func play_dialog_voice(path: String) -> void:
 
 
 func play_narration(path: String) -> void:
-	if path.is_empty(): return
-	var stream: AudioStream = _load_cached_audio(path)
+	if not dialog_voice_enabled or path.is_empty(): return
+	var stream: AudioStream = _load_cached_voice(path)
 	if stream == null: return
 	_narrator_player.stop()
 	_narrator_player.stream = stream
 	_narrator_player.play(0.0)
+
+
+func set_dialog_voice_enabled(enabled: bool) -> void:
+	dialog_voice_enabled = enabled
+	if not dialog_voice_enabled:
+		stop_voice()
+
+
+func is_dialog_voice_enabled() -> bool:
+	return dialog_voice_enabled
 
 func stop_voice() -> void:
 	_voice_player.stop()
@@ -633,8 +691,34 @@ func is_narration_playing() -> bool:
 	return _narrator_player.playing
 
 
+func clear_voice_cache() -> void:
+	_voice_cache.clear()
+	_voice_cache_order.clear()
+
+
 func preload_audio(path: String) -> void:
-	_load_cached_audio(path)
+	if path.contains("/voices/"):
+		_load_cached_voice(path)
+	else:
+		_load_cached_audio(path)
+
+
+func _load_cached_voice(path: String) -> AudioStream:
+	var stream: AudioStream = _voice_cache.get(path)
+	if stream != null:
+		_voice_cache_order.erase(path)
+		_voice_cache_order.append(path)
+		return stream
+	if not ResourceLoader.exists(path):
+		return null
+	stream = load(path) as AudioStream
+	if stream != null:
+		_voice_cache[path] = stream
+		_voice_cache_order.append(path)
+		while _voice_cache_order.size() > VOICE_CACHE_LIMIT:
+			var evicted: String = _voice_cache_order.pop_front()
+			_voice_cache.erase(evicted)
+	return stream
 
 
 func _load_cached_audio(path: String) -> AudioStream:
@@ -646,6 +730,10 @@ func _load_cached_audio(path: String) -> AudioStream:
 	stream = load(path) as AudioStream
 	if stream != null:
 		_sfx_cache[path] = stream
+		_sfx_cache_order.append(path)
+		while _sfx_cache_order.size() > SFX_CACHE_LIMIT:
+			var evicted: String = _sfx_cache_order.pop_front()
+			_sfx_cache.erase(evicted)
 	return stream
 
 # --- Volume ---

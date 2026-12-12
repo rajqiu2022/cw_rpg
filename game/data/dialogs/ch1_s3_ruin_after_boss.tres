@@ -7,7 +7,7 @@
 script = ExtResource("2_dnode")
 node_id = &"start"
 speaker = ""
-text = "[i]赵无忌倒在桌前。片刻后，他以刀撑地，勉强支起身。[/i]"
+text = "[i]赵无忌跌撞到桌沿，以刀撑地。冷孤云握剑的手仍在抖，剑尖几乎碰上了石砖。[/i]"
 on_end = "next:n2"
 
 [sub_resource type="Resource" id="node_2"]
@@ -16,7 +16,7 @@ node_id = &"n2"
 speaker = "赵无忌"
 voice_emotion = "weary"
 portrait_path = "res://art/characters/battle_boss_zhao_wuji_v1.png"
-text = "好剑。可你毕竟初出茅庐——真以为赢了一招，就能把我留下？"
+text = "方才你若再进半步，我已经没命了。怎么，那半步不敢走？"
 on_end = "next:n3"
 
 [sub_resource type="Resource" id="node_3"]
@@ -24,7 +24,7 @@ script = ExtResource("2_dnode")
 node_id = &"n3"
 speaker = "冷孤云"
 portrait_path = "res://art/characters/protagonist_portrait.png"
-text = "你已无路可退。放下兵器，把活口送往何处说清楚。"
+text = "我……不是来杀你的。你把名册留下，我现在就退开。"
 on_end = "field_cutscene:zhao_qinggong_escape"
 
 [resource]

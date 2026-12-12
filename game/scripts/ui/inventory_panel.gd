@@ -84,6 +84,9 @@ func _ready() -> void:
 	add_child(_reading_panel)
 
 	_close_btn.pressed.connect(close)
+	var main_panel := get_node_or_null("MainPanel") as Control
+	if main_panel != null:
+		preload("res://scripts/ui/lacquer_ui.gd").fit_mobile_modal(main_panel, 0.92, 0.94, 1.45)
 	_setup_tabs()
 	_create_context_menu()
 	_btn_use.pressed.connect(func(): _on_use_selected())
@@ -92,6 +95,9 @@ func _ready() -> void:
 	Inventory.slots_changed.connect(_refresh)
 	GameState.player_changed.connect(_refresh)
 	EventBus.item_read_requested.connect(_on_item_read_requested)
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_signal("locale_changed"):
+		loc.locale_changed.connect(func(_l: String) -> void: _refresh())
 	_refresh()
 
 
@@ -192,6 +198,67 @@ func _set_filter_internal(key: String, emit_events: bool) -> void:
 	_refresh()
 
 
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr(text: String) -> String:
+	if text.is_empty():
+		return ""
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text
+
+
+func _set_en_chrome(btn: TextureButton, caption: String, active: bool = false, font_size: int = 16) -> void:
+	if btn == null:
+		return
+	var en := _is_en()
+	var overlay := btn.get_node_or_null("_EnChrome") as Panel
+	if not en:
+		if overlay != null:
+			overlay.visible = false
+		return
+	if overlay == null:
+		overlay = Panel.new()
+		overlay.name = "_EnChrome"
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var lbl := Label.new()
+		lbl.name = "Lbl"
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		overlay.add_child(lbl)
+		btn.add_child(overlay)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#1b3a40") if active else Color("#102026")
+	style.border_color = Color("#e5c06b") if active else Color("#6e8488")
+	style.set_border_width_all(2 if active else 1)
+	style.set_corner_radius_all(5)
+	overlay.add_theme_stylebox_override("panel", style)
+	var lbl_node := overlay.get_node("Lbl") as Label
+	lbl_node.text = caption
+	lbl_node.add_theme_font_size_override("font_size", font_size)
+	lbl_node.add_theme_color_override("font_color", Color("#f5dc99") if active else Color("#d8e3e0"))
+	overlay.visible = true
+
+
+func _sync_localized_buttons() -> void:
+	var tab_en := {"all": "All", "consumable": "Items", "equipment": "Gear", "key": "Story", "material": "Mats"}
+	for key in tab_en:
+		_set_en_chrome(_tab_btn(key), tab_en[key], key == _current_filter, 16)
+	_set_en_chrome(_btn_use, "Use", false, 16)
+	_set_en_chrome(_btn_equip, "Equip", false, 16)
+	_set_en_chrome(_btn_drop, "Drop", false, 16)
+	_set_en_chrome(_close_btn, "Close", false, 16)
+
+
 func _update_tab_highlights() -> void:
 	for key in TAB_TEX:
 		var btn: TextureButton = _tab_btn(key)
@@ -204,6 +271,7 @@ func _update_tab_highlights() -> void:
 			btn.texture_normal = t["n"]
 			btn.texture_hover = t["s"]
 			btn.texture_pressed = t["p"]
+	_sync_localized_buttons()
 
 
 func _refresh() -> void:
@@ -215,7 +283,7 @@ func _refresh() -> void:
 	var shown: Array[Dictionary] = _filtered_slots()
 	if shown.is_empty():
 		var empty: Label = Label.new()
-		empty.text = "暂无物品"
+		empty.text = "No items" if _is_en() else "暂无物品"
 		empty.add_theme_color_override("font_color", Color(0.48, 0.58, 0.64, 1))
 		empty.add_theme_font_size_override("font_size", 18)
 		_slot_grid.add_child(empty)
@@ -239,7 +307,7 @@ func _refresh() -> void:
 
 func _filtered_slots() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for s in Inventory.slots:
+	for s in Inventory.bag_slots():
 		var item: Item = s.get("item")
 		if item == null: continue
 		if not _passes_filter(item): continue
@@ -377,9 +445,9 @@ func _on_cell_input(ev: InputEvent, item: Item, count: int, instance_id: String,
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			if item is Equipment:
 				if Inventory.is_instance_equipped(instance_id):
-					Inventory.unequip((item as Equipment).slot)
+					Inventory.unequip((item as Equipment).slot, true)
 				else:
-					Inventory.equip_instance(instance_id)
+					Inventory.equip_instance(instance_id, true)
 				# If not already in equipment mode, switch to it
 				if _current_filter != "equipment":
 					EventBus.ui_requested.emit(&"equipment")
@@ -511,24 +579,36 @@ func _show_detail(item: Item, count: int, instance_id: String = "") -> void:
 		_detail_icon.texture = icon_tex
 		_detail_icon.visible = icon_tex != null
 
+	var en := _is_en()
 	var qc: String = QUALITY_COLORS.get(item.quality, "#c0c8d0")
-	var qn: String = QUALITY_NAMES.get(item.quality, "")
+	var qn_en := {
+		Item.Quality.COMMON: "Common", Item.Quality.UNCOMMON: "Uncommon",
+		Item.Quality.RARE: "Rare", Item.Quality.EPIC: "Epic", Item.Quality.LEGENDARY: "Legendary",
+	}
+	var qn: String = qn_en.get(item.quality, "") if en else QUALITY_NAMES.get(item.quality, "")
+	var shown_name := _tr(item.display_name)
+	var shown_desc := _tr(item.description)
 
 	var lines: Array[String] = []
 	if item.is_readable():
-		lines.append("[font_size=21][color=%s]%s[/color][/font_size]" % [qc, item.display_name])
+		lines.append("[font_size=21][color=%s]%s[/color][/font_size]" % [qc, shown_name])
 	else:
-		lines.append("[font_size=21][color=%s]%s[/color] [color=#e8e8e8][%s][/color][/font_size]" % [qc, item.display_name, qn])
+		lines.append("[font_size=21][color=%s]%s[/color] [color=#e8e8e8][%s][/color][/font_size]" % [qc, shown_name, qn])
 	lines.append("[font_size=15][color=#8899aa]%s · ×%d[/color][/font_size]" % [_cat_text(item), count])
-	lines.append("[font_size=15][color=#e8e8e8]%s[/color][/font_size]" % item.description)
+	lines.append("[font_size=15][color=#e8e8e8]%s[/color][/font_size]" % shown_desc)
 	if item.is_readable():
-		lines.append("[font_size=15][color=#e5c06b]可阅读 · 双击或右键选择“阅读”[/color][/font_size]")
+		var read_hint: String
+		if PlatformBridge.is_mobile_runtime():
+			read_hint = "Readable · Tap Read below" if en else "可阅读 · 点击下方“阅读”查看"
+		else:
+			read_hint = "Readable · Double-click or right-click to Read" if en else "可阅读 · 双击或右键选择“阅读”"
+		lines.append("[font_size=15][color=#e5c06b]%s[/color][/font_size]" % read_hint)
 
 	# Consumable effects
 	if item.category == Item.Category.CONSUMABLE:
 		var fx: Array[String] = []
-		if item.heal_hp > 0: fx.append("[color=#ff6b6b]生命+%d[/color]" % item.heal_hp)
-		if item.heal_mp > 0: fx.append("[color=#64b5f6]内力+%d[/color]" % item.heal_mp)
+		if item.heal_hp > 0: fx.append(("[color=#ff6b6b]HP +%d[/color]" if en else "[color=#ff6b6b]生命+%d[/color]") % item.heal_hp)
+		if item.heal_mp > 0: fx.append(("[color=#64b5f6]Qi +%d[/color]" if en else "[color=#64b5f6]内力+%d[/color]") % item.heal_mp)
 		if not fx.is_empty():
 			lines.append("[font_size=15]%s[/font_size]" % "  ".join(fx))
 
@@ -536,11 +616,22 @@ func _show_detail(item: Item, count: int, instance_id: String = "") -> void:
 	if item is Equipment:
 		var eq := item as Equipment
 		lines.append("")
-		lines.append("[font_size=13][color=#8899aa]—— %s ——[/color][/font_size]" % Inventory.slot_display_name(eq.slot))
+		lines.append("[font_size=13][color=#8899aa]—— %s ——[/color][/font_size]" % _tr(Inventory.slot_display_name(eq.slot)))
 		var effect_color: String = QUALITY_COLORS.get(eq.quality, "#c0c8d0")
 		lines.append("[font_size=15]%s[/font_size]" % EQUIPMENT_STATS.bbcode(eq, effect_color))
 
-	lines.append("[font_size=14][color=#889999]卖出 %d[/color][/font_size]" % item.sell_price)
+	lines.append(("[font_size=14][color=#889999]Sell %d[/color][/font_size]" if en else "[font_size=14][color=#889999]卖出 %d[/color][/font_size]") % item.sell_price)
+	var identity := preload("res://scripts/ui/equipment_identity.gd")
+	if item is Equipment:
+		lines[0] = identity.title_bbcode(item, 21, qc)
+		lines.remove_at(2) # Equipment provenance lives beneath its stats, not above them.
+		var heritage := identity.kind(item)
+		if not heritage.is_empty():
+			lines.append("[color=#c9b58b]%s[/color]" % heritage)
+		var flavor := identity.lore_bbcode(item)
+		if not flavor.is_empty():
+			lines.append("\n" + flavor)
+	identity.style_lore(_detail_label)
 	_detail_label.text = "\n".join(lines)
 
 
@@ -573,12 +664,13 @@ func _weapon_style_name(style: StringName) -> String:
 
 
 func _cat_text(item: Item) -> String:
-	if item is Equipment: return "装备"
+	var en := _is_en()
+	if item is Equipment: return "Equipment" if en else "装备"
 	match item.category:
-		Item.Category.CONSUMABLE: return "消耗"
-		Item.Category.MATERIAL: return "材料"
-		Item.Category.KEY_ITEM: return "剧情"
-	return "物品"
+		Item.Category.CONSUMABLE: return "Consumable" if en else "消耗"
+		Item.Category.MATERIAL: return "Material" if en else "材料"
+		Item.Category.KEY_ITEM: return "Key Item" if en else "剧情"
+	return "Item" if en else "物品"
 
 
 func _on_use(id: StringName) -> bool:
@@ -636,11 +728,10 @@ func _on_equip(id: StringName, instance_id: String = "") -> bool:
 	if not item is Equipment:
 		_show_tip("请选择可装备的物品", false)
 		return false
-	var equipped_ok: bool = Inventory.equip_instance(instance_id) if instance_id != "" else Inventory.equip(id)
+	var equipped_ok: bool = Inventory.equip_instance(instance_id, true) if instance_id != "" else Inventory.equip(id, true)
 	if not equipped_ok:
 		_show_tip("装备失败", false)
 		return false
-	_show_tip("已装备 %s" % item.display_name, false)
 	_refresh()
 	if _battle_mode:
 		action_committed.emit(&"equip")
@@ -656,6 +747,7 @@ func _create_context_menu() -> void:
 	_context_menu.item_selected.connect(_on_context)
 	_context_menu.cancelled.connect(func(): _context_slot_index = -1)
 	add_child(_context_menu)
+	_context_menu.use_compact_inventory_style()
 
 
 func _show_context_menu(item: Item) -> void:
@@ -686,6 +778,8 @@ func _on_context(id: StringName) -> void:
 
 
 func _on_item_read_requested(item_id: StringName) -> void:
+	if not is_visible_in_tree():
+		return
 	if _battle_mode:
 		_show_tip("战斗中无法阅读", false)
 		return

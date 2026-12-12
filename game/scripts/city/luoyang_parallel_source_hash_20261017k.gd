@@ -34,23 +34,27 @@ class Lane extends RefCounted:
 		if file == null: return ""
 		var length := file.get_length()
 		var digest := HashingContext.new()
-		var valid: bool = length >= 0 and file.get_error() == OK and digest.start(HashingContext.HASH_SHA256) == OK
+		var valid: bool = length >= 0 and _read_status_ok(file, length) and digest.start(HashingContext.HASH_SHA256) == OK
 		var consumed := 0
 		while valid and consumed < length:
 			if coordinator._is_cancelled(): valid = false; break
 			var requested := mini(1024 * 1024, length - consumed)
 			var bytes := file.get_buffer(requested)
-			if bytes.size() != requested or file.get_error() != OK or coordinator._is_cancelled() or digest.update(bytes) != OK:
+			if bytes.size() != requested or not _read_status_ok(file, length) or coordinator._is_cancelled() or digest.update(bytes) != OK:
 				valid = false
 				break
 			consumed += bytes.size()
 			read_chunks += 1
 			read_bytes += bytes.size()
-		valid = valid and consumed == length and file.get_position() == length and file.get_length() == length and file.get_error() == OK and not coordinator._is_cancelled()
+		valid = valid and consumed == length and file.get_position() == length and file.get_length() == length and _read_status_ok(file, length) and not coordinator._is_cancelled()
 		file.close()
 		if not valid: return ""
 		var result := digest.finish()
 		return result.hex_encode() if result.size() == 32 else ""
+	func _read_status_ok(file: FileAccess, length: int) -> bool:
+		# FileAccessMemory reports EOF on the last exact read of a GDDL entry.
+		var status := file.get_error()
+		return status == OK or (status == ERR_FILE_EOF and file.get_position() == length)
 	func run() -> void:
 		while not coordinator._is_cancelled():
 			var path: String = coordinator._next_path()

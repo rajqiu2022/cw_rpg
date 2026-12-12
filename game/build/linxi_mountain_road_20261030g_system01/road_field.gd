@@ -15,6 +15,8 @@ const AMBUSH_FRAMES: Array[Texture2D] = [
 	preload("res://art/characters/road_story_and_older_npcs_20261112/road_thug/frame_3.tres"),
 ]
 var _road_story_busy := false
+var _road_ambusher: Sprite2D
+var _road_draw_pose: Node2D
 var _road_grave: Sprite2D
 var _road_static: Array[Sprite2D]=[]
 var _road_depth: RefCounted
@@ -61,7 +63,7 @@ func _sync_road_burial() -> void:
 	if is_instance_valid(_road_grave):
 		_road_grave.visible = buried
 func _on_field_cutscene_requested(cutscene_id: StringName) -> void:
-	if cutscene_id not in [&"road_corpse_approach", &"road_corpse_ambush"]:
+	if cutscene_id not in [&"road_corpse_approach", &"road_corpse_ambush", &"road_corpse_draw"]:
 		super._on_field_cutscene_requested(cutscene_id)
 		return
 	if _road_story_busy or not _road_owned() or not is_instance_valid(_player):
@@ -77,7 +79,7 @@ func _on_field_cutscene_requested(cutscene_id: StringName) -> void:
 		await STORY.walk_to(_player, world_container.to_global(inspect), func(foot: Vector2) -> bool:
 			return A.safe_foot(world_container.to_local(foot) / A.SIZE))
 		_player.set_walk_direction(Vector2(-side, 0.0), false)
-	else:
+	elif cutscene_id == &"road_corpse_ambush":
 		var start := Vector2(2456, 2084) # Behind the bamboo at the northeast bend.
 		var end := hero_foot + Vector2(-side * 176.0, -55.0)
 		if not A.safe_foot(end / A.SIZE, false):
@@ -86,13 +88,28 @@ func _on_field_cutscene_requested(cutscene_id: StringName) -> void:
 		var end_local := _actor_layer.to_local(world_container.to_global(end))
 		var facing := 1.0 if end.x > hero_foot.x else -1.0
 		_player.set_walk_direction(Vector2(facing, 0.0), false)
-		await STORY.enter_actor(_actor_layer, AMBUSH_FRAMES, start_local, end_local,
+		_road_ambusher = await STORY.enter_actor(_actor_layer, AMBUSH_FRAMES, start_local, end_local,
 			132.0, facing < 0.0, _scene_depth_band_max(), 43.0)
 		resume_node = &"n4"
+	else:
+		if is_instance_valid(_road_ambusher):
+			_road_draw_pose = await STORY.draw_weapon_toward(_player, _road_ambusher.global_position)
+		resume_node = &"n7"
 	_road_story_busy = false
 	if _road_owned():
 		_remember_interaction_spawn()
 		DialogPlayer.play_at(load("res://data/dialogs/ch1_road_corpse.tres") as DialogScript, resume_node)
+
+func _input(event: InputEvent) -> void:
+	if _road_story_busy and event.is_pressed():
+		get_viewport().set_input_as_handled()
+
+func _on_dialog_ended(id: StringName) -> void:
+	if id == &"ch1_road_corpse" and is_instance_valid(_road_draw_pose):
+		_road_draw_pose.hide()
+		_road_draw_pose.queue_free()
+		_road_draw_pose = null
+	super._on_dialog_ended(id)
 func road_static_identity() -> Array:
 	var ids: Array=[get_instance_id(),_player,_world_camera,_world_travel_minimap]
 	for node: Node in world_container.get_children():
@@ -238,6 +255,10 @@ func _spawn_scene_objects(objects: Array,progressive: bool=false) -> void:
 		tablet.reparent(_actor_layer)
 		var tablet_foot := A.point(A.data().business.visual_feet[TABLET_ID])
 		_road_depth.add_prop(tablet,TABLET_ID,tablet_foot.y)
+	var chest := _actor_layer.get_node_or_null("SceneObject_road_supply_box_closed") as Sprite2D
+	if is_instance_valid(chest):
+		var chest_foot := A.point(A.data().business.visual_feet["road_supply_box_closed"])
+		_road_depth.add_prop(chest, "road_supply_box_closed", chest_foot.y)
 func _rebuild_walkability_collision_entries(blockers: Array,objects: Array) -> void:
 	_walkability_blocker_footprints.clear()
 	for row: Dictionary in blockers:

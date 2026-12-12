@@ -7,16 +7,16 @@
 script = ExtResource("2_dnode")
 node_id = &"start"
 speaker = "范掌柜"
-text = "护商镖师说你会来。前面转过乱石坡就是最窄的弯道，山匪若要截货，多半会在那里动手。"
-choices = Array[Dictionary]([{"text": "让车队跟紧，现在出发", "next": "fight"}, {"text": "再检查一次货绳", "next": "end"}])
+text = "护商镖师说你会来。前面转过乱石坡就是最窄的弯道，黑风寨那帮人多势众，少侠若已备妥丹药兵器，咱们便起行。"
+choices = Array[Dictionary]([{"text": "让车队跟紧，现在出发", "next": "march"}, {"text": "再整备一番再走", "next": "end"}])
 on_end = "end"
 
 [sub_resource type="Resource" id="node_fight"]
 script = ExtResource("2_dnode")
-node_id = &"fight"
-speaker = ""
-text = "[i]车轮刚驶入弯道，两名山匪便从乱石后冲出，一人扑向货车，一人截住退路。[/i]"
-on_end = "battle_group_then:bandit_mountain,bandit_mountain:ch1_side_caravan_victory"
+node_id = &"march"
+speaker = "范掌柜"
+text = "好！伙计们起车，紧跟少侠步伐，过弯道时眼睛都放亮点！"
+on_end = "caravan_escort_cutscene"
 
 [resource]
 script = ExtResource("1_dscr")

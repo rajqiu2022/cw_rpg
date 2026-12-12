@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"stronghold_ghostpeak_boss"
+display_name = "血刀狂魔·厉沧海"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/warrant_jinling_night_kite_ready.png"
+battle_actor_scale = 0.86
+level = 23
+max_hp = 3180
+max_mp = 320
+attack = 192
+defense = 56
+speed = 29
+defense_stance = "dual_master"
+external_damage_resist_percent = 50
+internal_damage_resist_percent = 28
+breakable_armor = 32
+poison_weapons = true
+skill_ids = Array[StringName]([&"basic_attack", &"zhao_broken_gate_strike", &"zhao_black_wind_sweep", &"mingwu_yinying_duoming"])
+aggression = 0.85
+drop_gold_min = 320
+drop_gold_max = 460
+drop_exp = 580
+drop_items = Array[StringName]([])

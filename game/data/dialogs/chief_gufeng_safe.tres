@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DialogScript" format=3]
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="node"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("node")
+node_id = &"start"
+speaker = "古峰受伤弟子"
+text = "甲扣落地了！仓门后面有人应声。师兄，到这儿就能把我交给自己人了。这枚腰牌给你回师门报平安。"
+set_flags = Array[Dictionary]([{"key":"chief_gufeng_resolved","value":true}])
+
+[resource]
+script = ExtResource("script")
+dialog_id = &"chief_gufeng_safe"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start")])

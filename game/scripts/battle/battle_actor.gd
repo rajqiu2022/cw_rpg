@@ -2,7 +2,11 @@ class_name BattleActor
 extends Control
 
 ## 战斗单位视图。只负责姿态、位移与受击反馈，不参与数值结算。
-const VICTORY_MUSIC := "res://art/audio/bgm/bgm_victory_wuxia_cadence_20261109.wav"
+const VICTORY_MUSIC := "res://art/audio/bgm/bgm_victory_wuxia_cadence_20261109.ogg"
+## All authored guard poses complete one relaxed cycle, regardless of frame count.
+const READY_CYCLE_SECONDS := 3.2
+const IDLE_MOTION := preload("res://scripts/field/living_sprite_idle.gd")
+var _single_pose_material: ShaderMaterial
 const HERO_COMBAT := preload("res://scripts/appearance/hero_combat_motion.gd")
 
 @onready var artwork: TextureRect = %Artwork
@@ -22,13 +26,14 @@ var default_attack_frames: Array[Texture2D] = []
 var action_pose: String = ""
 var combat_clip: String = ""
 var action_skill: Skill
+const EnemyMotion := preload("res://scripts/battle/enemy_skill_motion.gd")
+var enemy_motion := EnemyMotion.Style.NONE
 var combat_frame: int = 0
 var legendary_choreography: bool = false
 var hit_frames: Array[Texture2D] = []
 var defeat_frames: Array[Texture2D] = []
 var retain_on_defeat := false
 var victory_frame: int = -1
-var _attack_frame_duration: float = 0.22
 var _reaction_frame_duration: float = 0.10
 var _action_time_scale: float = 1.0
 var stepped_combat := false
@@ -50,10 +55,11 @@ var _idle_motion_clock: float = 0.0
 var _idle_motion_phase: float = 0.0
 var _idle_motion_strength: float = 1.0
 var _idle_motion_speed: float = 1.0
+var _ready_has_distinct_frames: bool = false
 var _idle_visual_active: bool = false
-var _held_windup: Texture2D
-var _action_depth_restore: int = 0
-var _action_depth_overridden: bool = false
+var _stationary_follow_through := false
+var _ready_cycle_time := 0.0
+var _pose_geometry: Dictionary = {}
 
 
 func _ready() -> void:
@@ -77,22 +83,39 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if _manual_animation or _defeated:
-		_reset_idle_motion()
+		if enemy_motion == EnemyMotion.Style.NONE or _defeated:
+			_reset_idle_motion()
 		return
 	_update_idle_motion(delta)
-	if _visual_frames.size() <= 1:
+	if _idle_visual_active:
+		_ready_cycle_time = fmod(_ready_cycle_time + delta * _idle_motion_speed, READY_CYCLE_SECONDS)
+		var index := ready_cycle_step(_visual_frames.size())
+		if index != _visual_frame_index:
+			_visual_frame_index = index
+			_set_artwork_texture(_visual_frames[index])
 		return
-	_visual_clock += delta * (_idle_motion_speed if _idle_visual_active else 1.0)
+	if _visual_frames.is_empty() or (_visual_frames.size() == 1 and not _stationary_follow_through):
+		return
+	_visual_clock += delta
 	if _visual_clock < _visual_frame_duration:
 		return
 	_visual_clock = 0.0
+	if _stationary_follow_through and _visual_frame_index + 1 >= _visual_frames.size():
+		_visual_direction = _idle_direction
+		show_ready_pose()
+		return
 	_visual_frame_index = (_visual_frame_index + 1) % _visual_frames.size()
 	_set_artwork_texture(_visual_frames[_visual_frame_index])
 
 
 func configure(texture: Texture2D, initial_flip_h: bool, authored_face_right: bool, idle_frames: Array[Texture2D] = [], movement_frames: Array[Texture2D] = [], frames: Array[Texture2D] = [], reaction_frames: Array[Texture2D] = [], defeat_reaction_frames: Array[Texture2D] = []) -> void:
-	_held_windup = null
+	if _defeated:
+		return
+	_pose_geometry.clear()
 	ready_frames = idle_frames
+	if ready_frames.is_empty() and texture != null:
+		ready_frames = [texture]
+	_ready_has_distinct_frames = _detect_distinct_ready_frames(ready_frames)
 	move_frames = movement_frames
 	artwork.texture = ready_frames[0] if not ready_frames.is_empty() else texture
 	artwork.flip_h = initial_flip_h
@@ -108,17 +131,32 @@ func configure(texture: Texture2D, initial_flip_h: bool, authored_face_right: bo
 	defeat_frames = defeat_reaction_frames
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
+
+
+func ready_cycle_step(step_count: int) -> int:
+	return floori(_ready_cycle_time * step_count / READY_CYCLE_SECONDS)
+
+
+func show_ready_pose() -> void:
+	if _defeated:
+		return
+	_set_visual_state(ready_frames, READY_CYCLE_SECONDS / maxi(1, ready_frames.size()))
+	_idle_visual_active = not ready_frames.is_empty()
+	if ready_frames.size() == 1:
+		if _single_pose_material == null:
+			_single_pose_material = IDLE_MOTION.material_for(String(unit_id))
+		IDLE_MOTION.set_cell(_single_pose_material, ready_frames[0])
+		artwork.material = _single_pose_material
 
 
 func _set_visual_state(frames: Array[Texture2D], frame_duration: float) -> void:
-	if _held_windup != null and frames == ready_frames:
-		frames = [_held_windup]
+	_stationary_follow_through = false
 	_visual_frames = frames
 	_visual_frame_duration = frame_duration
 	_visual_clock = 0.0
 	_visual_frame_index = 0
-	_idle_visual_active = not frames.is_empty() and frames == ready_frames
+	_idle_visual_active = false
 	if not frames.is_empty():
 		_set_artwork_texture(frames[0])
 
@@ -127,10 +165,29 @@ func set_idle_motion_profile(strength: float, phase_key: StringName, speed: floa
 	_idle_motion_strength = clampf(strength, 0.0, 1.5)
 	_idle_motion_phase = float(abs(hash(String(phase_key))) % 628) / 100.0
 	_idle_motion_speed = speed
+	_ready_cycle_time = _idle_motion_phase * READY_CYCLE_SECONDS / TAU
+
+
+func _detect_distinct_ready_frames(frames: Array[Texture2D]) -> bool:
+	if frames.size() < 2 or frames[0] == null or frames[1] == null:
+		return false
+	if frames[0] == frames[1]:
+		return false
+	var img0 := frames[0].get_image()
+	var img1 := frames[1].get_image()
+	if img0 == null or img1 == null:
+		return false
+	if img0.get_size() != img1.get_size():
+		return true
+	return img0.get_data() != img1.get_data()
 
 
 func _update_idle_motion(delta: float) -> void:
 	if not _idle_visual_active or _idle_motion_strength <= 0.0:
+		_reset_idle_motion()
+		return
+	# 拥有真正手绘多帧备战循环的角色直接以原帧流畅呼吸，不再叠加橡胶式图形缩放拉伸
+	if _ready_has_distinct_frames:
 		_reset_idle_motion()
 		return
 	_idle_motion_clock += delta * _idle_motion_speed
@@ -167,7 +224,7 @@ func play_enter(from_left: bool) -> void:
 	tween.tween_property(self, "scale", _home_scale * 1.04, 0.18)
 	tween.chain().tween_property(self, "scale", _home_scale, 0.16)
 	await tween.finished
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
 
 
 func play_attack(target: Control, is_skill: bool) -> void:
@@ -175,39 +232,8 @@ func play_attack(target: Control, is_skill: bool) -> void:
 	await play_attack_recover()
 
 
-func clear_held_windup() -> void:
-	if _held_windup == null:
-		return
-	var showing_windup := _visual_frames.has(_held_windup)
-	_held_windup = null
-	if showing_windup and not _defeated:
-		_set_visual_state(ready_frames, 0.16)
-
-
-func play_boss_windup(target: Control, advancing: bool, hold_pose := false) -> void:
-	_capture_home()
-	if target != null:
-		var direction := signf(target.get_global_rect().get_center().x - get_global_rect().get_center().x)
-		_set_attack_facing(direction if not is_zero_approx(direction) else _idle_direction)
-	_manual_animation = true
-	var pose := attack_frames.front() as Texture2D if not attack_frames.is_empty() else artwork.texture
-	if hold_pose:
-		_held_windup = pose
-	_set_artwork_texture(pose)
-	var anticipation := Vector2(-_visual_direction * 12.0, 6.0) if advancing else Vector2(0.0, -5.0)
-	var windup := create_tween()
-	windup.tween_property(self, "position", _home_position + anticipation, 0.22).set_trans(Tween.TRANS_SINE)
-	windup.tween_interval(0.22)
-	windup.tween_property(self, "position", _home_position, 0.16).set_trans(Tween.TRANS_SINE)
-	await windup.finished
-	_manual_animation = false
-	_visual_direction = _idle_direction
-	_set_visual_state(ready_frames, 0.16)
-
-
 func play_boss_pounce(target: Control) -> void:
 	_capture_home()
-	_adopt_contact_depth(target)
 	_attack_direction = signf(target.get_global_rect().get_center().x - get_global_rect().get_center().x)
 	if is_zero_approx(_attack_direction):
 		_attack_direction = _idle_direction
@@ -233,7 +259,7 @@ func play_boss_pounce(target: Control) -> void:
 	strike_reached.emit()
 	await get_tree().create_timer(0.18).timeout
 	_manual_animation = false
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
 
 
 func play_stationary_attack(target: Control, is_skill: bool) -> void:
@@ -243,10 +269,18 @@ func play_stationary_attack(target: Control, is_skill: bool) -> void:
 	if is_zero_approx(_attack_direction):
 		_attack_direction = 1.0
 	_set_attack_facing(_attack_direction)
+	if is_skill and enemy_motion != EnemyMotion.Style.NONE:
+		await EnemyMotion.strike(self, _home_position, true)
+		return
 	if HERO_COMBAT.available(self):
 		await HERO_COMBAT.stationary(self, not is_skill)
 	elif not attack_frames.is_empty():
-		await _play_attack_frames(not is_skill)
+		await _play_attack_frames(not is_skill, true)
+		# Let the controller resolve the impact on this pose. The remaining
+		# authored frames play once while the targets are reacting.
+		_set_visual_state(attack_frames.slice(attack_frames.size() / 2), 0.09 * _action_time_scale)
+		_stationary_follow_through = true
+		return
 	else:
 		await _play_fallback_strike(not is_skill)
 	position = _home_position
@@ -254,7 +288,7 @@ func play_stationary_attack(target: Control, is_skill: bool) -> void:
 	scale = _home_scale
 	modulate = Color.WHITE
 	_visual_direction = _idle_direction
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
 
 
 func play_attack_approach(target: Control, is_skill: bool) -> void:
@@ -262,16 +296,17 @@ func play_attack_approach(target: Control, is_skill: bool) -> void:
 		await HERO_COMBAT.approach(self, target, is_skill)
 		return
 	_capture_home()
-	_adopt_contact_depth(target)
 	_attack_direction = signf(target.get_global_rect().get_center().x - get_global_rect().get_center().x)
 	if is_zero_approx(_attack_direction):
 		_attack_direction = 1.0
 	_set_attack_facing(_attack_direction)
 	var contact_position: Vector2 = _contact_position(target)
+	if is_skill and enemy_motion != EnemyMotion.Style.NONE:
+		await EnemyMotion.strike(self, contact_position, false)
+		return
 	if _has_stepped_combat():
 		await _travel_on_authored_steps(contact_position, false)
-		await _play_attack_frames(not is_skill)
-		_set_visual_state(ready_frames, 0.16)
+		await _play_attack_frames(not is_skill, true)
 		return
 	_set_visual_state(move_frames, 0.08)
 	var windup: Tween = create_tween()
@@ -288,16 +323,12 @@ func play_attack_approach(target: Control, is_skill: bool) -> void:
 	# Action art is intentionally played at contact, not while the actor is
 	# standing in its formation slot. Skills use the same physical contract.
 	if not attack_frames.is_empty():
-		await _play_attack_frames(not is_skill)
+		await _play_attack_frames(not is_skill, true)
 	else:
 		# Every combatant still needs a readable strike even before its dedicated
 		# sprite sequence is available. This is deliberately a short body lunge,
 		# not a static slide: authored action frames replace it automatically.
 		await _play_fallback_strike(not is_skill)
-	# Damage/VFX resolution can hold the actor at contact for several frames.
-	# Show the battle-ready pose during that beat; movement resumes only when
-	# the recovery trip back to formation actually starts.
-	_set_visual_state(ready_frames, 0.16)
 
 
 func _has_stepped_combat() -> bool:
@@ -325,7 +356,6 @@ func _travel_on_authored_steps(destination: Vector2, backward: bool) -> void:
 
 func play_shadow_dash_through(target: Control, _is_skill: bool) -> void:
 	_capture_home()
-	_adopt_contact_depth(target)
 	_attack_direction = signf(target.get_global_rect().get_center().x - get_global_rect().get_center().x)
 	if is_zero_approx(_attack_direction):
 		_attack_direction = 1.0
@@ -354,12 +384,11 @@ func play_shadow_dash_through(target: Control, _is_skill: bool) -> void:
 		strike_reached.emit()
 	_spawn_afterimage(Color(0.74, 0.54, 1.0, 0.74))
 	modulate.a = 0.88
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
 
 
 func play_shadow_flurry(target: Control, _is_skill: bool, use_attack_frames: bool = false) -> void:
 	_capture_home()
-	_adopt_contact_depth(target)
 	_attack_direction = signf(target.get_global_rect().get_center().x - get_global_rect().get_center().x)
 	if is_zero_approx(_attack_direction):
 		_attack_direction = 1.0
@@ -392,7 +421,7 @@ func play_shadow_flurry(target: Control, _is_skill: bool, use_attack_frames: boo
 	_spawn_afterimage(Color(0.82, 0.70, 1.0, 0.78))
 	rotation = 0.0
 	modulate.a = 0.84
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
 
 
 func _spawn_afterimage(tint: Color, offset := Vector2.ZERO, lifetime := 0.22) -> void:
@@ -426,7 +455,15 @@ func play_attack_recover() -> void:
 	if HERO_COMBAT.available(self):
 		await HERO_COMBAT.recover(self)
 		return
-	if _has_stepped_combat():
+	if not attack_frames.is_empty():
+		var contact := attack_frames.size() / 2
+		if artwork.texture == attack_frames[contact]:
+			for frame in attack_frames.slice(contact + 1):
+				_set_visual_state([frame], READY_CYCLE_SECONDS)
+				await get_tree().create_timer(0.055 * _action_time_scale).timeout
+	if enemy_motion != EnemyMotion.Style.NONE:
+		await EnemyMotion.retreat(self)
+	elif _has_stepped_combat():
 		await _travel_on_authored_steps(_home_position, (_home_position.x - position.x) * _attack_direction < 0.0)
 	else:
 		_set_visual_state(move_frames, 0.09)
@@ -436,10 +473,10 @@ func play_attack_recover() -> void:
 		recover.tween_property(self, "rotation", _attack_direction * 0.025, 0.10 * _action_time_scale)
 		recover.chain().tween_property(self, "rotation", 0.0, 0.18 * _action_time_scale)
 		await recover.finished
-	_restore_formation_depth()
 	modulate = Color.WHITE
 	_visual_direction = _idle_direction
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
+	enemy_motion = EnemyMotion.Style.NONE
 
 
 func _set_attack_facing(direction: float) -> void:
@@ -469,30 +506,50 @@ func _contact_position(target: Control) -> Vector2:
 	return position + local_delta
 
 
-func _visible_art_rect() -> Rect2:
-	var control_rect := artwork.get_global_rect()
+func _current_pose_geometry() -> Dictionary:
 	var texture := artwork.texture
 	if texture == null:
-		return control_rect
-	var texture_size := texture.get_size()
-	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
-		return control_rect
-	var display_scale := minf(control_rect.size.x / texture_size.x, control_rect.size.y / texture_size.y)
-	var displayed_size := texture_size * display_scale
-	var displayed_origin := control_rect.position + (control_rect.size - displayed_size) * 0.5
-	var image := texture.get_image()
-	if image == null:
-		return Rect2(displayed_origin, displayed_size)
-	var used := image.get_used_rect()
-	if used.size == Vector2i.ZERO:
-		return Rect2(displayed_origin, displayed_size)
-	var used_position := Vector2(used.position)
-	# AtlasTexture.get_image() returns the region without its drawing margin.
-	if texture is AtlasTexture:
-		used_position += texture.margin.position
+		return {"rect": Rect2(Vector2.ZERO, artwork.size), "foot": Vector2(artwork.size.x * 0.5, artwork.size.y)}
+	if not _pose_geometry.has(texture):
+		var image := texture.get_image()
+		var silhouette := Rect2(Vector2.ZERO, texture.get_size())
+		var foot := Vector2(silhouette.get_center().x, silhouette.end.y)
+		if image != null:
+			var used := image.get_used_rect()
+			if used.has_area():
+				# The bottom strip locates the boots even with a long weapon to one side.
+				var height := maxi(1, ceili(used.size.y * 0.055))
+				var strip := Rect2i(used.position.x, used.end.y - height, used.size.x, height)
+				var boots := image.get_region(strip).get_used_rect()
+				var margin := Vector2(texture.margin.position) if texture is AtlasTexture else Vector2.ZERO
+				silhouette = Rect2(Vector2(used.position) + margin, used.size)
+				foot = Vector2(strip.position.x + boots.position.x + boots.size.x * 0.5, used.end.y) + margin
+		_pose_geometry[texture] = {"rect": silhouette, "foot": foot}
+	var pose: Dictionary = _pose_geometry[texture]
+	var rect: Rect2 = pose.rect
+	var foot: Vector2 = pose.foot
+	var canvas_size := texture.get_size()
 	if artwork.flip_h:
-		used_position.x = texture_size.x - used_position.x - float(used.size.x)
-	return Rect2(displayed_origin + used_position * display_scale, Vector2(used.size) * display_scale)
+		rect.position.x = canvas_size.x - rect.end.x
+		foot.x = canvas_size.x - foot.x
+	var ratio := minf(artwork.size.x / canvas_size.x, artwork.size.y / canvas_size.y)
+	var offset := (artwork.size - canvas_size * ratio) * 0.5
+	return {"rect": Rect2(offset + rect.position * ratio, rect.size * ratio), "foot": offset + foot * ratio}
+
+
+func _visible_art_rect() -> Rect2:
+	var rect: Rect2 = _current_pose_geometry().rect
+	return artwork.get_global_transform_with_canvas() * rect
+
+
+func effect_anchor(ground: bool, toward := 0.0) -> Vector2:
+	var pose := _current_pose_geometry()
+	var point: Vector2 = pose.foot
+	var rect: Rect2 = pose.rect
+	if not ground:
+		point.y -= rect.size.y * 0.54
+		point.x += toward * rect.size.y * 0.16
+	return artwork.get_global_transform_with_canvas() * point
 
 
 func set_health(hp: int, max_hp: int, defeated: bool = false) -> void:
@@ -522,11 +579,10 @@ func set_embedded_status_visible(value: bool) -> void:
 	mana_label.visible = value
 
 
-func _play_attack_frames(play_default_sfx: bool) -> void:
+func _play_attack_frames(play_default_sfx: bool, hold_contact := false) -> void:
 	if HERO_COMBAT.available(self):
 		await HERO_COMBAT.strike(self, play_default_sfx)
 		return
-	var original_texture: Texture2D = artwork.texture
 	var impact_index: int = maxi(0, attack_frames.size() / 2)
 	var quick := _has_stepped_combat()
 	_manual_animation = true
@@ -536,12 +592,14 @@ func _play_attack_frames(play_default_sfx: bool) -> void:
 			if play_default_sfx:
 				sound_requested.emit(&"attack")
 			strike_reached.emit()
-		var hold := _attack_frame_duration * _action_time_scale
+		if hold_contact and index == impact_index:
+			break
+		var hold := (0.13 if index == 0 or index == impact_index else 0.085) * _action_time_scale
 		if quick:
 			hold = (0.064 if index == 0 or index == impact_index else 0.047) * clampf(_action_time_scale, 0.9, 1.25)
 		await get_tree().create_timer(hold).timeout
-	if not quick:
-		_set_artwork_texture(original_texture)
+	if hold_contact:
+		_set_visual_state([attack_frames[impact_index]], READY_CYCLE_SECONDS)
 	_manual_animation = false
 
 
@@ -614,7 +672,7 @@ func play_legendary_cast() -> void:
 	release.tween_property(self, "modulate", Color.WHITE, 0.32)
 	await release.finished
 	_manual_animation = false
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
 
 
 func play_hit(damage: int, is_critical: bool = false, play_sound: bool = true, source: Control = null) -> void:
@@ -647,28 +705,27 @@ func start_hit_reaction(damage: int, is_critical: bool = false, play_sound: bool
 		sound_requested.emit(&"hit")
 	_capture_home()
 	_spawn_damage_number(damage, is_critical)
-	var original_texture: Texture2D = artwork.texture
 	_manual_animation = true
-	# Recoil follows the actual strike origin, including a dash-through attacker
-	# now behind the victim. DoT has no source and recoils away from idle facing.
 	var direction := recoil_direction_from(source)
 	_last_recoil_direction = direction
 	_visual_direction = -direction
-	var sequence := create_tween()
-	for frame: Texture2D in hit_frames:
-		sequence.tween_callback(_set_artwork_texture.bind(frame))
-		sequence.tween_interval(_reaction_frame_duration)
-	sequence.tween_callback(_set_artwork_texture.bind(original_texture))
-	sequence.tween_property(self, "position", _home_position + Vector2(direction * 26.0, 7.0), 0.09)
-	sequence.parallel().tween_property(self, "modulate", Color(1.0, 0.48, 0.48, 1.0), 0.08)
-	sequence.tween_property(self, "position", _home_position, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	sequence.parallel().tween_property(self, "modulate", Color.WHITE, 0.12)
-	sequence.tween_callback(func() -> void:
+	var duration := maxf(0.23, float(hit_frames.size()) * _reaction_frame_duration)
+	var motion := create_tween()
+	motion.tween_property(self, "position", _home_position + Vector2(direction * (22.0 if is_critical else 14.0), 0), 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	motion.parallel().tween_property(self, "modulate", Color(1.0, 0.67, 0.60), 0.045)
+	motion.tween_property(self, "position", _home_position, duration - 0.065).set_trans(Tween.TRANS_SINE)
+	motion.parallel().tween_property(self, "modulate", Color.WHITE, 0.13)
+	if not hit_frames.is_empty():
+		var poses := create_tween()
+		for frame: Texture2D in hit_frames:
+			poses.tween_callback(_set_artwork_texture.bind(frame))
+			poses.tween_interval(_reaction_frame_duration)
+	motion.tween_callback(func() -> void:
 		_manual_animation = false
 		_visual_direction = _idle_direction
-		_set_visual_state(ready_frames, 0.16)
+		show_ready_pose()
 	)
-	return float(hit_frames.size()) * _reaction_frame_duration + 0.29
+	return duration
 
 
 func recoil_direction_from(source: Control) -> float:
@@ -703,7 +760,7 @@ func play_player_victory() -> void:
 		await get_tree().create_timer(durations[frame]).timeout
 	victory_frame = -1
 	_manual_animation = false
-	_set_visual_state(ready_frames, 0.16)
+	show_ready_pose()
 
 
 func play_victory() -> void:
@@ -735,6 +792,7 @@ func start_defeat_reaction() -> float:
 	_capture_home()
 	_defeated = true
 	_manual_animation = true
+	combat_clip = ""
 	_visual_direction = -_last_recoil_direction
 	var sequence := create_tween()
 	for frame: Texture2D in defeat_frames:
@@ -753,6 +811,8 @@ func start_defeat_reaction() -> float:
 
 
 func _set_artwork_texture(texture: Texture2D) -> void:
+	if _single_pose_material != null and artwork.material == _single_pose_material:
+		artwork.material = null
 	artwork.texture = texture
 	artwork.flip_h = (_visual_direction > 0.0) != BattleSpriteFacing.faces_right(texture, _action_frames_face_right)
 
@@ -762,28 +822,23 @@ func _capture_home() -> void:
 	_home_scale = scale
 
 
-func _adopt_contact_depth(target: Control) -> void:
-	## Formation Y describes the combatant's ground contact.  An attacker that
-	## starts above its target must stay behind that target while crossing the
-	## same patch of ground; raising every active unit made rear attackers cover
-	## the front row regardless of perspective.
-	_action_depth_restore = int(get_meta("formation_depth_z", z_index))
-	_action_depth_overridden = true
-	if target == null:
-		z_index = _action_depth_restore
-		return
-	var target_depth := int(target.get_meta("formation_depth_z", target.z_index))
-	var target_home_y := target.position.y
-	if target is BattleActor:
-		target_home_y = (target as BattleActor).home_position.y
-	z_index = target_depth - 1 if home_position.y < target_home_y else target_depth + 1
-
-
-func _restore_formation_depth() -> void:
-	if not _action_depth_overridden:
-		return
-	z_index = _action_depth_restore
-	_action_depth_overridden = false
+static func sort_by_ground_contact(actors: Array[BattleActor], first_layer: int) -> void:
+	var depth: Dictionary = {}
+	var ordered: Array[BattleActor] = []
+	for actor in actors:
+		if not is_instance_valid(actor) or not actor.is_visible_in_tree():
+			continue
+		ordered.append(actor)
+		depth[actor] = roundi(actor.effect_anchor(true).y / 4.0)
+	ordered.sort_custom(func(a: BattleActor, b: BattleActor) -> bool:
+		if depth[a] != depth[b]:
+			return depth[a] < depth[b]
+		if a.home_position.y != b.home_position.y:
+			return a.home_position.y < b.home_position.y
+		return a.get_index() < b.get_index()
+	)
+	for index in ordered.size():
+		ordered[index].z_index = first_layer + index
 
 
 func _spawn_damage_number(damage: int, is_critical: bool = false) -> void:
@@ -821,21 +876,25 @@ func _spawn_damage_number(damage: int, is_critical: bool = false) -> void:
 	tween.tween_callback(label.queue_free)
 
 
+func show_medicine_tip(text: String, color: Color) -> void:
+	_spawn_feedback_text(text, color, 42)
+
+
 func _spawn_feedback_text(text: String, color: Color, font_size: int) -> void:
 	var label := Label.new()
 	label.name = "BattleFeedbackText"
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.size = Vector2(220.0, 100.0)
-	label.position = size * 0.5 + Vector2(-110.0, -82.0)
-	label.pivot_offset = label.size * 0.5
-	label.scale = Vector2.ONE * 0.55
-	label.z_index = 715
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0.01, 0.06, 0.10, 0.98))
 	label.add_theme_constant_override("outline_size", 6)
+	label.size = label.get_combined_minimum_size().max(Vector2(220.0, 100.0))
+	label.position = size * 0.5 - Vector2(label.size.x * 0.5, 82.0)
+	label.pivot_offset = label.size * 0.5
+	label.scale = Vector2.ONE * 0.55
+	label.z_index = 715
 	add_child(label)
 	var tween := create_tween()
 	tween.tween_property(label, "scale", Vector2.ONE * 1.16, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"stronghold_soulvalley_boss"
+display_name = "五毒散人·娄孤煞"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_ink_hand_ready.png"
+battle_actor_scale = 0.86
+level = 19
+max_hp = 2240
+max_mp = 260
+attack = 156
+defense = 42
+speed = 26
+defense_stance = "qi_barrier"
+external_damage_resist_percent = 0
+internal_damage_resist_percent = 0
+breakable_armor = 0
+poison_weapons = true
+skill_ids = Array[StringName]([&"basic_attack", &"mingwu_yinying_duoming", &"mingwu_counterseal_needles"])
+aggression = 0.85
+drop_gold_min = 220
+drop_gold_max = 310
+drop_exp = 410
+drop_items = Array[StringName]([])

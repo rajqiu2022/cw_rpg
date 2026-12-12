@@ -14,8 +14,11 @@ static func sprites(raw: Dictionary) -> Array:
 static func texture(path: String) -> Texture2D:
 	if path!=LANDMARK:return load(path) as Texture2D
 	if landmark_texture!=null:return landmark_texture
-	if FileAccess.get_sha256(path)!=LANDMARK_SHA:
+	if FileAccess.file_exists(path) and FileAccess.get_sha256(path)!=LANDMARK_SHA:
 		push_error("[World31c] Native landmark source changed");return null
+	if ResourceLoader.exists(path):
+		landmark_texture=ResourceLoader.load(path) as Texture2D
+		if landmark_texture!=null:return landmark_texture
 	var im:=Image.load_from_file(path)
 	if im==null or im.is_empty():return null
 	landmark_texture=ImageTexture.create_from_image(im)

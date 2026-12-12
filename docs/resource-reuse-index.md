@@ -1671,7 +1671,8 @@
 
 | 曲目ID | 运行路径 | 场景静态解析结果 | 当前使用情况 |
 | --- | --- | --- | --- |
-| 《破晓出关》 | [res://art/audio/bgm/bgm_title_mountain_dawn_20261114.wav](<F:/Code/RPG_GAME/game/art/audio/bgm/bgm_title_mountain_dawn_20261114.wav>) | 开始界面 | 正式使用；独立作曲，约90秒，整曲循环 |
+| 《晚渡》 | [res://art/audio/bgm/bgm_title_ferry_at_dusk.wav](<F:/Code/RPG_GAME/game/art/audio/bgm/bgm_title_ferry_at_dusk.wav>) | 开始界面 | 正式使用；整曲循环 |
+| 《破晓出关》 | [res://art/audio/bgm/bgm_title_mountain_dawn_20261114.wav](<F:/Code/RPG_GAME/game/art/audio/bgm/bgm_title_mountain_dawn_20261114.wav>) | 原开始界面 | 历史版本，保留供复用 |
 | 林西村日间完整曲 | [res://art/audio/bgm/bgm_linxi_village_full_20261111.wav](<F:/Code/RPG_GAME/game/art/audio/bgm/bgm_linxi_village_full_20261111.wav>) | 林西日间场景 | 正式使用；整曲循环 |
 | 《仗剑入江湖》 | [res://art/audio/bgm/bgm_title_sword_journey_20261113.wav](<F:/Code/RPG_GAME/game/art/audio/bgm/bgm_title_sword_journey_20261113.wav>) | 原开始界面 | 历史版本，保留供复用 |
 | `city_luoyang` | [res://art/audio/bgm/wuxia_20261011/city_luoyang.wav](<F:/Code/RPG_GAME/game/art/audio/bgm/wuxia_20261011/city_luoyang.wav>) | `ch3_s1_wulin_assembly`、`ch8_s5_alliance_ceremonial_platform` | 认可库；场景/对白/战斗选择见 MusicCatalog |

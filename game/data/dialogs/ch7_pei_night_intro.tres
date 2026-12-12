@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("2")
+node_id = &"start"
+speaker = "裴照"
+text = "我送原卷那天，只签过一张交接单。今夜这拨人竟持第二张命令，要连证人和我一并带走。"
+on_end = "next:proof"
+
+[sub_resource type="Resource" id="proof"]
+script = ExtResource("2")
+node_id = &"proof"
+speaker = "冷孤云"
+text = "府衙留底、白水路签和茗雾底令是同一条漕务线。这张命令用的正是你的腰牌。末行写着：裴照因公殉职。"
+add_evidence = Array[StringName]([&"ev_ch7_imperial_second_order"])
+on_end = "next:reversal"
+
+[sub_resource type="Resource" id="reversal"]
+script = ExtResource("2")
+node_id = &"reversal"
+speaker = "裴照"
+text = "陆廷章教我差事办完才许复命。如今他连我的殉职日子都写好了。先护人出栈，我带你去看他们在会盟上交割什么。"
+on_end = "next:battle"
+
+[sub_resource type="Resource" id="battle"]
+script = ExtResource("2")
+node_id = &"battle"
+speaker = "内廷截证校尉"
+text = "人和卷都扣下。封住栈道，别留口供。"
+on_end = "battle_group_then:imperial_night_chainman,imperial_night_guard:ch7_pei_night_victory"
+
+[resource]
+script = ExtResource("1")
+dialog_id = &"ch7_pei_night_intro"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start"), SubResource("proof"), SubResource("reversal"), SubResource("battle")])

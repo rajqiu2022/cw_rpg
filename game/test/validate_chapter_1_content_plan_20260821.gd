@@ -21,7 +21,7 @@ func _run() -> void:
 	if plan != null:
 		_check(plan.chapter == 1 and plan.title == "林西村下山", "章节编号与现行标题正确")
 		_check(plan.main_scene_ids.size() == 8, "第一章登记8张现行主场景")
-		_check(plan.main_quest_ids.size() == 9, "第一章登记9段现行主线")
+		_check(plan.main_quest_ids.size() == 10 and plan.main_quest_ids[0] == &"q_ch1_main_find_master", "第一章登记十段主线并从找师父练功开始")
 		_check(plan.side_quest_ids.size() == 9, "第一章登记9条当前可玩支线")
 		_check(plan.side_quest_decisions.size() == 4, "四条历史支线草案均有明确生产决策")
 		_validate_side_quest_decisions(plan.side_quest_decisions)

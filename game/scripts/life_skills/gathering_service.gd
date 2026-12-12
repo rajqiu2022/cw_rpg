@@ -60,7 +60,7 @@ static func preview(id: String) -> Dictionary:
 	var item: Item=Inventory.load_item_by_id(item_id)
 	if item==null or not item.stackable:return result
 	var amount: int=clampi(int(site.get("yield_count", 2)), 1, 6)
-	var room: int=(Inventory.MAX_SLOTS-Inventory.slots.size())*item.max_stack
+	var room: int=(Inventory.MAX_SLOTS-Inventory.bag_slot_count())*item.max_stack
 	for slot: Dictionary in Inventory.slots:
 		var current: Item=slot.get("item") as Item
 		if current!=null and current.item_id==item_id:room+=maxi(0,item.max_stack-int(slot.count))

@@ -35,7 +35,8 @@ func run() -> void:
 	if not ids_edit.is_empty(): candidate.skill_ids = ids_edit.duplicate()
 	probe = load("res://scenes/battle.tscn").instantiate()
 	probe.set_script(load("res://tests/fixtures/tang_spar_candidate_probe_20260911.gd"))
-	probe.candidate_enemy = candidate
+	if not enemy_edits.is_empty() or not ids_edit.is_empty():
+		probe.candidate_enemy = candidate
 	for id in skill_edits:
 		var path := "res://data/skills/%s.tres" % id
 		check(ResourceLoader.exists(path), "candidate skill exists: " + id)
@@ -54,10 +55,12 @@ func run() -> void:
 		probe.queue_free()
 		quit(1)
 		return
-	print("TANG_CONFIG ",JSON.stringify({"enemy":spar_parts[2],"hp":candidate.max_hp,"attack":candidate.attack,"defense":candidate.defense,"speed":candidate.speed,"mp":candidate.max_mp,"aggression":candidate.aggression,"skills":candidate.skill_ids,"enemy_only_skill_edits":skill_edits,"seeds":seed_count,"player_gear":["linxi_iron_sword","hemp_shirt","straw_sandals"],"potions":false,"wine":false}))
-	for level in [1,2,3]:
+	print("TANG_CONFIG ",JSON.stringify({"enemy":spar_parts[2],"hp":candidate.max_hp,"attack":candidate.attack,"defense":candidate.defense,"speed":candidate.speed,"mp":candidate.max_mp,"aggression":candidate.aggression,"skills":candidate.skill_ids,"enemy_only_skill_edits":skill_edits,"seeds":seed_count,"starting_gear":["linxi_iron_sword","hemp_shirt","straw_sandals"],"potions":false,"wine":false}))
+	for loadout in [[1,false], [1,true], [2,true], [3,true]]:
+		var level: int = loadout[0]
+		var trained: bool = loadout[1]
 		for basic_only in [true,false]:
-			var sample := {"trained":level>1,"level":level,"basic":basic_only}
+			var sample := {"trained":trained,"level":level,"basic":basic_only}
 			var rows: Array[Dictionary] = []
 			var player_hits: Array[int] = []
 			var enemy_hits: Array[int] = []
@@ -65,6 +68,14 @@ func run() -> void:
 			var chosen: Dictionary = {}
 			for i in seed_count:
 				setup_player(sample)
+				if sample.trained:
+					var quests := root.get_node("QuestManager")
+					quests.accept(&"q_ch1_main_road")
+					root.get_node("EventBus").enemy_defeated.emit(&"thug_lone")
+					check(inv.equip(&"leather_armor"), "road loot equips")
+					check(gs.equip_internal_art(&"linxi_inner_breath"), "equip the heart method taught by the master")
+					gs.player.hp = gs.player.max_hp
+					gs.player.mp = gs.player.max_mp
 				# A second persistent ally verifies the actual sparring solo filter
 				# and whole-party recovery, without changing battle participants.
 				check(gs.add_companion(&"shen_qinghe"), "snapshot witness companion joins")
@@ -74,6 +85,8 @@ func run() -> void:
 				var snapshots: Array = router.get_battle_payload().spar_party_snapshot.duplicate(true)
 				probe.initialize_units([StringName(spar_parts[2])] as Array[StringName],router.get_battle_payload())
 				check(probe._team_allies.size() == 1 and probe._team_enemies.size() == 1, "formal Tang spar is one versus one")
+				var opponent: BattleCombatant = probe._team_enemies[0]
+				check(opponent.stats.max_hp == candidate.max_hp and opponent.stats.attack == candidate.attack, "actual spar preserves Tang's authored challenge stats")
 				for id in probe.candidate_skills:
 					probe._team_active_unit = probe._team_allies[0]
 					check(probe._load_skill(id) != probe.candidate_skills[id],"player action cannot see enemy-only skill override")
@@ -89,7 +102,7 @@ func run() -> void:
 				for id in probe.chosen_enemy_skills: chosen[id] = int(chosen.get(id,0)) + int(probe.chosen_enemy_skills[id])
 				await probe.settle_real(row.win)
 				check_snapshot(snapshots)
-			var report := summarize("L%d_%s_%s" % [level,"trained" if level>1 else "untrained","basic" if basic_only else "best_attack"],rows)
+			var report := summarize("L%d_%s_%s" % [level,"trained" if trained else "untrained","basic" if basic_only else "best_attack"],rows)
 			report["player_damage_per_attempt"] = damage_summary(player_hits)
 			report["enemy_damage_per_attempt"] = damage_summary(enemy_hits)
 			report["enemy_mp_used_mean"] = float(enemy_mp_sum)/seed_count

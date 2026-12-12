@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_mingwu_order_03_master_guard"
+title = "茗雾暗令三·暗护刑樊天"
+kind = 1
+is_high_difficulty = true
+recommended_level = 18
+desc_not_started = "苏雾笙察觉林西师父刑樊天手握十五年前旧案关键口供，已遣血茶卫首座冷鸦夜袭灭口！"
+desc_in_progress = "若前两令坚持暗度陈仓，即可抢先截杀血茶卫救下刑樊天；若一味顺从挑拨，恐为时已晚……"
+desc_completed = "林西夜变已落幕，刑樊天的生死与茗雾终局走向已然定格。"
+tracker_hint = "茗雾师门 · 师父生死"
+completion_triggers = Array[String](["flag_set:mingwu_order_03_resolved"])
+starts_in_chapter = 6
+completes_in_chapter = 6
+reward_gold = 260
+reward_exp = 460
+reward_items = Array[Dictionary]([])

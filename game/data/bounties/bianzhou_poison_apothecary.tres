@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/bounty_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+bounty_id = &"bianzhou_poison_apothecary"
+display_name = "毒手药枭·莫枯"
+title = "三阶钦点 · 毒瘴害命"
+description = "专制奇毒贩卖恶徒，周身运转护体罡气偏斜刀剑。宜以内功叠出内伤震脉破之，进战前宜备解毒丹或丹砂佩。"
+board_city = &"bianzhou"
+recommended_min_level = 16
+recommended_max_level = 18
+enemy_ids = Array[StringName]([&"bounty_poison_apothecary", &"reed_assassin", &"reed_assassin"])
+locations = Array[Dictionary]([{"scene_id":&"openworld_bianzhou_old_post","label":"汴州古驿 · 废药房","pos":Vector2(0.68,0.48)}])
+reward_reputation = 52
+reward_training = 115
+reward_exp = 340
+reward_gold = 340
+reward_items = Array[Dictionary]([{"item_id":&"cinnabar_pendant","count":1}, {"item_id":&"antidote_pill","count":4}])
+field_sprite_path = "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"

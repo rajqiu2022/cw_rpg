@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/enemy_def.gd" id="1_enemy"]
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"bounty_mountain_cleaver"
+display_name = "断岳霸刀·赫连狂"
+battle_actor_path = "res://art/sprites/battle/bounty_bosses_20261206/bounty_red_scar_ready.png"
+battle_actor_scale = 0.86
+level = 24
+max_hp = 3250
+max_mp = 320
+attack = 196
+defense = 58
+speed = 28
+defense_stance = "dual_master"
+external_damage_resist_percent = 50
+internal_damage_resist_percent = 30
+breakable_armor = 34
+poison_weapons = false
+skill_ids = Array[StringName]([&"basic_attack", &"zhao_broken_gate_strike", &"zhao_black_wind_sweep"])
+aggression = 0.85
+drop_gold_min = 320
+drop_gold_max = 440
+drop_exp = 580
+drop_items = Array[StringName]([&"life_extend_pill"])

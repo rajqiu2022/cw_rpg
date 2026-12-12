@@ -36,8 +36,23 @@ func get_tracked_side_quest() -> QuestDef:
 	return quest
 
 
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and loc.has_method("is_chinese_locale") and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr_r(text: String) -> String:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text
+
+
 func _grant_rewards(def: QuestDef) -> void:
 	var rows: Array[Dictionary] = []
+	var en := _is_en()
 	var previous_skills: Array[StringName] = []
 	if GameState.player != null:
 		previous_skills.assign(GameState.player.skills)
@@ -46,10 +61,10 @@ func _grant_rewards(def: QuestDef) -> void:
 	without_items.reward_items = []
 	super._grant_rewards(without_items)
 	if def.reward_gold > 0:
-		rows.append(_row("金钱", "+%d 两" % def.reward_gold, GOLD))
+		rows.append(_row("Gold" if en else "金钱", ("+%d" if en else "+%d 两") % def.reward_gold, GOLD))
 	if def.reward_exp > 0 and GameState.player != null:
-		rows.append(_row("经验", "+%d" % def.reward_exp, EXPERIENCE))
-		rows.append(_row("阅历", "+%d" % def.reward_exp, EXPERIENCE))
+		rows.append(_row("EXP" if en else "经验", "+%d" % def.reward_exp, EXPERIENCE))
+		rows.append(_row("Mastery" if en else "阅历", "+%d" % def.reward_exp, EXPERIENCE))
 	for entry in def.reward_items:
 		var id := StringName(entry.get("id", entry.get("item_id", "")))
 		var quantity := int(entry.get("count", 1))
@@ -59,21 +74,22 @@ func _grant_rewards(def: QuestDef) -> void:
 		var delivered := _deliverable_count(item, quantity)
 		if delivered > 0:
 			_add_reward_item(id, delivered)
-			rows.append(_row(item.display_name, "×%d" % delivered, ITEM, item))
+			rows.append(_row(_tr_r(item.display_name), "×%d" % delivered, ITEM, item))
 		var remaining := quantity - delivered
 		if remaining > 0:
 			_pending_items[id] = int(_pending_items.get(id, 0)) + remaining
-			rows.append(_row("待入包 · " + item.display_name, "×%d" % remaining, PENDING, item))
+			var pending_prefix := "Pending · " if en else "待入包 · "
+			rows.append(_row(pending_prefix + _tr_r(item.display_name), "×%d" % remaining, PENDING, item))
 	if GameState.player != null:
 		for skill_id: StringName in GameState.player.skills:
 			if skill_id not in previous_skills or skill_id in def.reward_skills:
-				rows.append(_row("习得", GameState._skill_display_name(skill_id), ITEM))
+				rows.append(_row("Learned" if en else "习得", _tr_r(GameState._skill_display_name(skill_id)), ITEM))
 	for skill_id: StringName in GameState.pending_skill_unlocks:
 		if skill_id not in previous_pending or skill_id in def.reward_skills:
 			var skill := GameState._load_skill(skill_id)
-			var requirement := "有效悟性达到 %d 时领悟" % skill.get_required_insight()
-			rows.append(_row(GameState._skill_display_name(skill_id), requirement, PENDING))
-	_reward_tip.enqueue("任务完成", def.title, rows)
+			var requirement := ("Unlocks at %d Insight" if en else "有效悟性达到 %d 时领悟") % skill.get_required_insight()
+			rows.append(_row(_tr_r(GameState._skill_display_name(skill_id)), requirement, PENDING))
+	_reward_tip.enqueue("Quest Completed" if en else "任务完成", _tr_r(def.title), rows, TIP.Kind.QUEST_COMPLETION)
 
 
 func _row(label: String, value: String, color: Color, item: Item = null) -> Dictionary:
@@ -86,18 +102,19 @@ func _row(label: String, value: String, color: Color, item: Item = null) -> Dict
 
 func grant_companion_manuals(companion_name: String, ids: Array) -> void:
 	var rows: Array[Dictionary] = []
+	var en := _is_en()
 	for id: StringName in ids:
 		var item := Inventory.load_item_by_id(id)
 		if item == null or Inventory.has_item(id) or _pending_items.has(id) or item.study_skill_id in GameState.player.skills:
 			continue
 		if _deliverable_count(item, 1) > 0:
 			_add_reward_item(id, 1)
-			rows.append(_row(item.display_name, "×1", ITEM, item))
+			rows.append(_row(_tr_r(item.display_name), "×1", ITEM, item))
 		else:
 			_pending_items[id] = 1
-			rows.append(_row("待入包 · " + item.display_name, "×1", PENDING, item))
+			rows.append(_row(("Pending · " if en else "待入包 · ") + _tr_r(item.display_name), "×1", PENDING, item))
 	if not rows.is_empty():
-		_reward_tip.enqueue("同行赠礼", companion_name, rows)
+		_reward_tip.enqueue("Companion Gift" if en else "同行赠礼", _tr_r(companion_name), rows)
 
 
 func _add_reward_item(id: StringName, quantity: int) -> void:
@@ -109,7 +126,7 @@ func _add_reward_item(id: StringName, quantity: int) -> void:
 
 func _deliverable_count(item: Item, quantity: int) -> int:
 	var stack_size := item.max_stack if item.stackable else 1
-	var space := maxi(0, Inventory.MAX_SLOTS - Inventory.slots.size()) * stack_size
+	var space := maxi(0, Inventory.MAX_SLOTS - Inventory.bag_slot_count()) * stack_size
 	if item.stackable:
 		for slot: Dictionary in Inventory.slots:
 			if slot.get("item") == item:
@@ -140,7 +157,8 @@ func _deliver_pending() -> void:
 			rows.append(_row(item.display_name, "×%d" % delivered, ITEM, item))
 	_delivering = false
 	if not rows.is_empty():
-		_reward_tip.enqueue("奖励已入包", "任务奖励", rows)
+		var en := _is_en()
+		_reward_tip.enqueue("Rewards Delivered" if en else "奖励已入包", "Quest Rewards" if en else "任务奖励", rows)
 
 
 func _on_item_picked_up(id: StringName, count: int) -> void:
@@ -160,21 +178,14 @@ func _on_item_picked_up(id: StringName, count: int) -> void:
 		if id == &"linxi_iron_sword" and not bool(GameState.get_flag(&"seen_linxi_sword_equip_tip")):
 			hint = "装备剑后，方可使用林西剑法。"
 			GameState.set_flag(&"seen_linxi_sword_equip_tip", true)
-		_reward_tip.enqueue("获得物品", hint, [row], true)
+		_reward_tip.enqueue("Item Obtained" if _is_en() else "获得物品", _tr_r(hint), [row], TIP.Kind.PICKUP)
 	super._on_item_picked_up(id, count)
 
 
 func complete(qid: StringName) -> bool:
-	if qid == MOUNTAIN_PATROL and GameState.get_flag(&"mountain_patrol_bandits_repelled") != true:
+	if qid == MOUNTAIN_PATROL and GameState.get_flag(&"mountain_patrol_rockbend_cleared") != true:
 		return false
 	return super.complete(qid)
-
-
-func _on_enemy_defeated(id: StringName) -> void:
-	super._on_enemy_defeated(id)
-	if id == &"bandit_mountain" and is_active(MOUNTAIN_PATROL) and StringName(SceneRouter.get_battle_payload().get("return_scene", "")) == &"ch1_s1_road":
-		if GameState.get_flag(&"mountain_patrol_bandits_repelled") != true:
-			GameState.set_flag(&"mountain_patrol_bandits_repelled", true)
 
 
 func to_dict() -> Dictionary:

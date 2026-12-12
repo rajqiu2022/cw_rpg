@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DialogScript" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/dialog_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/domain/dialog_node.gd" id="2"]
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("2")
+node_id = &"start"
+speaker = "裴照"
+text = "刀到案边就该收。原卷照令进京，漕票和签押交府尹封存。古寺你可以去，别把活口当赌注。"
+add_evidence = Array[StringName]([&"ev_ch4_imperial_canal_receipt"])
+set_flags = Array[Dictionary]([{"key":"ch4_pei_transfer","value":"duel_stood"}])
+on_end = "scene:ch4_s4_ancient_temple"
+
+[resource]
+script = ExtResource("1")
+dialog_id = &"ch4_pei_seal_duel_result"
+entry_node_id = &"start"
+nodes = Array[Resource]([SubResource("start")])

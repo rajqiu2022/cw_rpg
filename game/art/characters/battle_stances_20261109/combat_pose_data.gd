@@ -23,6 +23,9 @@ static func install(clips: Dictionary, textures: Dictionary) -> void:
 	_install_rows(Frames.DATA, ROOT, clips, textures)
 	_install_rows(ReadyLoops.DATA, READY_ROOT, clips, textures)
 
+static func install_ready(clip: String, clips: Dictionary, textures: Dictionary) -> void:
+	_install_rows({clip: ReadyLoops.DATA[clip]}, READY_ROOT, clips, textures)
+
 static func _install_rows(rows: Dictionary, directory: String, clips: Dictionary, textures: Dictionary) -> void:
 	for key: String in rows:
 		var row: Dictionary = rows[key]

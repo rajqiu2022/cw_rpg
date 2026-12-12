@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/bounty_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+bounty_id = &"jinling_mountain_cleaver"
+display_name = "断岳霸刀·赫连狂"
+title = "四阶绝杀 · 终极悬赏"
+description = "四州府衙联署悬赏的绝顶狂魔，兼通铁甲锁阵与罡气周天。唯有宗师级武学、+3强装与精妙连招方可将其伏法。"
+board_city = &"jinling"
+recommended_min_level = 22
+recommended_max_level = 24
+enemy_ids = Array[StringName]([&"bounty_mountain_cleaver", &"wild_elite_lieyun"])
+locations = Array[Dictionary]([{"scene_id":&"openworld_east_sea_port","label":"东海港外 · 断潮崖","pos":Vector2(0.72,0.54)}])
+reward_reputation = 100
+reward_training = 220
+reward_exp = 660
+reward_gold = 700
+reward_items = Array[Dictionary]([{"item_id":&"heavy_iron_sword","count":1}, {"item_id":&"life_extend_pill","count":3}])
+field_sprite_path = "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"

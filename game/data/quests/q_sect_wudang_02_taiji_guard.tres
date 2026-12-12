@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/quest_def.gd" id="1_qdef"]
+
+[resource]
+script = ExtResource("1_qdef")
+quest_id = &"q_sect_wudang_02_taiji_guard"
+title = "武当门派·太极清源"
+kind = 1
+is_high_difficulty = true
+recommended_level = 15
+desc_not_started = "武当掌门密令查清潜入山门外院探听武学机密的暗探。"
+desc_in_progress = "击退潜伏的茗雾暗桩并收回武当旧案密录，为武林会盟立下铁证。"
+desc_completed = "已守住武当清誉，掌门特赐护山丹药与阅历。"
+tracker_hint = "武当课业 · 终局前夕"
+completion_triggers = Array[String](["flag_set:sect_wudang_q2_done"])
+starts_in_chapter = 6
+completes_in_chapter = 6
+reward_gold = 180
+reward_exp = 280
+reward_items = Array[Dictionary]([])

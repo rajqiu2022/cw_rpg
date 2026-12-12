@@ -22,33 +22,40 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+LocalizationManager="*res://scripts/autoload/localization_manager.gd"
+GamepadNavigator="*res://scripts/autoload/gamepad_navigator.gd"
 EventBus="*res://scripts/autoload/event_bus.gd"
-GameState="*res://scripts/autoload/game_state.gd"
+GameState="*res://scripts/autoload/sect_game_state.gd"
 WeatherManager="*res://scripts/autoload/weather_manager.gd"
-InvestigationState="*res://scripts/autoload/investigation_state.gd"
+InvestigationState="*res://scripts/autoload/relationship_state.gd"
 Inventory="*res://scripts/autoload/inventory.gd"
-LoadingManager="*res://scripts/autoload/loading_manager.gd"
+LoadingManager="*res://scripts/autoload/loading_gameplay_tips.gd"
 SceneRouter="*res://scripts/autoload/scene_router.gd"
 QuestManager="*res://scripts/autoload/quest_rewards_runtime.gd"
 BountyManager="*res://scripts/bounty/city_warrants.gd"
-DialogPlayer="*res://scripts/autoload/dialog_player.gd"
+DialogPlayer="*res://scripts/autoload/story_dialog_player.gd"
+LuoyangCulturalInquiries="*res://scripts/city/luoyang_cultural_inquiries.gd"
 SaveManager="*res://scripts/autoload/save_previews.gd"
 CursorManager="*res://scripts/autoload/cursor_manager.gd"
 PlatformBridge="*res://scripts/autoload/platform_bridge.gd"
 ContentPackManager="*res://scripts/autoload/content_pack_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+SettingsManager="*res://scripts/autoload/settings_manager.gd"
 GMConsole="*res://scripts/autoload/gm_console.gd"
 LifeSkills="*res://scripts/life_skills/life_skills.gd"
 AdventureRuntime="*res://scripts/adventure/adventure_runtime.gd"
-SceneArtQualityRuntime="*res://build/luoyang_quality_20261101b_runtime01/scene_art_quality_runtime.gd"
-NPCGaitRuntime="*res://build/npc_gait_20261101c_candidate01/npc_gait_runtime.gd"
+SceneArtQualityRuntime="*res://scripts/runtime_overlays/scene_art_quality_runtime.gd"
+NPCGaitRuntime="*res://scripts/runtime_overlays/npc_gait_runtime.gd"
 NPCVisualCorrections="*res://scripts/field/npc_visual_corrections.gd"
-CityNavigationRuntime="*res://build/city_navigation_20261101d_candidate01/city_navigation_runtime.gd"
-EntranceOverlayRuntime="*res://build/entrance_overlay_20261102b_runtime01/entrance_overlay_runtime.gd"
-MapIconRuntime="*res://build/minimap_icons_20261102c_runtime01/map_icon_runtime.gd"
-PCSpriteViewRuntime="*res://build/pc_sprite_view_20261102c_runtime01/pc_sprite_view_runtime.gd"
+CityNavigationRuntime="*res://scripts/runtime_overlays/city_navigation_runtime.gd"
+EntranceOverlayRuntime="*res://scripts/runtime_overlays/entrance_overlay_runtime.gd"
+MapIconRuntime="*res://scripts/runtime_overlays/map_icon_runtime.gd"
+PCSpriteViewRuntime="*res://scripts/runtime_overlays/pc_sprite_view_runtime.gd"
 LayeredAppearanceRuntime="*res://scripts/appearance/layered_appearance_runtime.gd"
+TownWaterRuntime="*res://scripts/world/town_water_runtime.gd"
 EastMainlandRuntime="*res://scripts/world/east_mainland_runtime.gd"
+SteamAchievements="*res://scripts/platform/steam_achievements.gd"
+WuxiaGlossaryOverlay="*res://scripts/ui/wuxia_glossary_overlay.gd"
 
 [display]
 
@@ -57,6 +64,8 @@ window/size/viewport_height=1080
 window/size/window_width_override=1920
 window/size/window_height_override=1080
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
 
 [input]
 
@@ -102,12 +111,8 @@ interact={
 ]
 }
 
-[input_devices]
-
-pointing/emulate_touch_from_mouse=true
-
 [rendering]
 
-textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

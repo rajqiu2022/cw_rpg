@@ -53,9 +53,14 @@ var _frame_timer: float = 0.0
 var _hframes: int = 1
 var _name_label: Label = null
 var _in_range: bool = false
+var _pointer_hovered := false
 var _body_collider: StaticBody2D = null
 var _patrol_origin: Vector2
 var _patrol_phase: float = 0.0
+const MERCHANT_WALK_PREFIX := "res://art/characters/street_expansion_v1/npc_street_merchant_"
+const MERCHANT_TURN_PAUSE := 1.35
+var _merchant_walk_textures: Dictionary = {}
+var _merchant_patrol_time := -1.0
 var _idle_texture: Texture2D = null
 var _walk_texture: Texture2D = null
 var _interaction_outline_material: ShaderMaterial = null
@@ -66,6 +71,7 @@ var _warned_missing_conversation_facings: Dictionary = {}
 var _ground_anchored := false
 var _unanchored_prompt_position := Vector2.ZERO
 var _calibrate_adult_body := false
+var _standing_adult := false
 
 func _ready() -> void:
 	add_to_group("npc")
@@ -74,6 +80,21 @@ func _ready() -> void:
 	for family: String in SMALL_ADULT_FAMILIES:
 		if sprite_path.get_file().begins_with(family) and movement_mode != "seated":
 			_calibrate_adult_body = true
+			break
+
+	# Ordinary standing map actors share a world-space height floor. Some maps
+	# reuse adult sheets for children, so both the role and the pose matter.
+	var art := sprite_path.get_file().to_lower()
+	var standard_pose := art.begins_with("npc_") and ("idle" in art or "conversation_" in art or "staff_dummy_practice" in art)
+	var field_pose := art == "field_idle.tres" or sprite_path.begins_with("res://art/sprites/battle/zhuwei_dojo_20261121/")
+	_standing_adult = movement_mode != "seated" and (standard_pose or field_pose)
+	for token: String in ["child", "boy", "girl", "seated", "corpse", "wounded", "kneel", "lying"]:
+		if token in art or token in npc_id:
+			_standing_adult = false
+			break
+	for role: String in ["孩童", "小孩", "小童", "男童", "女童", "小儿", "书童", "牧童", "尸体", "伤员"]:
+		if role in npc_name:
+			_standing_adult = false
 			break
 
 	## 加载 sprite 纹理
@@ -119,6 +140,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if movement_mode == "patrol" and not _conversation_active:
+		if uses_merchant_walk():
+			_advance_merchant_patrol(delta)
+			return
 		_patrol_phase = fmod(_patrol_phase + delta * patrol_speed / maxf(1.0, patrol_distance), TAU)
 		var offset := patrol_axis.normalized() * sin(_patrol_phase) * patrol_distance
 		position = _patrol_origin + offset
@@ -133,6 +157,46 @@ func _process(delta: float) -> void:
 	while _frame_timer >= frame_seconds:
 		_frame_timer -= frame_seconds
 		sprite.frame = (sprite.frame + 1) % _hframes
+
+
+func uses_merchant_walk() -> bool:
+	return _walk_texture != null and _walk_texture.resource_path.begins_with(MERCHANT_WALK_PREFIX) and patrol_distance > 0.0 and not patrol_axis.is_zero_approx() and patrol_speed > 0.0
+
+
+func _advance_merchant_patrol(delta: float) -> void:
+	var axis := patrol_axis.normalized()
+	var leg_distance := patrol_distance * 2.0
+	var travel_time := maxf(1.4, leg_distance / maxf(36.0, patrol_speed))
+	var leg_time := travel_time + MERCHANT_TURN_PAUSE
+	if _merchant_patrol_time < 0.0:
+		_merchant_patrol_time = travel_time * 0.5
+	_merchant_patrol_time = fposmod(_merchant_patrol_time + delta, leg_time * 2.0)
+	var leg_elapsed := fposmod(_merchant_patrol_time, leg_time)
+	var heading := 1.0 if _merchant_patrol_time < leg_time else -1.0
+	var travel_fraction := smoothstep(0.0, travel_time, leg_elapsed)
+	position = _patrol_origin + axis * heading * (travel_fraction * leg_distance - patrol_distance)
+
+	var facing := _facing_from_vector(axis * heading)
+	if not _merchant_walk_textures.has(facing):
+		var source := MERCHANT_WALK_PREFIX + _authored_facing_for(facing) + "_walk_8f_v3_runtime.png"
+		_merchant_walk_textures[facing] = load(source) as Texture2D
+	var texture := _merchant_walk_textures[facing] as Texture2D
+	if texture == null:
+		texture = _walk_texture
+	if sprite.texture != texture:
+		sprite.texture = texture
+		_hframes = 8
+		sprite.hframes = _hframes
+		sprite.vframes = 1
+		_apply_sprite_scale()
+		_sync_ground_anchor()
+	sprite.flip_h = false
+	# A full step cycle follows ground travel. At each end both the feet
+	# and the pose come to rest before the next leg uses the opposite view.
+	var step_cycle := 74.0 * absf(sprite.scale.y)
+	var cycles := maxf(1.0, roundf(leg_distance / step_cycle))
+	sprite.frame = floori(fposmod(travel_fraction * cycles, 1.0) * _hframes)
+	_update_depth()
 
 
 func _apply_patrol_walk_visual() -> void:
@@ -172,6 +236,11 @@ func begin_conversation(player_global_position: Vector2) -> void:
 		return
 	_flip_before_conversation = sprite.flip_h
 	_conversation_active = true
+	if movement_mode == "seated":
+		# Side-on sprites are placed against furniture. Mirroring would turn
+		# their knees and hands away from the table.
+		_conversation_freeze_frame = true
+		return
 	var to_player: Vector2 = player_global_position - global_position
 	var facing: String = _facing_from_vector(to_player)
 	var facing_texture: Texture2D = _load_directional_texture(facing)
@@ -201,6 +270,8 @@ func end_conversation() -> void:
 	_conversation_freeze_frame = false
 	if sprite != null:
 		sprite.flip_h = _flip_before_conversation
+	if movement_mode == "seated":
+		return
 	_apply_idle_visual()
 
 
@@ -291,6 +362,11 @@ func _apply_conversation_texture(texture: Texture2D) -> void:
 
 
 func _update_depth() -> void:
+	var native_depth: Callable = get_meta("native_depth", Callable())
+	if native_depth.is_valid():
+		z_as_relative = false
+		z_index = native_depth.call(self)
+		return
 	# Match the field's fine-grained depth bands so close NPCs do not fall into
 	# one coarse bucket and render in scene insertion order.
 	var depth_band := clampi(int(floor(get_depth_sort_y() / 8.0)), 0, int(get_meta("depth_band_max", 255)))
@@ -319,7 +395,7 @@ func _sync_ground_anchor() -> void:
 		return
 	var visual_height := float(sprite.texture.get_height()) * sprite.scale.y
 	var foot_offset := _visual_foot_offset()
-	if _calibrate_adult_body:
+	if _calibrate_adult_body or _standing_adult:
 		# Keep the authored legacy ground plane fixed while enlarging only art.
 		var authored_foot := float(_idle_texture.get_height()) * sprite_scale * 0.45
 		sprite.position.y = (0.0 if _ground_anchored else authored_foot) - foot_offset
@@ -339,15 +415,32 @@ func _apply_sprite_scale() -> void:
 	if sprite == null:
 		return
 	if sprite_scale > 0.0:
-		sprite.scale = Vector2.ONE * sprite_scale
-		if _calibrate_adult_body and sprite.texture != null:
+		var effective_scale := sprite_scale
+		if npc_id == "tang_xingzhou_recruit" and sprite.texture != null:
+			var visible_height := _visible_bounds(sprite.texture).size.y
+			if visible_height > 0:
+				sprite.scale = Vector2.ONE * (CALIBRATED_ADULT_HEIGHT / float(visible_height))
+				return
+		# 若对话侧身图使用了更高分辨率的高清图，按与默认待机图高度比自动缩放，保持同身高且高清锐利
+		if _idle_texture != null and sprite.texture != null and sprite.texture != _idle_texture and sprite.texture.get_height() > 0:
+			effective_scale = sprite_scale * float(_idle_texture.get_height()) / float(sprite.texture.get_height())
+		sprite.scale = Vector2.ONE * effective_scale
+		if (_calibrate_adult_body or _standing_adult) and sprite.texture != null:
 			var visible := _visible_bounds(sprite.texture)
 			if visible.size.y > 0:
-				sprite.scale *= CALIBRATED_ADULT_HEIGHT / float(visible.size.y)
+				var calibrated := CALIBRATED_ADULT_HEIGHT / float(visible.size.y)
+				if _calibrate_adult_body:
+					sprite.scale *= calibrated
+				if _standing_adult:
+					sprite.scale = Vector2.ONE * maxf(sprite.scale.y, calibrated)
 		return
 	if sprite.texture != null:
-		var origin_size: float = max(sprite.texture.get_width(), sprite.texture.get_height())
+		var origin_size: float = sprite.texture.get_height()
 		sprite.scale = Vector2.ONE * (128.0 / origin_size)
+		if _standing_adult:
+			var visible_height := _visible_bounds(sprite.texture).size.y
+			if visible_height > 0:
+				sprite.scale = Vector2.ONE * (CALIBRATED_ADULT_HEIGHT / float(visible_height))
 
 
 func _visible_bounds(texture: Texture2D) -> Rect2i:
@@ -355,12 +448,13 @@ func _visible_bounds(texture: Texture2D) -> Rect2i:
 	if not _visible_bounds_cache.has(key):
 		var image := texture.get_image()
 		var cell_width := mini(texture.get_width(), texture.get_height())
-		_visible_bounds_cache[key] = image.get_region(Rect2i(0, 0, cell_width, image.get_height())).get_used_rect()
+		var cell := Rect2i(0, 0, cell_width, texture.get_height())
+		_visible_bounds_cache[key] = image.get_region(cell).get_used_rect() if image != null and not image.is_empty() else cell
 	return _visible_bounds_cache[key]
 
 
 func _visual_foot_offset() -> float:
-	if _calibrate_adult_body:
+	if _calibrate_adult_body or _standing_adult:
 		var bounds := _visible_bounds(sprite.texture)
 		return (float(bounds.end.y) - float(sprite.texture.get_height()) * 0.5) * sprite.scale.y
 	return float(sprite.texture.get_height()) * sprite.scale.y * 0.45
@@ -399,10 +493,23 @@ func _make_interaction_highlight() -> void:
 func _set_interaction_highlight(active: bool) -> void:
 	if sprite == null:
 		return
-	if active:
+	if active or _pointer_hovered:
 		sprite.material = _interaction_outline_material
 	elif sprite.material == _interaction_outline_material:
 		sprite.material = null
+
+
+func set_pointer_hovered(active: bool) -> void:
+	_pointer_hovered = active
+	_set_interaction_highlight(_in_range)
+
+
+func can_pointer_interact() -> bool:
+	return not is_queued_for_deletion() and is_visible_in_tree() and sprite.is_visible_in_tree() and interact_area.monitoring and not _is_story_confrontation() and (not interaction_action.is_empty() or not _resolve_dialog_id().is_empty())
+
+
+func interaction_body_rid() -> RID:
+	return _body_collider.get_rid() if is_instance_valid(_body_collider) else RID()
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -516,7 +623,7 @@ func _flag_truthy(key: String) -> bool:
 
 func _create_name_label() -> void:
 	_name_label = Label.new()
-	_name_label.text = npc_name
+	_name_label.text = preload("res://scripts/domain/challenge_opponent.gd").field_name(npc_name, interaction_action, _resolve_dialog_id())
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.add_theme_font_size_override("font_size", 14)
 	_name_label.add_theme_color_override("font_color", Color.WHITE)
@@ -524,9 +631,20 @@ func _create_name_label() -> void:
 	_name_label.add_theme_constant_override("shadow_offset_x", 1)
 	_name_label.add_theme_constant_override("shadow_offset_y", 1)
 	add_child(_name_label)
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_signal("locale_changed") and not loc.locale_changed.is_connected(_refresh_name_label):
+		loc.locale_changed.connect(_refresh_name_label)
 	# 等一帧让 sprite 尺寸确定后再定位
 	await get_tree().process_frame
 	_position_name_label()
+
+
+func _refresh_name_label(_new_locale: String = "") -> void:
+	if not is_instance_valid(_name_label):
+		return
+	_name_label.text = preload("res://scripts/domain/challenge_opponent.gd").field_name(npc_name, interaction_action, _resolve_dialog_id())
+	_name_label.reset_size()
+	call_deferred("_position_name_label")
 
 func _position_name_label() -> void:
 	if _name_label == null or sprite == null:
@@ -538,7 +656,7 @@ func _position_name_label() -> void:
 		sprite_h = th * sprite.scale.y
 	# 名字放在 sprite 头顶上方
 	_name_label.position = Vector2(-_name_label.size.x * 0.5, sprite.position.y - sprite_h * 0.5 - 20)
-	if _calibrate_adult_body and sprite.texture != null:
+	if (_calibrate_adult_body or _standing_adult) and sprite.texture != null:
 		var bounds := _visible_bounds(sprite.texture)
 		_name_label.position.y = sprite.position.y + (float(bounds.position.y) - float(sprite.texture.get_height()) * 0.5) * sprite.scale.y - 20.0
 
@@ -558,7 +676,7 @@ func _create_body_collision() -> void:
 		var tw: float = sprite.texture.get_width() / float(max(1, _hframes))
 		var th: float = sprite.texture.get_height()
 		# Visual normalization must not enlarge or move physical NPC footprints.
-		var body_scale := sprite_scale if _calibrate_adult_body else sprite.scale.y
+		var body_scale := sprite_scale if sprite_scale > 0 and (_calibrate_adult_body or _standing_adult) else sprite.scale.y
 		block_w = tw * body_scale * 0.14
 		block_h = th * body_scale * 0.18
 		offset_y = th * body_scale * 0.12

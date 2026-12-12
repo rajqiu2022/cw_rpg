@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Skill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/skill.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+skill_id = &"wanderer_surging_rod"
+display_name = "惊涛一竿"
+icon_path = "res://art/ui/skill/icons_semantic_v1/icon_skill_river_staff_v2.png"
+description = "散修奇人「沧浪钓叟」以钓竿御水之理所创，不限兵器。造成固定 26 + 攻击力 × 125% 外功伤害，并使目标虚弱 2 回合。"
+origin = "沈老渔常以竹竿挑开江面暗礁，借水势卸力反击。散修习之无论持刀剑拳棍皆可施展。"
+kind = 0
+target = 0
+delivery = 0
+mp_cost = 12
+quality = 3
+fixed_damage = 26
+attack_scaling = 125
+effect_value = 20
+hit_count = 1
+animation_id = &"wanderer_surging_rod"
+required_weapon_type = &""
+martial_category = &""
+damage_type = 0
+base_hit_chance = 0.96
+required_insight = 10
+max_level = 10
+school = "wanderer"
+is_internal_art = false
+inflicted_status = &"weaken"
+status_chance = 0.85
+status_duration = 2
+complemented_by = "wanderer_canglang_art"
+complement_bonus_scaling = 18
+complement_bonus_desc = "配合沧浪归元诀时额外提升 18% 攻击系数"

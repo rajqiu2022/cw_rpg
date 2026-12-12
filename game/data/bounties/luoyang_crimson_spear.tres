@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/domain/bounty_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+bounty_id = &"luoyang_crimson_spear"
+display_name = "赤煞枪王·霍屠"
+title = "三阶钦点 · 铁甲霸路"
+description = "曾为军中叛将，披双层玄铁重甲劫掠官道商队。常规外功难伤分毫，须先破甲碎防再施重外功，或以毒伤磨血。"
+board_city = &"luoyang"
+recommended_min_level = 15
+recommended_max_level = 17
+enemy_ids = Array[StringName]([&"bounty_crimson_spear", &"bandit_leader", &"bandit_leader"])
+locations = Array[Dictionary]([{"scene_id":&"adventure_luoyang_riverside_route","label":"洛水官道 · 断桥营地","pos":Vector2(0.72,0.52)}])
+reward_reputation = 48
+reward_training = 110
+reward_exp = 320
+reward_gold = 320
+reward_items = Array[Dictionary]([{"item_id":&"heavy_iron_sword","count":1}, {"item_id":&"healing_pill_major","count":2}])
+field_sprite_path = "res://art/characters/pc_hd_20261102c/npc_warrant_officer_idle.tres"

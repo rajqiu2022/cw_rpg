@@ -21,8 +21,6 @@ const EQUIPMENT_ICON_FALLBACKS := {
 }
 
 class VictoryItemDetailTip extends "res://scripts/ui/quest_reward_detail_tip.gd":
-	const EQUIPMENT_STATS := preload("res://scripts/ui/equipment_stat_presentation.gd")
-
 	func _equipment_stat_lines(equipment: Equipment) -> Array[String]:
 		var lines: Array[String] = []
 		var quality: String = QUALITY_COLORS.get(equipment.quality, "#c0c8d0")
@@ -56,7 +54,7 @@ func _ready() -> void:
 		var opponent := String(payload.get("opponent_name", "江湖同道"))
 		var opponent_text := _reward_color(_reward_literal(opponent), REWARD_NAME_COLOR)
 		if training > 0:
-			reward_label.text = "与 %s 切磋胜出\n首次胜利 · 获得阅历  %s 点" % [opponent_text, _reward_color(str(training), REWARD_EXP_COLOR)]
+			reward_label.text = "与 %s 切磋胜出\n首次胜利 · %s" % [opponent_text, _reward_color("获得阅历 %d 点" % training, REWARD_EXP_COLOR)]
 		else:
 			reward_label.text = "与 %s 切磋胜出\n已领过首胜奖励 · 本次仅作试招" % opponent_text
 	else:
@@ -75,19 +73,37 @@ func _ready() -> void:
 	btn_continue.pressed.connect(_on_continue_pressed)
 
 
+func _is_en() -> bool:
+	var loc := get_node_or_null("/root/LocalizationManager")
+	return loc != null and not bool(loc.call("is_chinese_locale"))
+
+
+func _tr(text: String) -> String:
+	if text.is_empty():
+		return ""
+	var loc := get_node_or_null("/root/LocalizationManager")
+	if loc != null and loc.has_method("t_compound"):
+		return String(loc.call("t_compound", text))
+	if loc != null and loc.has_method("t"):
+		return String(loc.call("t", text))
+	return text
+
+
 func _build_party_reward_text(exp: int, raw_results: Variant, styled: bool = false) -> String:
-	var header := _reward_color("获得经验", REWARD_GOLD_COLOR) if styled else "获得经验"
+	var en := _is_en()
+	var hdr_raw := "EXP Gained" if en else "获得经验"
+	var header := _reward_color(hdr_raw, REWARD_GOLD_COLOR) if styled else hdr_raw
 	var lines: PackedStringArray = [header]
 	var results: Array = raw_results if raw_results is Array else []
 	if results.is_empty():
 		var exp_text := _reward_color(str(exp), REWARD_EXP_COLOR) if styled else str(exp)
-		lines.append("%s 点" % exp_text)
+		lines.append(("%s pts" if en else "%s 点") % exp_text)
 		return "\n".join(lines)
 	for raw: Variant in results:
 		if not (raw is Dictionary):
 			continue
 		var row: Dictionary = raw
-		var name := String(row.get("display_name", row.get("character_id", "队友")))
+		var name := _tr(String(row.get("display_name", row.get("character_id", "队友"))))
 		var gained := int(row.get("exp_gained", exp))
 		var before := int(row.get("level_before", 1))
 		var after := int(row.get("level_after", before))
@@ -95,9 +111,9 @@ func _build_party_reward_text(exp: int, raw_results: Variant, styled: bool = fal
 		if styled:
 			name = _reward_color(_reward_literal(name), REWARD_NAME_COLOR)
 			gain_text = _reward_color(gain_text, REWARD_EXP_COLOR)
-		var line := "%s  经验 %s" % [name, gain_text]
+		var line := ("%s  EXP %s" if en else "%s  经验 %s") % [name, gain_text]
 		if after > before:
-			line += "　Lv.%d → Lv.%d  等级提升" % [before, after]
+			line += ("  Lv.%d → Lv.%d  LEVEL UP!" if en else "　Lv.%d → Lv.%d  等级提升") % [before, after]
 		lines.append(line)
 	return "\n".join(lines)
 
@@ -107,7 +123,8 @@ func _reward_color(value: String, color: String) -> String:
 
 
 func _build_item_reward_text(gold: int, payload: Dictionary, bounty: Dictionary) -> String:
-	var lines: PackedStringArray = [_reward_color("获得道具", REWARD_GOLD_COLOR)]
+	var en := _is_en()
+	var lines: PackedStringArray = [_reward_color("Loot & Silver" if en else "获得道具", REWARD_GOLD_COLOR)]
 	var rows: Array = payload.get("item_drops", []).duplicate()
 	var legacy_elite: Variant = payload.get("elite_loot", [])
 	if not payload.has("item_drops") and legacy_elite is Array:
@@ -125,17 +142,22 @@ func _build_item_reward_text(gold: int, payload: Dictionary, bounty: Dictionary)
 		if missed > 0:
 			uncollected[item_id] = int(uncollected.get(item_id, 0)) + missed
 	if gold > 0:
-		lines.append("%s  %s  ×%s 两" % [_reward_icon(GOLD_ICON_PATH), _reward_color("金钱", REWARD_GOLD_COLOR), _reward_color(str(gold), REWARD_GOLD_COLOR)])
+		if en:
+			lines.append("%s  %s  ×%s" % [_reward_icon(GOLD_ICON_PATH), _reward_color("Silver", REWARD_GOLD_COLOR), _reward_color(str(gold), REWARD_GOLD_COLOR)])
+		else:
+			lines.append("%s  %s  ×%s 两" % [_reward_icon(GOLD_ICON_PATH), _reward_color("金钱", REWARD_GOLD_COLOR), _reward_color(str(gold), REWARD_GOLD_COLOR)])
 	for item_id: StringName in _item_counts:
 		var item := Inventory.load_item_by_id(item_id)
 		var quality: String = ItemDetailTip.QUALITY_COLORS.get(item.quality, "#c0c8d0")
-		var clickable_name := "[url=%s]%s[/url]" % [item_id, _reward_color(_reward_literal(item.display_name), quality)]
+		var shown_item := _tr(item.display_name)
+		var clickable_name := "[url=%s]%s[/url]" % [item_id, _reward_color(_reward_literal(shown_item), quality)]
 		lines.append("%s  %s  ×%d" % [_reward_icon(_item_icon_path(item)), clickable_name, _item_counts[item_id]])
 	if lines.size() == 1:
-		lines.append("无")
+		lines.append("None" if en else "无")
 	for item_id: StringName in uncollected:
 		var item := Inventory.load_item_by_id(item_id)
-		lines.append(_reward_color("背包已满，未拾取 %s ×%d" % [_reward_literal(item.display_name), uncollected[item_id]], "#f4c486"))
+		var miss_fmt := "Bag full — left behind: %s ×%d" if en else "背包已满，未拾取 %s ×%d"
+		lines.append(_reward_color(miss_fmt % [_reward_literal(_tr(item.display_name)), uncollected[item_id]], "#f4c486"))
 	return "\n".join(lines)
 
 
@@ -267,6 +289,8 @@ func _on_continue_pressed() -> void:
 	var return_scene: StringName = payload.get("return_scene", &"")
 	var bounty_result: Dictionary = payload.get("bounty_result", {})
 	var victory_action: String = String(bounty_result.get("return_action",payload.get("victory_action","")))
+	if payload.get("battle_mode") == &"sparring":
+		victory_action = "dialog:sparring_farewell"
 	if String(return_scene) != "":
 		SceneRouter.return_from_battle_payload(payload, victory_action)
 	else:

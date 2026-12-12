@@ -5,6 +5,18 @@ const ATLAS_PATH = "res://art/characters/layered_actor_adoption_20261106/weapon_
 const ATLAS_SHA = "5d821c8cf9f87524118c68a5fe07af9a0e90c69f113b0a6555fe4f8b8a8f2c79"
 const SHEATHS_PATH = "res://art/characters/layered_actor_adoption_20261106/field_sheaths.png"
 const SHEATHS_SHA = "8100799af9e702823e310413e0cc559caf9af19e1373467c5b570cf9526292e4"
+# The drawn pose expects the cutting edge on source +X. These are measured
+# on each unrotated blade, not inferred from item quality, tip curve or facing.
+# Reflect about the hand socket so the grip, fingers and FX remain registered.
+const BLADE_EDGE_SIDES := {
+	"plain_blade": 1.0, # Bright bevel at source right; spine at source left.
+	"tiger_roar_blade": -1.0, # Smooth bevel left; notched spine right.
+	"jinhe_duanyue_blade": -1.0, # Silver bevel left; gold scalloped spine right.
+}
+
+static func drawn_cross_axis(appearance: String) -> float:
+	return float(BLADE_EDGE_SIDES.get(appearance, 1.0))
+
 const PROPS = {
 	"plain_sword": {"region": Rect2(0, 0, 444, 887), "grip": Vector2(224, 700), "scale": 0.44},
 	"plain_blade": {"region": Rect2(444, 0, 443, 887), "grip": Vector2(220, 700), "scale": 0.44},
